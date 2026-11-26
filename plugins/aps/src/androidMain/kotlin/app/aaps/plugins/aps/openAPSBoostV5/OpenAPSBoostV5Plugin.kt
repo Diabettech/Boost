@@ -19,6 +19,7 @@ import app.aaps.core.interfaces.plugin.PluginBase
 import app.aaps.core.interfaces.plugin.PluginBaseWithPreferences
 import app.aaps.core.interfaces.plugin.PluginDescription
 import app.aaps.core.interfaces.resources.ResourceHelper
+import app.aaps.core.data.configuration.Constants
 import app.aaps.core.data.model.BS
 import app.aaps.core.data.model.GlucoseUnit
 import app.aaps.core.data.model.RM
@@ -46,6 +47,9 @@ import app.aaps.plugins.aps.getBoostDosing
 import app.aaps.core.ui.CoreUiStrings
 import app.aaps.core.ui.compose.icons.IcPluginOpenAPS
 import app.aaps.core.keys.interfaces.PreferenceItem
+import app.aaps.core.keys.interfaces.withCompose
+import app.aaps.core.ui.compose.ComposeScreenContent
+import app.aaps.plugins.aps.keys.ApsIntentKey
 import app.aaps.core.ui.compose.preference.PreferenceSubScreenDef
 import app.aaps.plugins.aps.ApsStrings
 import app.aaps.plugins.aps.compose.OpenAPSComposeContent
@@ -56,7 +60,9 @@ import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metro.binding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -416,7 +422,7 @@ open class OpenAPSBoostV5Plugin @Inject constructor(
 
     private fun notifyInsulinNeed(r: InsulinNeedWatch.Result, recentBg: Double, baseBg: Double) {
         val mmol = preferences.get(StringKey.GeneralUnits) == GlucoseUnit.MMOL.asText
-        fun bg(x: Double) = if (mmol) "%.1f mmol/L".format(java.util.Locale.ROOT, x / 18.0) else "%.0f mg/dL".format(java.util.Locale.ROOT, x)
+        fun bg(x: Double) = if (mmol) "%.1f mmol/L".format(java.util.Locale.ROOT, x * Constants.MGDL_TO_MMOLL) else "%.0f mg/dL".format(java.util.Locale.ROOT, x)
         val above = r.status == InsulinNeedWatch.Status.ABOVE
         val body = buildString {
             append("Your insulin has averaged %.1f U a day over the last ${InsulinNeedWatch.WINDOW_DAYS} days, ".format(java.util.Locale.ROOT, r.recentMeanU))
@@ -831,7 +837,147 @@ open class OpenAPSBoostV5Plugin @Inject constructor(
     private fun writtenLedger() = ledger(StringKey.ApsBoostV5AutoConfigWritten)
     private fun recordWritten(key: DoubleKey, value: Double) = ledgerPut(StringKey.ApsBoostV5AutoConfigWritten, key.key, value)
 
-    private suspend fun maybeAutoConfigure() {
+    private fun doublesNow() = BoostV5AutoConfigApply.managedDoubleKeys.associateWith { preferences.getIfExists(it) }
+    private fun switchesNow() = managedBooleanKeys.associateWith { preferences.getIfExists(it) }
+
+    private fun actionRows(
+        before: Map<DoubleKey, Double?>,
+        after: (DoubleKey) -> Double,
+        switchesBefore: Map<BooleanKey, Boolean?>,
+        switchAfter: (BooleanKey) -> Boolean,
+        held: Set<DoubleKey> = emptySet()
+    ): List<RerunRow> =
+        before.map { (k, v) -> RerunRow(k.title, RerunValue.Number(v ?: k.defaultValue), RerunValue.Number(after(k)), held = k in held) } +
+            switchesBefore.map { (k, v) -> RerunRow(k.title, RerunValue.Switch(v ?: k.defaultValue), RerunValue.Switch(switchAfter(k)), held = false) }
+
+    private fun storedOrDefault(key: DoubleKey) = preferences.getIfExists(key) ?: key.defaultValue
+    private fun storedOrDefault(key: BooleanKey) = preferences.getIfExists(key) ?: key.defaultValue
+
+    private fun resetRows(d: Map<DoubleKey, Double?>, b: Map<BooleanKey, Boolean?>) =
+        actionRows(d, { BoostV5AutoConfigApply.resetValue(it, d[it]) }, b, { BoostV5AutoConfigApply.resetSwitch(it, b[it]) })
+
+    /** Reset preview: each managed setting now and after [BoostV5AutoConfigApply.resetValue]. Writes nothing. */
+    private fun previewAutoConfigReset(): RerunState {
+        val rows = resetRows(doublesNow(), switchesNow())
+        return if (rows.all { it.now == it.new }) RerunState.NothingToReset else RerunState.Ready(rows, applied = false)
+    }
+
+    /**
+     * Puts every raised managed setting back to its factory default and leaves lowered ones, clears the
+     * re-derivation ledgers so the weekly run measures from the new values, and stamps the reset that
+     * allows a Re-run. The resolved marks are kept, so onboarding does not run until the person re-runs it.
+     */
+    private suspend fun resetAutoConfig(): RerunState = withContext(NonCancellable + Dispatchers.IO) {
+        if (!configEvaluationRunning.compareAndSet(false, true)) return@withContext RerunState.Busy
+        try {
+            val d = doublesNow()
+            val b = switchesNow()
+            configLock.withLock {
+                d.forEach { (k, v) -> BoostV5AutoConfigApply.resetValue(k, v).let { if (it != (v ?: k.defaultValue)) preferences.put(k, it) } }
+                b.forEach { (k, v) -> BoostV5AutoConfigApply.resetSwitch(k, v).let { if (it != (v ?: k.defaultValue)) preferences.put(k, it) } }
+                BoostV5AutoConfigApply.MOVEMENT_LEDGERS.forEach { preferences.put(it, "") }
+                preferences.put(LongNonKey.ApsBoostV5AutoConfigLastResetMs, dateUtil.now())
+            }
+            aapsLogger.info(LTag.APS, "BoostV5 auto-config: raised values reset by the user: before=$d after=${doublesNow()}")
+            RerunState.Ready(actionRows(d, ::storedOrDefault, b, ::storedOrDefault), applied = true)
+        } catch (e: Exception) {
+            aapsLogger.error(LTag.APS, "BoostV5 auto-config reset failed", e)
+            RerunState.Failed
+        } finally {
+            configEvaluationRunning.set(false)
+        }
+    }
+
+    /** Null when Re-run is allowed ([BoostV5AutoConfigApply.rerunAllowed]), otherwise why not. */
+    private fun rerunNotAllowed(): RerunState.NotAllowedYet? {
+        val now = dateUtil.now()
+        val lastRerun = preferences.get(LongNonKey.ApsBoostV5AutoConfigLastRerunMs)
+        val lastRun = maxOf(preferences.get(LongNonKey.ApsBoostV5AutoConfigLastRedriveMs), lastRerun)
+        val nothingRaised = resetRows(doublesNow(), switchesNow()).all { it.now == it.new }
+        if (BoostV5AutoConfigApply.rerunAllowed(now, lastRun, lastRerun, preferences.get(LongNonKey.ApsBoostV5AutoConfigLastResetMs), nothingRaised)) return null
+        return RerunState.NotAllowedYet(((now - lastRun) / (24L * 60 * 60 * 1000)).toInt())
+    }
+
+    /** The onboarding rule for a switch: one at its default takes the suggestion, any other is kept. */
+    private fun onboardedSwitch(s: BoostV5AutoConfig.V5Suggestion, key: BooleanKey, stored: Boolean?) =
+        if (BoostV5AutoConfigApply.rerunSets(key, stored)) suggestionBoolean(s, key) else stored ?: key.defaultValue
+
+    /**
+     * Re-run preview: what onboarding would set now from the last [BoostV5AutoConfig.LOOKBACK_DAYS] days,
+     * with every resolved mark ignored ([BoostV5AutoConfigApply.previewRerun]). Writes nothing.
+     */
+    private suspend fun previewAutoConfigRerun(): RerunState = withContext(Dispatchers.IO) {
+        runCatching {
+            rerunNotAllowed()?.let { return@runCatching it }
+            if (historyDownloadHolds()) return@runCatching RerunState.Downloading
+            val g = gatherProfile(dateUtil.now(), BoostV5AutoConfig.LOOKBACK_DAYS)
+            val s = BoostV5AutoConfig.compute(g.profile)
+                ?: return@runCatching RerunState.TooLittleHistory(g.daysWithData, g.bgCount)
+            val d = doublesNow()
+            val b = switchesNow()
+            val written = writtenLedger()
+            val (after, res) = BoostV5AutoConfigApply.previewRerun(s, g.tbr70, g.sev54, d) { written[it.key] }
+            RerunState.Ready(actionRows(d, after::getValue, b, { onboardedSwitch(s, it, b[it]) }, heldByGuard(res)), applied = false)
+        }.getOrElse {
+            if (it is CancellationException) throw it
+            aapsLogger.error(LTag.APS, "BoostV5 auto-config re-run preview failed", it)
+            RerunState.Failed
+        }
+    }
+
+    private fun heldByGuard(res: List<BoostV5AutoConfigApply.Resolution>) =
+        res.filter { it.outcome == BoostV5AutoConfigApply.Outcome.SUGGESTED_NOT_APPLIED_TBR }.map { it.key }.toSet()
+
+    /**
+     * Runs onboarding again: clears the resolved marks and the ledgers, then runs [maybeAutoConfigure] on
+     * history already checked to be sufficient. Clearing the marks changes no dosing value, so a loop cycle
+     * between the two steps doses as before. NonCancellable, because leaving the screen must not stop it half way.
+     */
+    private suspend fun rerunAutoConfig(): RerunState = withContext(NonCancellable + Dispatchers.IO) {
+        rerunNotAllowed()?.let { return@withContext it }
+        if (!configEvaluationRunning.compareAndSet(false, true)) return@withContext RerunState.Busy
+        try {
+            if (historyDownloadHolds()) return@withContext RerunState.Downloading
+            val now = dateUtil.now()
+            val g = gatherProfile(now, BoostV5AutoConfig.LOOKBACK_DAYS)
+            val s = BoostV5AutoConfig.compute(g.profile)
+                ?: return@withContext RerunState.TooLittleHistory(g.daysWithData, g.bgCount)
+            val d = doublesNow()
+            val b = switchesNow()
+            val writtenBefore = writtenLedger()
+            configLock.withLock {
+                // Only the settings at their current default are set again; every other one is marked resolved.
+                BoostV5AutoConfigApply.rerunMarks(d, b).forEach { (key, resolved) ->
+                    if (resolved) markResolved(key) else preferences.remove(BooleanComposedKey.BoostV5AutoConfigResolved, key)
+                }
+                BoostV5AutoConfigApply.MOVEMENT_LEDGERS.forEach { preferences.put(it, "") }
+                preferences.put(LongNonKey.ApsBoostV5AutoConfigLastRerunMs, now)
+            }
+            aapsLogger.info(LTag.APS, "BoostV5 auto-config: re-run by the user")
+            maybeAutoConfigure(g)
+            // Onboarding keeps a cumulative cap that is off its default; one auto-config owns follows the new caps.
+            configLock.withLock {
+                val written = writtenLedger()
+                BoostV5AutoConfigApply.followCumulativeCap(
+                    BoostV5AutoConfigApply.managedDoubleKeys.associateWith(::storedOrDefault),
+                    d.mapValues { (k, v) -> v ?: k.defaultValue }, g.tbr70, g.sev54,
+                    storedValue = { preferences.getIfExists(it) },
+                    put = { key, value -> preferences.put(key, value) },
+                    lastWritten = { written[it.key] },
+                    recordWritten = { key, value -> recordWritten(key, value) }
+                )
+            }?.let { aapsLogger.info(LTag.APS, "BoostV5 auto-config re-run: ${it.key.key} → ${it.reason}") }
+            val held = heldByGuard(BoostV5AutoConfigApply.previewRerun(s, g.tbr70, g.sev54, d) { writtenBefore[it.key] }.second)
+            RerunState.Ready(actionRows(d, ::storedOrDefault, b, ::storedOrDefault, held), applied = true)
+        } catch (e: Exception) {
+            aapsLogger.error(LTag.APS, "BoostV5 auto-config re-run failed", e)
+            RerunState.Failed
+        } finally {
+            configEvaluationRunning.set(false)
+        }
+    }
+
+    private suspend fun maybeAutoConfigure(gathered: GatheredProfile? = null) {
         // Migration from the legacy global one-shot flag (raw read — get() would mask it in simple
         // mode): mark resolved ONLY knobs whose stored value differs from the factory default (they
         // were plausibly applied by the old run, or user-set — don't rewrite them). Knobs still AT
@@ -874,7 +1020,8 @@ open class OpenAPSBoostV5Plugin @Inject constructor(
         if (allKeys.all { isResolved(it) }) return
 
         val now = dateUtil.now()
-        val g = gatherProfile(now, BoostV5AutoConfig.LOOKBACK_DAYS)
+        // A re-run passes the history it has already checked, so the two cannot differ.
+        val g = gathered ?: gatherProfile(now, BoostV5AutoConfig.LOOKBACK_DAYS)
         val daysWithData = g.daysWithData
         val n = g.bgCount
         val tbr70 = g.tbr70
@@ -1449,6 +1596,16 @@ open class OpenAPSBoostV5Plugin @Inject constructor(
                     BooleanKey.ApsBoostV6PreMealTarget,
                     UnitDoubleKey.ApsBoostV6PreMealTargetMgdl,
                     DoubleKey.ApsBoostV6PreMealLeadMin,
+                    ApsIntentKey.ResetAutoConfig.withCompose(
+                        ComposeScreenContent { onBack ->
+                            AutoConfigActionScreen(resetTexts, preview = { previewAutoConfigReset() }, apply = { resetAutoConfig() }, onBack = onBack)
+                        }
+                    ),
+                    ApsIntentKey.RerunAutoConfig.withCompose(
+                        ComposeScreenContent { onBack ->
+                            AutoConfigActionScreen(rerunTexts, preview = { previewAutoConfigRerun() }, apply = { rerunAutoConfig() }, onBack = onBack)
+                        }
+                    ),
                     // These size the base SMB that V6 caps its dose at outside a meal, and the engine has no
                     // screen of its own now that V6 is the only Boost plugin, so an imported value stays visible here.
                     PreferenceSubScreenDef(

@@ -189,6 +189,33 @@
     <string name="boost_night_mode_smb_disabled">SMB disabled by Boost Night Mode</string>
     <string name="boost_hc_grant_title">Grant Health Connect access</string>
     <string name="boost_hc_grant_summary">Tap to request the Read Heart Rate permission. Until granted, AAPS does not appear in the Health Connect app list. After granting, the poll interval setting controls ingest cadence.</string>
+    <string name="boost_autoconfig_reset_title">Reset auto-config values</string>
+    <string name="boost_autoconfig_reset_summary">Puts every auto-config setting that has been raised back to its auto-config default. Settings that have been lowered stay where they are.</string>
+    <string name="boost_autoconfig_reset_intro">This puts every auto-config setting that has been raised, by hand or by auto-config, back to its auto-config default. A raised setting is one that gives more insulin than its default: for the tranche threshold that means a value below the default. Settings that have been lowered stay where they are. Nothing changes until you tap Reset. Export your settings first if you may want your current values back.</string>
+    <string name="boost_autoconfig_reset_apply">Reset</string>
+    <string name="boost_autoconfig_reset_confirm_title">Reset raised values to the defaults?</string>
+    <string name="boost_autoconfig_reset_confirm">Every raised value goes back to its auto-config default. Boost doses with these values from the next loop cycle.</string>
+    <string name="boost_autoconfig_reset_done">Done. Any raised values are back at their defaults, and the old values are in the Now column. You can now re-run auto-config.</string>
+    <string name="boost_autoconfig_reset_nothing">No setting is above its default, so Reset changes no value. Tapping Reset still records a reset, which lets you re-run auto-config straight away.</string>
+    <string name="boost_autoconfig_rerun_title">Re-run auto-config</string>
+    <string name="boost_autoconfig_rerun_summary">Sets the auto-config settings that are at their default from your last 14 days. Allowed after a reset, or 5 days after auto-config last ran.</string>
+    <string name="boost_autoconfig_rerun_intro">This sets every auto-config setting that is at its default from your last 14 days. Settings that are not at their default stay where they are. The 60-minute cumulative cap is the exception: when auto-config set it, it is worked out again from the new caps. While your time low is above auto-config\'s limit, the caps are not raised from their defaults; the Boost bolus cap and the primer are set from history as on a new install. Max IOB, Boost max IOB and your other settings do not change. Nothing changes until you tap Apply.</string>
+    <string name="boost_autoconfig_rerun_not_yet" comment="%1$d=whole days since auto-config last ran. Example: 2">Re-run is allowed straight after Reset auto-config values, while no setting is above its default, or 5 days after auto-config last ran. Days since auto-config last ran: %1$d.</string>
+    <string name="boost_autoconfig_rerun_loading">Reading your last 14 days…</string>
+    <string name="boost_autoconfig_rerun_too_little" comment="%1$d=days with data, %2$d=days needed, %3$d=glucose readings, %4$d=readings needed. Example: 5 of 7 days, 1200 of 1500 readings">There is not enough history yet: %1$d of %2$d days and %3$d of %4$d glucose readings. Nothing was changed.</string>
+    <string name="boost_autoconfig_rerun_busy">Auto-config is running now. Try again in a minute. Nothing was changed.</string>
+    <string name="boost_autoconfig_rerun_downloading">Your history is still downloading. Try again when it has finished. Nothing was changed.</string>
+    <string name="boost_autoconfig_rerun_now" comment="Column header: the value the setting has now">Now</string>
+    <string name="boost_autoconfig_rerun_new" comment="Column header: the value the setting will have">New</string>
+    <string name="boost_autoconfig_rerun_held">* Not raised, because of time low in the last 14 days.</string>
+    <string name="boost_autoconfig_rerun_held_value" comment="%1$s=a setting value, marked to point at the note below the table. Example: 0.5 *">%1$s *</string>
+    <string name="boost_autoconfig_rerun_apply">Apply</string>
+    <string name="boost_autoconfig_rerun_confirm_title">Set these from your history?</string>
+    <string name="boost_autoconfig_rerun_confirm">The settings at their default are replaced by the new values. Boost doses with them from the next loop cycle.</string>
+    <string name="boost_autoconfig_rerun_done">Done. Boost now uses the new values, and the old values are in the Now column.</string>
+    <string name="boost_autoconfig_rerun_failed">This did not finish, and some values may have changed. Check the values in Boost V6 Advanced settings.</string>
+    <string name="boost_autoconfig_rerun_on" comment="Value of an on/off setting">On</string>
+    <string name="boost_autoconfig_rerun_off" comment="Value of an on/off setting">Off</string>
     <string name="boost_post_exercise_recovery_title">Post-Exercise Recovery</string>
     <string name="boost_hr_integration_title">Heart Rate Integration</string>
     <string name="boost_hr_integration_summary">Augment step-based exercise detection using heart rate data from a paired wearable</string>

@@ -11,6 +11,8 @@ on:
         default: '4.0.0-boost-6.3.3'
         type: choice
         options:
+          - 4.0.0-boost-6.3.4
+          - 4.0.0-boost-6.3.4.E
           - 4.0.0-boost-6.3.3
           - 4.0.0-boost-6.3.3.E
           - 4.0.0-boost-6.3.2

@@ -29,5 +29,21 @@ enum class ApsIntentKey(
         title = ApsStrings.boost_hc_grant_title,
         summary = ApsStrings.boost_hc_grant_summary,
         preferenceType = PreferenceType.ACTIVITY
+    ),
+
+    // Boost: the screens that reset raised auto-config values and that run auto-config again. Each is
+    // attached at runtime by the Boost V6 plugin (withCompose), since they read preferences and the database.
+    ResetAutoConfig(
+        key = "boost_v5_autoconfig_reset",
+        title = ApsStrings.boost_autoconfig_reset_title,
+        summary = ApsStrings.boost_autoconfig_reset_summary,
+        preferenceType = PreferenceType.ACTIVITY
+    ),
+
+    RerunAutoConfig(
+        key = "boost_v5_autoconfig_rerun",
+        title = ApsStrings.boost_autoconfig_rerun_title,
+        summary = ApsStrings.boost_autoconfig_rerun_summary,
+        preferenceType = PreferenceType.ACTIVITY
     )
 }

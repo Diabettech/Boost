@@ -1,6 +1,7 @@
 package app.aaps.plugins.aps.openAPSBoostV5
 
 import app.aaps.core.keys.BooleanComposedKey
+import app.aaps.core.keys.BooleanKey
 import app.aaps.core.keys.DoubleKey
 import app.aaps.core.keys.IntKey
 import app.aaps.core.keys.StringKey
@@ -753,34 +754,8 @@ internal object BoostV5AutoConfigApply {
                               "tracked $current → $proposed (derivation moved $baseline → $derivedNow)")
         }
 
-        // COMPUTED knobs follow the operative caps, exactly as the derivation computes them, but
-        // only while auto-config still owns them (computedKnobOwned). A value the user set is kept.
-        val cum = DoubleKey.ApsBoostCumulativeSmbCap60Min
-        val curCum = operative.getValue(cum)
-        val newCum = BoostV5AutoConfig.cumulativeCap60Min(
-            operative.getValue(DoubleKey.ApsBoostV5ConfirmedCapU),
-            operative.getValue(DoubleKey.ApsBoostV5CommittedCapU))
-        val cumAtStart = BoostV5AutoConfig.cumulativeCap60Min(
-            start.getValue(DoubleKey.ApsBoostV5ConfirmedCapU), start.getValue(DoubleKey.ApsBoostV5CommittedCapU))
-        val cumStored = storedValue(cum)
-        if (!computedKnobOwned(cum, cumStored, lastWritten(cum), listOf(cumAtStart), DEFAULT_EPS)) {
-            out += Resolution(cum, Outcome.KEPT_USER_TUNED, newCum, curCum,
-                              "kept:user-set $curCum (recomputed $newCum not written)")
-        } else if (abs(newCum - curCum) > DEFAULT_EPS) {
-            if (newCum > curCum && raiseGuard) {
-                out += Resolution(cum, Outcome.SUGGESTED_NOT_APPLIED_TBR, newCum, curCum,
-                                  "raise held: $curCum → $newCum; TBR<70=$tbrBelow70Pct% <54=$timeBelow54Pct%")
-            } else {
-                put(cum, newCum)
-                recordWritten(cum, newCum)
-                out += Resolution(cum, Outcome.REDRIVEN, newCum, newCum,
-                                  "recomputed $curCum → $newCum from the operative caps")
-            }
-        } else if (cumStored != null && lastWritten(cum) == null) {
-            // Owned, unchanged, and no record of a write yet: record it, so a later edit by the
-            // user is recognised exactly rather than by the legacy heuristic.
-            recordWritten(cum, cumStored)
-        }
+        followCumulativeCap(operative, start, tbrBelow70Pct, timeBelow54Pct, storedValue, put, lastWritten, recordWritten)
+            ?.let { out += it }
         // primerCap is a fraction of committedCap; take the fraction from the derivation so the
         // hypo-prone / well-controlled policy is never duplicated here.
         val primer = DoubleKey.ApsBoostV5PrimerCapU
@@ -829,6 +804,49 @@ internal object BoostV5AutoConfigApply {
     }
 
     private fun round2(x: Double) = Math.round(x * 100.0) / 100.0
+
+    /**
+     * The cumulative cap is COMPUTED from the per-shot caps, exactly as the derivation computes it, and
+     * follows [caps] only while auto-config still owns it ([computedKnobOwned]); a value the user set is
+     * kept. [capsAtStart] are the caps before this run moved them. A raise waits for the TBR guard.
+     * Used by the weekly re-derivation and by Re-run, which otherwise keeps every value off its default.
+     */
+    fun followCumulativeCap(
+        caps: Map<DoubleKey, Double>,
+        capsAtStart: Map<DoubleKey, Double>,
+        tbrBelow70Pct: Double,
+        timeBelow54Pct: Double,
+        storedValue: (DoubleKey) -> Double?,
+        put: (DoubleKey, Double) -> Unit,
+        lastWritten: (DoubleKey) -> Double?,
+        recordWritten: (DoubleKey, Double) -> Unit
+    ): Resolution? {
+        val raiseGuard = tbrBelow70Pct > TBR_RAISE_GUARD_PCT || timeBelow54Pct >= TBR54_RAISE_GUARD_PCT
+        val cum = DoubleKey.ApsBoostCumulativeSmbCap60Min
+        val cumStored = storedValue(cum)
+        val curCum = cumStored ?: cum.defaultValue
+        val newCum = BoostV5AutoConfig.cumulativeCap60Min(
+            caps.getValue(DoubleKey.ApsBoostV5ConfirmedCapU), caps.getValue(DoubleKey.ApsBoostV5CommittedCapU))
+        val cumAtStart = BoostV5AutoConfig.cumulativeCap60Min(
+            capsAtStart.getValue(DoubleKey.ApsBoostV5ConfirmedCapU), capsAtStart.getValue(DoubleKey.ApsBoostV5CommittedCapU))
+        return if (!computedKnobOwned(cum, cumStored, lastWritten(cum), listOf(cumAtStart), DEFAULT_EPS)) {
+            Resolution(cum, Outcome.KEPT_USER_TUNED, newCum, curCum, "kept:user-set $curCum (recomputed $newCum not written)")
+        } else if (abs(newCum - curCum) > DEFAULT_EPS) {
+            if (newCum > curCum && raiseGuard) {
+                Resolution(cum, Outcome.SUGGESTED_NOT_APPLIED_TBR, newCum, curCum,
+                           "raise held: $curCum → $newCum; TBR<70=$tbrBelow70Pct% <54=$timeBelow54Pct%")
+            } else {
+                put(cum, newCum)
+                recordWritten(cum, newCum)
+                Resolution(cum, Outcome.REDRIVEN, newCum, newCum, "recomputed $curCum → $newCum from the operative caps")
+            }
+        } else {
+            // Owned, unchanged, and no record of a write yet: record it, so a later edit by the
+            // user is recognised exactly rather than by the legacy heuristic.
+            if (cumStored != null && lastWritten(cum) == null) recordWritten(cum, cumStored)
+            null
+        }
+    }
 
     /**
      * Per-knob classification record. [suggestedValue] is the final derived value for the knob
@@ -1019,6 +1037,99 @@ internal object BoostV5AutoConfigApply {
         markResolved: (DoubleKey) -> Unit
     ): List<DoubleKey> =
         keys.filter { isUserTuned(it, storedValue(it)) }.onEach(markResolved)
+
+    /**
+     * Re-derivation state that Reset and Re-run clear: what it is waiting to see twice, and its baselines.
+     * Left in place, the weekly re-derivation would apply movement measured from the old values to the new
+     * ones. The written ledger is kept: it is how the re-derivation knows a value is auto-config's, so the
+     * cumulative cap it computed is still recomputed from the caps after a reset.
+     */
+    val MOVEMENT_LEDGERS: List<StringKey> = listOf(
+        StringKey.ApsBoostV5AutoConfigPending,
+        StringKey.ApsBoostV5RedriveBaseline
+    )
+
+    /** Re-run is allowed this long after auto-config last ran, whatever the values. */
+    const val RERUN_MIN_DAYS = 5L
+
+    /** Hypo Caution and the tranche threshold give more insulin when lower; every other managed setting when higher. */
+    fun moreInsulinWhenHigher(key: DoubleKey) =
+        key != DoubleKey.ApsBoostV5HypoCaution && key != DoubleKey.ApsBoostV5TrancheThreshold
+
+    /** On gives more insulin for every managed switch but the primer's temp-basal route, where off does. */
+    fun moreInsulinWhenOn(key: BooleanKey) = key != BooleanKey.ApsBoostV5PrimerTbrFallback
+
+    /**
+     * Reset: a value that gives more insulin than its factory default goes back to the default. A value
+     * at or on the less-insulin side of the default, such as one lowered by hand, stays where it is.
+     */
+    fun resetValue(key: DoubleKey, current: Double?): Double {
+        val v = current ?: key.defaultValue
+        val raised = if (moreInsulinWhenHigher(key)) v > key.defaultValue + DEFAULT_EPS else v < key.defaultValue - DEFAULT_EPS
+        return if (raised) key.defaultValue else v
+    }
+
+    /** Reset for a switch: one set to its more-insulin side, against its default, goes back to the default. */
+    fun resetSwitch(key: BooleanKey, current: Boolean?): Boolean {
+        val v = current ?: key.defaultValue
+        return if (v != key.defaultValue && v == moreInsulinWhenOn(key)) key.defaultValue else v
+    }
+
+    /**
+     * Whether Re-run sets this setting: only one at its current factory default. Onboarding also treats an
+     * old factory value (such as a confirmed cap of 1.0) as a default, but after a reset a value there is
+     * one the person lowered, and Re-run keeps it.
+     */
+    fun rerunSets(key: DoubleKey, stored: Double?) = stored == null || abs(stored - key.defaultValue) <= DEFAULT_EPS
+
+    /** The same for a switch: one at its default is set from history, any other is kept. */
+    fun rerunSets(key: BooleanKey, stored: Boolean?) = stored == null || stored == key.defaultValue
+
+    /**
+     * The resolved marks a re-run leaves: open (cleared) for each setting [rerunSets] picks, set for every
+     * other one, so onboarding writes exactly what [previewRerun] showed even where a mark was never set.
+     */
+    fun rerunMarks(doubles: Map<DoubleKey, Double?>, switches: Map<BooleanKey, Boolean?>): Map<String, Boolean> =
+        doubles.map { (k, v) -> k.key to !rerunSets(k, v) }.toMap() + switches.map { (k, v) -> k.key to !rerunSets(k, v) }
+
+    /**
+     * Whether Re-run may run: straight after a reset while no setting is above its default (the reset
+     * came after the last re-run), or at any time once auto-config last ran [RERUN_MIN_DAYS] days ago.
+     * [lastRunMs] is the later of the last re-derivation and the last re-run; 0 means it never ran.
+     */
+    fun rerunAllowed(nowMs: Long, lastRunMs: Long, lastRerunMs: Long, lastResetMs: Long, nothingRaised: Boolean): Boolean =
+        (nothingRaised && lastResetMs > lastRerunMs) || nowMs - lastRunMs >= RERUN_MIN_DAYS * 24L * 60 * 60 * 1000
+
+    /**
+     * Re-run is onboarding run again for the settings [rerunSets] picks: their resolved marks are cleared and
+     * they are set from history by the onboarding rules, with its TBR guard; every other setting is kept,
+     * except a cumulative cap auto-config owns, which then follows the new caps ([followCumulativeCap]).
+     * This shows what that would leave for each managed setting, given the values now. Writes nothing.
+     */
+    fun previewRerun(
+        suggestion: BoostV5AutoConfig.V5Suggestion,
+        tbrBelow70Pct: Double,
+        timeBelow54Pct: Double,
+        current: Map<DoubleKey, Double?>,
+        lastWritten: (DoubleKey) -> Double? = { null }
+    ): Pair<Map<DoubleKey, Double>, List<Resolution>> {
+        val store = current.filterValues { it != null }.mapValues { it.value!! }.toMutableMap()
+        val written = managedDoubleKeys.associateWith(lastWritten).toMutableMap()
+        val res = applyAutoConfig(
+            suggestion, tbrBelow70Pct, timeBelow54Pct,
+            isResolved = { !rerunSets(it, current[it]) },
+            storedValue = { store[it] },
+            put = { k, v -> store[k] = v },
+            markResolved = {},
+            recordWritten = { k, v -> written[k] = v }
+        )
+        val caps = managedDoubleKeys.associateWith { store[it] ?: it.defaultValue }
+        val cum = followCumulativeCap(
+            caps, managedDoubleKeys.associateWith { current[it] ?: it.defaultValue }, tbrBelow70Pct, timeBelow54Pct,
+            storedValue = { store[it] }, put = { k, v -> store[k] = v }, lastWritten = { written[it] }, recordWritten = { _, _ -> }
+        )
+        return managedDoubleKeys.associateWith { store[it] ?: it.defaultValue } to (res + listOfNotNull(cum))
+    }
 }
 
 /**

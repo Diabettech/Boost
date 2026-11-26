@@ -158,5 +158,6 @@ Low: `_docs/`, this file and other documents. The items below on personal data.
 | The Boost overview and widget showed the last loop result with no age check | `BoostOverviewDataProviderTest` |
 | Without a heart-rate feed the sleep detector qualified 90 min before night start, so evening meals ran as SLEEPING with V6 and the Boost tiers off | `SleepNoHrFeedTest`; nothing tests the plugin's 24 h feed lookup or its cached answer |
 | Re-derivation took the primer fraction as primer / committed cap, which stops being the fraction once the primer is held to its 2.5 U max | `RedriveCommittedCapCeilingTest` (primer follows a rising cap at the policy fraction) |
+| A draft of Re-run auto-config reset values and ran onboarding in one action, so a loop cycle could run on the defaults mid-way and, under the TBR guard, a hand-lowered cap could rise to its default. Caught in review and in the cohort replay, before commit. Reset and Re-run are now separate, and Reset only lowers | `AutoConfigRerunTest` (reset never raises; re-run keeps lowered values and holds cap raises under the guard) |
 
 A new correction in this repository adds a row here naming its check, or "nothing yet".

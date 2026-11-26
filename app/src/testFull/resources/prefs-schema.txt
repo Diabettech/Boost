@@ -185,7 +185,11 @@ boost_v5_aggression|DoubleKey|true
 boost_v5_aggressive_early_confirm|BooleanKey|true
 boost_v5_autoconfig_done|BooleanKey|true
 boost_v5_autoconfig_last_redrive_ms|LongNonKey|true
+boost_v5_autoconfig_last_rerun_ms|LongNonKey|true
+boost_v5_autoconfig_last_reset_ms|LongNonKey|true
 boost_v5_autoconfig_pending|StringKey|true
+boost_v5_autoconfig_rerun|ApsIntentKey|false
+boost_v5_autoconfig_reset|ApsIntentKey|false
 boost_v5_autoconfig_resolved_%s|BooleanComposedKey|true
 boost_v5_autoconfig_schema_version|IntNonKey|true
 boost_v5_autoconfig_summary|StringKey|true
