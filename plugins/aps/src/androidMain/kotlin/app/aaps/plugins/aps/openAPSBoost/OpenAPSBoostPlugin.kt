@@ -9,6 +9,7 @@ import app.aaps.core.data.model.BS
 import app.aaps.core.data.model.getPassedDurationToTimeInMinutes
 import app.aaps.core.data.model.GlucoseUnit
 import app.aaps.core.data.model.HR
+import app.aaps.core.data.model.SC
 import app.aaps.core.data.model.TE
 import app.aaps.core.data.model.TT
 import app.aaps.core.data.plugin.PluginType
@@ -1124,10 +1125,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
         } catch (t: Throwable) {
             emptyList()
         }
-        val stepFeed = StepFeed.State(
-            phoneLive = StepService.feedState() == StepService.FeedState.LIVE,
-            wearAgeMs = WearStepSource.latest(wearScRecent)?.let { now - it.timestamp }
-        )
+        val stepFeed = stepFeedState(now, wearScRecent)
         val stepsAvailable = stepFeed.available
         if (!stepsAvailable) debug.append("\n${stepFeed.unavailableNote()}")
 
@@ -2603,6 +2601,12 @@ open class OpenAPSBoostPlugin @Inject constructor(
         return hrFeedPresentCached
     }
 
+    /** Phone pedometer live this boot, and the age of the newest watch step row in [wearRows]. */
+    private fun stepFeedState(now: Long, wearRows: List<SC>) = StepFeed.State(
+        phoneLive = StepService.feedState() == StepService.FeedState.LIVE,
+        wearAgeMs = WearStepSource.latest(wearRows)?.let { now - it.timestamp }
+    )
+
     /**
      * Evaluate the sleep state for this cycle and update [sleepStateCached] and the sleep history.
      * Runs at the start of [runEngine] so the SMB constraint and the Boost gate act on this cycle's
@@ -2669,7 +2673,9 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 sleepInWindowMin = (sleepInHours * 60.0).toInt(),
                 cycleSpacingMinutes = iobCobCalculator.ads.detectedCadenceMinutes,
                 stepsTodayPhone = phoneStepsToday,
-                hrFeedPresent = hrFeed
+                hrFeedPresent = hrFeed,
+                // Today's rows are enough here: the lie-in starts at night end, hours after midnight.
+                stepsAvailable = stepFeedState(now, scTodayForSleep).availableForLieIn
             )
             val sleepResult = SleepStateDetector.evaluate(
                 prev = livePrevSleep,

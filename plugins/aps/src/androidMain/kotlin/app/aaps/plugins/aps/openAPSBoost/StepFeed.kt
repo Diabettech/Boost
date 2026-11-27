@@ -39,6 +39,13 @@ internal object StepFeed {
         /** At least one source is actually feeding — 0-step windows are trustworthy. */
         val available: Boolean get() = phoneLive || wearFresh
 
+        /**
+         * Steps can still end the morning lie-in. The watch side uses [WearStepSource.RESOLVE_GRACE_MS]:
+         * its cadence crosses [WearStepSource.FRESH_MS] overnight, and one late row would otherwise end
+         * the lie-in for good, since sleep cannot start again after night end.
+         */
+        val availableForLieIn: Boolean get() = phoneLive || (wearAgeMs != null && wearAgeMs <= WearStepSource.RESOLVE_GRACE_MS)
+
         /** RT `boostSteps_feed` value: "phone+wear" | "phone" | "wear" | "none". */
         val label: String
             get() = when {

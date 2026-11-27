@@ -348,7 +348,13 @@ object SleepStateDetector {
          * rules do not apply: sleep can start only from nightStart, on the clock with the step and meal
          * gates. LAST for the same positional-construction reason as [cycleSpacingMinutes].
          */
-        val hrFeedPresent: Boolean = true
+        val hrFeedPresent: Boolean = true,
+        /**
+         * False when no step source is readable (StepFeed.available). The lie-in ends only on step
+         * growth, so on a dark feed it would run to its far end; without steps there is no lie-in and
+         * SLEEPING ends at nightEnd. LAST for the same positional-construction reason.
+         */
+        val stepsAvailable: Boolean = true
     )
 
     /**
@@ -422,15 +428,16 @@ object SleepStateDetector {
         // [nightEnd, nightEnd + sleepInWindowMin] (the merged StepFeed.sleepInActive), so the hard
         // boundary exit moves from nightEnd to lieInEnd. Sleep candidacy still anchors to nightEnd
         // (never START a new sleep during the morning lie-in).
-        val lieInEnd = if (inputs.sleepInWindowMin > 0)
-            (inputs.nightEndMin + inputs.sleepInWindowMin) % 1440 else inputs.nightEndMin
+        val sleepInWindowMin = if (inputs.stepsAvailable) inputs.sleepInWindowMin else 0
+        val lieInEnd = if (sleepInWindowMin > 0)
+            (inputs.nightEndMin + sleepInWindowMin) % 1440 else inputs.nightEndMin
         // The hold starts at the candidacy start. preWindowHold is true on the live call;
         // false gives the old [nightStart, lieInEnd) hold.
         val holdStart = if (preWindowHold) sleepCandStart else inputs.nightStartMin
         val inHoldWindow = minuteInWrappedRange(inputs.minuteOfDay, holdStart, lieInEnd)
         val inPreWindow = preWindowHold &&
             minuteInWrappedRange(inputs.minuteOfDay, sleepCandStart, inputs.nightStartMin)
-        val inLieIn = inputs.sleepInWindowMin > 0 &&
+        val inLieIn = sleepInWindowMin > 0 &&
             minuteInWrappedRange(inputs.minuteOfDay, inputs.nightEndMin, lieInEnd)
 
         // deep-copy the step-sample list so evaluate() stays pure over prev (data-class copy is shallow)
@@ -490,7 +497,7 @@ object SleepStateDetector {
             .append(" drought=${if (droughtMinutes == Int.MAX_VALUE) "∞" else "${droughtMinutes}m"}")
             .append(" freshN15=$freshSamplesInLast15Min")
             .append(" stepsLB=$stepsInLookback(w$stepsLbWatch,p$stepsLbPhone) hrStreak=${newState.hrHighStreak} lieIn=$inLieIn")
-            .append(" hrFeed=${inputs.hrFeedPresent}")
+            .append(" hrFeed=${inputs.hrFeedPresent} stepsFeed=${inputs.stepsAvailable}")
 
         // / drought-qualified candidacy. When the HR feed is UNRELIABLE
         // (dead OR intermittent — freshSamplesInLast15Min below the reliable floor) AND drought is
