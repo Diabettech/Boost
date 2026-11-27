@@ -385,6 +385,74 @@ open class OpenAPSBoostPlugin @Inject constructor(
             activeTtStartMs != null && boostRecoveryTtStartMs != null &&
                 activeTtReason == TT.Reason.ACTIVITY && activeTtStartMs == boostRecoveryTtStartMs
 
+        /**
+         * Whether Boost's own post-exercise recovery target is running now, inside its recovery window.
+         * While it is, the high-target rule does not switch Boost off and SMB stays allowed, so Boost
+         * doses at the reduced recovery scale toward the recovery target. Before this, the recovery
+         * target switched Boost off and, with SMB at high targets off, gave no SMB at all, so the
+         * reduction factor only applied once the target was gone. A target the user set is never
+         * matched (see [isBoostRecoveryTt]), and the start time is held in memory, so after an app
+         * restart the target is treated as the user's and switches Boost off as before.
+         */
+        internal fun boostRecoveryTtActive(
+            recoveryEnabled: Boolean,
+            nowMs: Long,
+            recoveryWindowEndMs: Long,
+            activeTtStartMs: Long?,
+            activeTtReason: TT.Reason?,
+            boostRecoveryTtStartMs: Long?,
+        ): Boolean =
+            recoveryEnabled && nowMs < recoveryWindowEndMs &&
+                isBoostRecoveryTt(activeTtStartMs, activeTtReason, boostRecoveryTtStartMs)
+
+        /**
+         * Whether the base engine may give SMB above a high temp target. Boost's own recovery target
+         * allows it only while Boost is on, so a window that runs into the night window gives no SMB.
+         */
+        internal fun smbAllowedWithHighTt(
+            prefOn: Boolean,
+            boostRecoveryTtActive: Boolean,
+            boostActive: Boolean,
+        ): Boolean = prefOn || (boostRecoveryTtActive && boostActive)
+
+        /**
+         * The largest SMB while Boost's own recovery target is running: the Boost bolus cap times the
+         * recovery scale. Some tiers do not read the scaled bolus cap (the carb tiers and plain oref
+         * size from insulinReq), so this holds every SMB path, V6 included, to the reduced size.
+         */
+        internal fun recoveryTtSmbCap(
+            units: Double?,
+            boostRecoveryTtActive: Boolean,
+            capU: Double,
+        ): Double? = if (!boostRecoveryTtActive || units == null) units else minOf(units, capU)
+
+        /**
+         * The temp basal while Boost's own recovery target is running: the part above the current
+         * basal is times the recovery scale. It covers Boost's high temp (5 x basal for 15 min) and
+         * the V6 primer given as a temp basal, which the SMB cap does not reach. A rate at or below
+         * the current basal is kept.
+         */
+        internal fun recoveryTtRateCap(
+            rate: Double?,
+            boostRecoveryTtActive: Boolean,
+            currentBasal: Double,
+            recoveryScale: Double,
+        ): Double? =
+            if (!boostRecoveryTtActive || rate == null || rate <= currentBasal) {
+                rate
+            } else {
+                currentBasal + (rate - currentBasal) * recoveryScale
+            }
+
+        /** Whether a temp target switches Boost off this cycle. Boost's own recovery target does not. */
+        internal fun highTtSwitchesBoostOff(
+            tempTargetSet: Boolean,
+            allowBoostWithHighTt: Boolean,
+            targetBg: Double,
+            normalTargetMgdl: Double,
+            boostRecoveryTtActive: Boolean,
+        ): Boolean = tempTargetSet && !allowBoostWithHighTt && targetBg > normalTargetMgdl && !boostRecoveryTtActive
+
         internal const val ENGINE_MODE_V1 = "v1"
         internal const val ENGINE_MODE_V6 = "v6"
 
@@ -1039,7 +1107,8 @@ open class OpenAPSBoostPlugin @Inject constructor(
         minBg: Double,
         maxBg: Double,
         profilePercent: Int,
-        v6Active: Boolean
+        v6Active: Boolean,
+        boostRecoveryTt: Boolean,
     ): BoostActivityResult {
         val debug = StringBuilder()
         val midnight = now - MidnightUtils.milliSecFromMidnight(now)
@@ -1084,8 +1153,19 @@ open class OpenAPSBoostPlugin @Inject constructor(
         debug.append("Boost gate: night/sleep=${!boostActive} (window=$inNightWindow period=$nightSleepPeriod v6Sleeping=${v6Active && detectorSleeping}) | Now: ${nowTime.format(DateTimeFormatter.ofPattern("HH:mm"))}")
         if (sleepSig.boundaryHold) debug.append(" | sleep boundary-exit hold")
 
-        // Disable boost if high temp target and not allowed
-        if (boostActive && tempTargetSet && !allowBoostWithHighTt && targetBg > dynIsfNormalTarget) {
+        // Disable boost if high temp target and not allowed. Boost's own recovery target is exempt.
+        if (boostActive && boostRecoveryTt && !allowBoostWithHighTt && targetBg > dynIsfNormalTarget) {
+            debug.append(" | recovery target: Boost stays on, SMB capped at the recovery scale")
+        }
+        val highTtOff =
+            highTtSwitchesBoostOff(
+                tempTargetSet = tempTargetSet,
+                allowBoostWithHighTt = allowBoostWithHighTt,
+                targetBg = targetBg,
+                normalTargetMgdl = dynIsfNormalTarget,
+                boostRecoveryTtActive = boostRecoveryTt,
+            )
+        if (boostActive && highTtOff) {
             boostActive = false
             disableReason = "High temp target ($targetBg > ${dynIsfNormalTarget})"
             aapsLogger.debug(LTag.APS, "Boost disabled due to high temptarget of $targetBg")
@@ -1196,7 +1276,8 @@ open class OpenAPSBoostPlugin @Inject constructor(
         // insulin, still needs the gate open.
         val classification = classifyBoostActivity(
             BoostActivityInputs(
-                raiseGateOpen = boostActive,
+                // The 130% inactivity raise stays closed under Boost's recovery target.
+                raiseGateOpen = boostActive && !boostRecoveryTt,
                 isActive = (activitySteps5 > 0 && recentSteps5Min > activitySteps5)
                     || (activitySteps15 > 0 && recentSteps15Min > activitySteps15)
                     || (activitySteps30 > 0 && recentSteps30Min > activitySteps30)
@@ -1394,8 +1475,10 @@ open class OpenAPSBoostPlugin @Inject constructor(
         var maxBg = hardLimits.verifyHardLimits(Round.roundTo(profile.getTargetHighMgdl(), 0.1), InterfacesStrings.profile_high_target, BOOST_LIMIT_MAX_BG)
         var targetBg = hardLimits.verifyHardLimits(profile.getTargetMgdl(), CoreUiStrings.temp_target_value, BOOST_LIMIT_TARGET_BG)
         var isTempTarget = false
+        var activeTt: TT? = null
         persistenceLayer.getTemporaryTargetActiveAt(dateUtil.now())?.let { tempTarget ->
             isTempTarget = true
+            activeTt = tempTarget
             minBg = hardLimits.verifyHardLimits(tempTarget.lowTarget, CoreUiStrings.temp_target_low_target, BOOST_LIMIT_TEMP_MIN_BG)
             maxBg = hardLimits.verifyHardLimits(tempTarget.highTarget, CoreUiStrings.temp_target_high_target, BOOST_LIMIT_TEMP_MAX_BG)
             targetBg = hardLimits.verifyHardLimits(tempTarget.target(), CoreUiStrings.temp_target_value, BOOST_LIMIT_TEMP_TARGET_BG)
@@ -1425,7 +1508,30 @@ open class OpenAPSBoostPlugin @Inject constructor(
         // ---- Boost-specific calculations ----
 
         // 1. Activity detection & boost time window
-        val activityResult = calculateBoostActivity(now, isTempTarget, targetBg, minBg, maxBg, profilePercent, v6Active = true)
+        var recoveryTtActive =
+            boostRecoveryTtActive(
+                // Not for a window an endurance bout opened with the switch off: that case is not replayed.
+                recoveryEnabled = postExerciseRecoveryEnabled,
+                nowMs = now,
+                recoveryWindowEndMs = recovery.windowEndMs,
+                activeTtStartMs = activeTt?.timestamp,
+                activeTtReason = activeTt?.reason,
+                boostRecoveryTtStartMs = boostRecoveryTtStartMs,
+            )
+        // Held for the cycle: if the rebound cancel below removes the target, this cycle's SMB keeps
+        // the recovery cap, since Boost was kept on for it.
+        val recoveryCapThisCycle = recoveryTtActive
+        val activityResult =
+            calculateBoostActivity(
+                now,
+                isTempTarget,
+                targetBg,
+                minBg,
+                maxBg,
+                profilePercent,
+                v6Active = true,
+                boostRecoveryTt = recoveryTtActive,
+            )
         // Publish the step-based sleep-in state for next cycle's night-mode evaluation.
         sleepInActiveCached = activityResult.sleepInActive
 
@@ -1563,9 +1669,10 @@ open class OpenAPSBoostPlugin @Inject constructor(
 
         // 6b. Auto-cancel recovery TempTarget during hypo rescue rebound
         // When a hypo has occurred (recentLowBG < 100) and BG is now rising above it,
-        // a post-exercise recovery TempTarget is counterproductive — it suppresses Boost
-        // via the high-TT check, preventing the algorithm from responding to the carb overshoot.
-        // Cancel the recovery TT and reset target to profile so Boost can re-engage.
+        // a post-exercise recovery TempTarget is counterproductive. Boost stays on under its own
+        // recovery target (2026-11-24), but at the recovery cap and toward the higher target.
+        // Cancel the recovery TT and the window, so the next cycle doses at full size toward the
+        // profile target. This cycle keeps the cap (recoveryCapThisCycle).
         if (recentLowBG < 100.0 && glucoseStatus.glucose > recentLowBG + 20) {
             val activeTt = persistenceLayer.getTemporaryTargetActiveAt(now)
             if (isBoostRecoveryTt(activeTt?.timestamp, activeTt?.reason, boostRecoveryTtStartMs)) {
@@ -1584,6 +1691,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 // Also clear the recovery window so SMB reduction doesn't persist
                 recovery = recovery.copy(windowEndMs = 0L)
                 boostRecoveryTtStartMs = null
+                recoveryTtActive = false
                 // Reset targets back to profile values
                 isTempTarget = false
                 minBg = hardLimits.verifyHardLimits(Round.roundTo(profile.getTargetLowMgdl(), 0.1), InterfacesStrings.profile_low_target, BOOST_LIMIT_MIN_BG)
@@ -1695,7 +1803,14 @@ open class OpenAPSBoostPlugin @Inject constructor(
             SMBInterval = preferences.get(IntKey.ApsMaxSmbFrequency),
             enableSMB_with_COB = smbEnabled && preferences.get(BooleanKey.ApsUseSmbWithCob),
             enableSMB_with_temptarget = smbEnabled && preferences.get(BooleanKey.ApsUseSmbWithLowTt),
-            allowSMB_with_high_temptarget = smbEnabled && preferences.get(BooleanKey.ApsUseSmbWithHighTt),
+            // Boost's own recovery target keeps SMB allowed, so the reduced recovery dose can be given.
+            allowSMB_with_high_temptarget =
+                smbEnabled &&
+                    smbAllowedWithHighTt(
+                        prefOn = preferences.get(BooleanKey.ApsUseSmbWithHighTt),
+                        boostRecoveryTtActive = recoveryTtActive,
+                        boostActive = activityResult.boostActive,
+                    ),
             enableSMB_always = smbEnabled && preferences.get(BooleanKey.ApsUseSmbAlways) && advancedFiltering,
             enableSMB_after_carbs = smbEnabled && preferences.get(BooleanKey.ApsUseSmbAfterCarbs) && advancedFiltering,
             maxSMBBasalMinutes = preferences.getBoostDosing(IntKey.ApsMaxMinutesOfBasalToLimitSmb),
@@ -1864,6 +1979,9 @@ open class OpenAPSBoostPlugin @Inject constructor(
             it.reason.append(
                 "prTrial=${if (preferences.getBoostDosing(BooleanKey.ApsBoostPostRescueTightRampTrial)) 1 else 0}," +
                     "${if (tightRampCap != null) "tight" else "control"},${tightRampCap ?: 0.0}; ")
+            if (recoveryCapThisCycle) {
+                it.reason.append("recTT=1; ")
+            }
             // Volume-weighted dose shadow. Read-only: the blend it proposes and the working
             // behind it, so the paired estimates accumulate from the first cycle.
             isfResult.vwaTddShadow?.let { v ->
@@ -2187,8 +2305,18 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 it.reason.append("trancheGate=dropped:seam-skipped,${Round.roundTo(confirmTranche.heldU(), 0.001)}; ")
                 confirmTranche.reset()
             }
-
-
+            // Boost's own recovery target: every SMB held to the Boost bolus cap times the recovery scale.
+            val recoveryCapU = Round.floorTo(boostBolus * recovery.scale, oapsProfile.bolus_increment)
+            val recoveryCapped = recoveryTtSmbCap(it.units, recoveryCapThisCycle, recoveryCapU)
+            if (recoveryCapped != it.units) {
+                it.reason.append("recTTcap=${Round.roundTo(it.units ?: 0.0, 0.001)}>${Round.roundTo(recoveryCapped ?: 0.0, 0.001)}; ")
+                it.units = recoveryCapped
+            }
+            val recoveryRate = recoveryTtRateCap(it.rate, recoveryCapThisCycle, oapsProfile.current_basal, recovery.scale)
+            if (recoveryRate != it.rate) {
+                it.reason.append("recTTrate=${Round.roundTo(it.rate ?: 0.0, 0.01)}>${Round.roundTo(recoveryRate ?: 0.0, 0.01)}; ")
+                it.rate = recoveryRate
+            }
 
             // V6: surface the anticipatory pre-meal target decision computed earlier this cycle.
             v6PreMealReason?.let { r -> it.reason.append(r) }

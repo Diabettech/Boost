@@ -21,7 +21,18 @@ others. A 60-minute cumulative cap that auto-config set is worked out again from
 is allowed straight after a reset, or 5 days after auto-config last ran. Each first shows every
 setting with its value now and its new value, and changes nothing until you confirm. Max IOB, Boost
 max IOB and your other settings are not changed. Export your settings first if you may want your
-current values back. Otherwise it doses as 6.3.3.
+current values back.
+
+6.4.0 also keeps Boost on under its own post-exercise recovery target. That target is a high temp
+target, so in 6.3.3 it switched Boost off, and with "Enable SMB with high temp target" off there was
+no SMB at all, so the SMB Reduction Factor never acted. Now, inside the recovery window, every SMB is
+held to the Boost bolus cap times the SMB Reduction Factor and a temp basal above the current basal
+is multiplied by it. If you use Post-Exercise Recovery with "Allow Boost with High Temp Targets" and
+"Enable SMB with high temp target" both off, the defaults, this gives more insulin after exercise than
+6.3.3. With either of them on, SMBs already ran under the target and were not capped, so they are now
+smaller, and for everyone the temp basal under the target is lower than in 6.3.3. A temp target you
+set yourself still switches Boost off. 6.4.0 also ends the morning lie-in hold when no step source can be read. Otherwise it
+doses as 6.3.3.
 
 6.3.3 changes the default of Boost max IOB to 12 U, which makes Boost use your max IOB (up to 12 U), and stops
 auto-config copying max IOB into it. A value you set lower is kept. It also lets the committed cap go

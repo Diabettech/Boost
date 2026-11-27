@@ -65,10 +65,9 @@ The pre-meal target needs a meal time seen at least 6 times on at least 4 differ
 last 60 days. It is not used in the night window, while asleep, while any temp target is running,
 after a recent low, or during exercise or post-exercise recovery.
 
-"Allow Boost with High Temp Targets" also affects the post-exercise recovery target that Boost sets
-itself. With the default (off), the recovery target switches Boost off. Then only the plain oref
-SMB is left, and only if "Enable SMB with high temp target" is on (also off by default). So with
-default settings the recovery window gives no SMB at all.
+"Allow Boost with High Temp Targets" does not apply to the post-exercise recovery target that Boost
+sets itself. Boost stays on under that target, inside its window, with every SMB reduced (see Post-Exercise
+Recovery below). A temp target you set yourself still switches Boost off while this setting is off.
 
 ## Boost base-engine SMB sizing
 
@@ -148,8 +147,8 @@ only when your profile is at 100 %. Activity also damps V6's meal detection and 
 |---|---|---|---|---|
 | Enable Post-Exercise Recovery | Off | On/off | After exercise ends, sets a temp target and reduces SMBs for a recovery window. | On gives less insulin after exercise. The temp target is set only if no other temp target is running. V6's budget is halved in the window. |
 | Recovery Window Duration (hours) | 2 h | 0.5–8 h | Length of the recovery window. | Longer gives less insulin for longer. The exercise type changes it (see the table below). |
-| Recovery TempTarget | 144 mg/dL (8.0 mmol/L) | 90–200 mg/dL (5.0–11.1 mmol/L) | The temp target set for the window. 10 mg/dL (0.6 mmol/L) is added after strength exercise. | Higher gives less insulin. Any value above the DynISF normal target switches Boost off (see the note below). |
-| SMB Reduction Factor | 0.5 | 0–1.0 | Multiplies the Boost Scale Value and the Boost Bolus Cap in the window. | Lower gives smaller Boost tier doses. The exercise type changes it (see the table below), and it is kept between 0.1 and 1.0. |
+| Recovery TempTarget | 144 mg/dL (8.0 mmol/L) | 90–200 mg/dL (5.0–11.1 mmol/L) | The temp target set for the window. 10 mg/dL (0.6 mmol/L) is added after strength exercise. | Higher gives less insulin. Boost stays on under its own recovery target, with SMBs reduced (see the note below). |
+| SMB Reduction Factor | 0.5 | 0–1.0 | Multiplies the Boost Scale Value and the Boost Bolus Cap in the window. Under Boost's own recovery target it also caps every SMB at the Boost Bolus Cap times this factor and scales a temp basal above the current basal by it. | Lower gives smaller doses. The exercise type changes it (see the table below), and it is kept between 0.1 and 1.0. |
 | Minimum Exercise Duration (min) | 10 min | 1–120 min | Exercise must last this long before a recovery window starts. | Higher means short activity does not start a window. |
 
 The type of exercise that just ended changes the window and the factor. The type comes from heart rate when HR integration is on.
@@ -161,14 +160,17 @@ The type of exercise that just ended changes the window and the factor. The type
 | Light | × 0.5 | as set | × 1.4 |
 | Other activity | as set | as set | as set |
 
-With default settings the recovery target is above the DynISF normal target and above 100 mg/dL
-(5.6 mmol/L). So Boost is off and SMBs are off for the whole window, and only the temp basal works
-toward the target. The SMB Reduction Factor changes the dose only while Boost is active and SMBs
-are allowed. That is when you cancel the target by hand (the window and the factor carry on), or
-when both "Allow Boost with High Temp Targets" and "Enable SMB with high temp target" are on. If
-glucose rebounds after a low (lowest glucose in the last hour below 100 mg/dL (5.6 mmol/L) and now
-20 mg/dL (1.1 mmol/L) above it), Boost cancels its own recovery target and ends the window, and the
-factor stops with it. V6's halving of its budget does not use this setting.
+While Boost's own recovery target runs inside its window, Boost stays on although the target is above
+the DynISF normal target, and SMBs stay allowed while Boost is on. With "Enable SMB with high temp
+target" off there are therefore none in the night window; with it on, night SMBs still run, at the cap.
+Every SMB, from the Boost tiers and from V6, is held to the Boost Bolus Cap times the SMB
+Reduction Factor, rounded down to the bolus step, and a temp basal above the current basal is
+multiplied by the factor. The inactivity raise stays off. A recovery target set after an endurance bout with Post-Exercise Recovery off still switches Boost off, as in 6.3.3.E. A temp target you set yourself, or a
+recovery target still running after an app restart, switches Boost off as before. If you cancel the
+target by hand, the window and the factor carry on. If glucose rebounds after a low (lowest glucose
+in the last hour below 100 mg/dL (5.6 mmol/L) and now 20 mg/dL (1.1 mmol/L) above it), Boost cancels
+its own recovery target and ends the window; that cycle keeps the cap. V6's halving of its budget
+does not use this setting.
 
 After an endurance bout a recovery window follows even when Enable Post-Exercise Recovery is off,
 and its target is then never below your profile target. The window is the Recovery Window Duration
@@ -204,7 +206,7 @@ not.
 
 | Setting | Default | Range | What it does | Effect on dosing |
 |---|---|---|---|---|
-| Enable SMB with high temp target | Off | On/off | Allows the base SMB while a temp target above 100 mg/dL (5.6 mmol/L) is running. | Off gives no base SMB under such a target. Under a target above the DynISF normal target Boost is also off, unless allowed, so this is the only SMB left. |
+| Enable SMB with high temp target | Off | On/off | Allows the base SMB while a temp target above 100 mg/dL (5.6 mmol/L) is running. | Off gives no base SMB under such a target. Under a target above the DynISF normal target Boost is also off, unless allowed, so this is the only SMB left. The exception is Boost's own recovery target, under which SMBs are allowed while Boost is on, at the recovery cap. |
 | Enable SMB always | On | On/off | Allows the base SMB at all times. | Off allows the base SMB only under the switches below it, so less insulin at other times. |
 | Enable SMB with COB | On | On/off | Allows the base SMB while carbs are on board. Shown only when "Enable SMB always" is off. | Off gives less insulin after entered carbs. |
 | Enable SMB with low temp target | On | On/off | Allows the base SMB while a temp target below 100 mg/dL (5.6 mmol/L) is running. Shown only when "Enable SMB always" is off. | Off gives less insulin under a low temp target. |
