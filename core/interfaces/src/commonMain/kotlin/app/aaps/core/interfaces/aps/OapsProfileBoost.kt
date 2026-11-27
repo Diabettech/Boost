@@ -70,7 +70,6 @@ data class OapsProfileBoost(
     var boost_scale: Double,                    // Multiplier for boost insulin requirement
     var boost_percent_scale: Double,            // Sliding scale percentage factor (e.g. 200)
     var enableBoostPercentScale: Boolean,       // Enable sliding scale from BG 108→180
-    var enableCircadianISF: Boolean,            // Enable time-of-day ISF adjustment
     var allowBoost_with_high_temptarget: Boolean, // Allow boost even with high temp target
 
     // Boost-specific: step counter data

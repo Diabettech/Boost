@@ -163,10 +163,6 @@ class DetermineBasalBoost @Inject constructor(
         return profile.sensNormalTarget * (1 - (1 - scaler) * profile.dynISFvelocity)
     }
 
-    // =====================================================================
-    // Boost-specific: Circadian ISF sensitivity factor
-    // Cubic polynomial adjustments by time of day
-    // =====================================================================
     /**
      * The factor a correction is sized from. Stock DetermineBasalSMB divides the profile ISF by the
      * autosens ratio unless it is in dynISF mode; this engine had no such branch and always took the
@@ -192,23 +188,6 @@ class DetermineBasalBoost @Inject constructor(
                 consoleLog.add("ISF unchanged: $profileSens")
         }
         return baseSens
-    }
-
-    fun getCircadianSensitivity(hourOfDay: Int): Double {
-        val now = max(hourOfDay, 0).toDouble()
-        return when {
-            now in 0.0..<2.0  -> {
-                val n = max(now, 0.5)
-                (0.09130 * n.pow(3)) - (0.33261 * n.pow(2)) + 1.4
-            }
-            now in 2.0..<3.0  -> (0.0869 * now.pow(3)) - (0.05217 * now.pow(2)) - (0.23478 * now) + 0.8
-            now in 3.0..<8.0  -> (0.0007 * now.pow(3)) - (0.000730 * now.pow(2)) - (0.0007826 * now) + 0.6
-            now in 8.0..<11.0 -> (0.001244 * now.pow(3)) - (0.007619 * now.pow(2)) - (0.007826 * now) + 0.4
-            now in 11.0..<15.0 -> (0.00078 * now.pow(3)) - (0.00272 * now.pow(2)) - (0.07619 * now) + 0.8
-            now in 15.0..22.0 -> 1.0
-            now in 22.0..24.0 -> (0.000125 * now.pow(3)) - (0.0015 * now.pow(2)) - (0.0045 * now) + 1.2
-            else              -> 1.0
-        }
     }
 
     fun enable_smb(profile: OapsProfileBoost, microBolusAllowed: Boolean, meal_data: MealData, target_bg: Double): Boolean {
@@ -457,7 +436,7 @@ class DetermineBasalBoost @Inject constructor(
         // ── Boost Config ──
         consoleError.add("── Boost Config ────────────────────────────")
         consoleError.add("Bolus cap: ${profile.boost_bolus} | maxIOB: ${profile.boost_maxIOB} | scale: ${round(profile.boost_scale, 2)} | insulinReq%: ${profile.Boost_InsulinReq}")
-        consoleError.add("Percent scale: ${profile.enableBoostPercentScale} (${profile.boost_percent_scale}) | Circadian ISF: ${profile.enableCircadianISF}")
+        consoleError.add("Percent scale: ${profile.enableBoostPercentScale} (${profile.boost_percent_scale})")
 
         // ── State ──
         consoleError.add("── State ───────────────────────────────────")
@@ -475,23 +454,7 @@ class DetermineBasalBoost @Inject constructor(
         var variable_sens = profile.variable_sens
         consoleLog.add("Current sensitivity for predictions is $variable_sens based on current bg")
 
-        // =====================================================================
-        // Circadian ISF adjustment
-        // =====================================================================
-        val now = Instant.ofEpochMilli(currentTime).atZone(ZoneId.systemDefault()).toLocalDateTime().hour
-        val circadian_sensitivity = getCircadianSensitivity(now)
-        consoleLog.add("Circadian_sensitivity factor: $circadian_sensitivity")
-
-        val base_sens = baseSensitivity(profile, variable_sens, autosens_data.ratio)
-
-        var sens: Double
-        if (profile.enableCircadianISF) {
-            sens = round(base_sens * circadian_sensitivity, 1)
-            consoleLog.add("Circadian ISF enabled")
-        } else {
-            sens = round(base_sens, 1)
-            consoleLog.add("Circadian ISF disabled")
-        }
+        val sens = round(baseSensitivity(profile, variable_sens, autosens_data.ratio), 1)
 
         // =====================================================================
         // Autosens ratio and basal adjustment

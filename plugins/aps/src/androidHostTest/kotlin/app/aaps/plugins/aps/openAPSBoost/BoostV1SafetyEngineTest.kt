@@ -51,7 +51,7 @@ class BoostV1SafetyEngineTest {
         insulinPeak = 75,
         boostActive = true, profileSwitch = 100, boost_bolus = boostBolus, boost_maxIOB = boostMaxIob,
         Boost_InsulinReq = insulinReqPercent, boost_scale = boostScale, boost_percent_scale = percentScale,
-        enableBoostPercentScale = true, enableCircadianISF = false, allowBoost_with_high_temptarget = false,
+        enableBoostPercentScale = true, allowBoost_with_high_temptarget = false,
         recentSteps5Minutes = 0, recentSteps15Minutes = 0, recentSteps30Minutes = 0, recentSteps60Minutes = 0,
         recentLowBG = recentLowBG, recentBrakingProduct = 0.0, dynIsfMode = true,
     )

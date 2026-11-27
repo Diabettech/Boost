@@ -696,7 +696,6 @@ open class OpenAPSBoostPlugin @Inject constructor(
     private val boostScale; get() = preferences.getBoostDosing(DoubleKey.ApsBoostScale)
     private val boostPercentScale; get() = preferences.getBoostDosing(DoubleKey.ApsBoostPercentScale)
     private val enableBoostPercentScale; get() = preferences.getBoostDosing(BooleanKey.ApsBoostEnablePercentScale)
-    private val enableCircadianIsf; get() = preferences.getBoostDosing(BooleanKey.ApsBoostEnableCircadianIsf)
     private val allowBoostWithHighTt; get() = preferences.getBoostDosing(BooleanKey.ApsBoostAllowWithHighTt)
 
     // Boost time window retired — boostActive now derives from the night-mode period
@@ -1739,7 +1738,6 @@ open class OpenAPSBoostPlugin @Inject constructor(
             } else boostScale,
             boost_percent_scale = boostPercentScale,
             enableBoostPercentScale = enableBoostPercentScale,
-            enableCircadianISF = enableCircadianIsf,
             allowBoost_with_high_temptarget = allowBoostWithHighTt,
 
             // Step counter data
@@ -2921,14 +2919,13 @@ open class OpenAPSBoostPlugin @Inject constructor(
         )
 
         // ── 2. Shared Boost engine controls (live under V5 too) ─────
-        // maxIOB clamps V5's dose; circadian ISF + allow-with-high-TT shape sens/insulinReq
+        // maxIOB clamps V5's dose; allow-with-high-TT shapes sens/insulinReq
         // which V5 inherits as baseInsulinReq. The V1 SMB-SIZING controls (bolus cap, scale,
         // percent-scale, insulinReq%, boost time window) are NOT here — V5 replaces V1's SMB, so
         // they're inert under V5; they live in V1's screen only. EXCEPTION: the cumulative-60min
         // SMB cap ALSO bounds V5/V6 (re-checked at the V6 override), so it lives in the shared
         // Safety category below — see §6.
         if (includeEngineEssentials) add(DoubleKey.ApsBoostMaxIob)
-        add(BooleanKey.ApsBoostEnableCircadianIsf)
         add(BooleanKey.ApsBoostAllowWithHighTt)
 
         // ── 3. Dynamic ISF Controls ──────────────────────────────────

@@ -4,17 +4,24 @@ Boost is an independently maintained variant of [AAPS](https://github.com/nights
 4.0.0 that adds the Boost APS plugin. It is not a release of, or supported by, the AAPS project.
 You build it yourself and you are responsible for how you use it. AGPL-3.0, as AAPS.
 
-This line is Boost 6.3.4: the V6 meal logic and the Boost high temp, with each SMB sized by the
+This line is Boost 6.4.0: the V6 meal logic and the Boost high temp, with each SMB sized by the
 Boost tiers as in Boost 6.2.0 for AAPS 3.4.2.6.
 
-6.3.4 adds two entries under Boost V6 Advanced settings. Reset auto-config values puts every
+6.4.0 removes Circadian ISF. With it on, ISF was multiplied by a fixed curve that did not depend on
+the person: by 0.49 to 0.84 from 02:00 to 12:59, which gave more insulin, and by more than 1 at 13:00,
+14:00 and 23:00 to 01:59, which gave less. It was off by default. If you had it on, ISF no longer
+changes with the hour, so you get less insulin from 02:00 to 12:59 and more at 13:00 to 14:59 and
+22:00 to 01:59 than before.
+
+6.4.0 also adds two entries under Boost V6 Advanced settings. Reset auto-config values puts every
 auto-config setting that has been raised, by hand or by auto-config, back to its auto-config default,
 and leaves settings that have been lowered where they are. Re-run auto-config then sets the settings
 that are at their default from your last 14 days, as auto-config does on a new install, and keeps the
-others. A 60-minute cumulative cap that auto-config set is worked out again from the new caps. Re-run is allowed straight after a reset, or 5 days after auto-config last ran. Each first
-shows every setting with its value now and its new value, and changes nothing until you confirm.
-Max IOB, Boost max IOB and your other settings are not changed. Export your settings first if you
-may want your current values back. It otherwise doses as 6.3.3.
+others. A 60-minute cumulative cap that auto-config set is worked out again from the new caps. Re-run
+is allowed straight after a reset, or 5 days after auto-config last ran. Each first shows every
+setting with its value now and its new value, and changes nothing until you confirm. Max IOB, Boost
+max IOB and your other settings are not changed. Export your settings first if you may want your
+current values back. Otherwise it doses as 6.3.3.
 
 6.3.3 changes the default of Boost max IOB to 12 U, which makes Boost use your max IOB (up to 12 U), and stops
 auto-config copying max IOB into it. A value you set lower is kept. It also lets the committed cap go
@@ -29,7 +36,7 @@ AAPS without Boost have both reset, so they start at 15 and 20 in the same way; 
 Boost build keep theirs. 6.3.2 also keeps the night mode BG offset correction from 6.3.1, and
 otherwise doses as 6.3.1.
 
-> This is the `boost-endurance-4.0.0` branch, Boost 6.3.4.E. It is the Boost 6.3.4 release with
+> This is the `boost-endurance-4.0.0` branch, Boost 6.4.0.E. It is the Boost 6.4.0 release with
 > changes for long, low-step endurance exercise such as cycling, rowing or paddling, all live and all
 > able only to reduce insulin, ported from the `Boost-endurance` line on AAPS 3.4. Compared with the
 > release, it adds an Endurance activity state that holds a ride together as one bout and reduces
@@ -37,7 +44,7 @@ otherwise doses as 6.3.1.
 > bout up to 12 hours, and applies that recovery after an endurance bout even when Post-Exercise
 > Recovery is switched off. It needs heart-rate integration. Nothing else differs from the release.
 > The details are in [Boost-endurance](docs/boost-endurance.md). To build it with Boost CI, select
-> the release `4.0.0-boost-6.3.4.E`.
+> the release `4.0.0-boost-6.4.0.E`.
 
 ## Dosing changes from Boost 6.2.0
 

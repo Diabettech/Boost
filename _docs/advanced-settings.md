@@ -1,6 +1,6 @@
 # Boost advanced settings
 
-This page lists every setting under Advanced Settings in the Boost settings screen of Boost 6.3.4.E, the endurance build. It differs from 6.3.4 only in the two endurance settings under Heart Rate Integration and in the recovery window after an endurance bout.
+This page lists every setting under Advanced Settings in the Boost settings screen of Boost 6.4.0.E, the endurance build. It differs from 6.4.0 only in the two endurance settings under Heart Rate Integration and in the recovery window after an endurance bout.
 To get there, open Config Builder, tap the cog next to Boost, and choose Advanced Settings. The
 screens are listed here in the order the app shows them.
 
@@ -28,8 +28,7 @@ value you set yourself is kept at the first setup, and the weekly check moves so
 ## Advanced Settings
 
 The first 15 settings come first. Then come "Reset auto-config values" and "Re-run auto-config", the
-links to the next two screens, and then "Enable Circadian ISF" and "Allow Boost with High Temp
-Targets".
+links to the next two screens, and then "Allow Boost with High Temp Targets".
 
 | Setting | Default | Range | What it does | Effect on dosing |
 |---|---|---|---|---|
@@ -50,7 +49,6 @@ Targets".
 | Pre-meal lead time (min) | 60 min | 30–90 min | How long before a learned meal the low target starts. It always ends 45 minutes before the meal. | Longer gives a longer window with the low target, so more insulin before the meal. Values below 55 minutes act as 55. |
 | Reset auto-config values | – | Opens a screen | Shows each auto-config setting now and after a reset. On Reset, every setting that gives more insulin than its auto-config default goes back to that default, and settings that have been lowered stay where they are. | Less insulin or the same, never more. It records the reset, which allows Re-run straight away. |
 | Re-run auto-config | – | Opens a screen | Allowed straight after a reset while nothing is above its default, or 5 days after auto-config last ran. Shows each setting now and after. On Apply, the settings at their default are set from your last 14 days, as on a new install, and the others are kept. | Can raise or lower the settings at their default. While time low in the last 14 days is above auto-config's limit, the caps are not raised. A 60-minute cumulative cap that auto-config set follows the new caps. |
-| Enable Circadian ISF | Off | On/off | Multiplies ISF by a fixed time-of-day curve. | See the note below the table. |
 | Allow Boost with High Temp Targets | Off | On/off | Keeps Boost active while a temp target above the DynISF normal target is running. | On keeps the Boost tiers and V6 meal doses running under a high temp target, so more insulin. Off switches Boost off for those cycles. |
 
 The acceleration primer starts in the observing state when glucose rises by at least 3 mg/dL
@@ -66,18 +64,6 @@ follows.
 The pre-meal target needs a meal time seen at least 6 times on at least 4 different days in the
 last 60 days. It is not used in the night window, while asleep, while any temp target is running,
 after a recent low, or during exercise or post-exercise recovery.
-
-With "Enable Circadian ISF" on, ISF is multiplied by a value that depends on the hour. A value
-below 1 makes ISF stronger and gives more insulin. A value above 1 gives less.
-
-| Hour | ISF multiplied by |
-|---|---|
-| 02:00–12:59 | 0.49–0.84 (lowest, 0.49, at 08:00) |
-| 13:00 | 1.06 |
-| 14:00 | 1.34 |
-| 15:00–22:59 | 1.00 |
-| 23:00 | 1.82 |
-| 00:00–01:59 | 1.33, then 1.16 |
 
 "Allow Boost with High Temp Targets" also affects the post-exercise recovery target that Boost sets
 itself. With the default (off), the recovery target switches Boost off. Then only the plain oref

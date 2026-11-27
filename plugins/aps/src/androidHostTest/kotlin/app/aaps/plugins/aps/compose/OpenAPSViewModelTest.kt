@@ -228,7 +228,7 @@ internal class OpenAPSViewModelTest {
         insulinPeak = 38,
         boostActive = true, profileSwitch = 100, boost_bolus = 2.1, boost_maxIOB = 8.0,
         Boost_InsulinReq = 90.0, boost_scale = 1.2, boost_percent_scale = 200.0,
-        enableBoostPercentScale = true, enableCircadianISF = false, allowBoost_with_high_temptarget = false,
+        enableBoostPercentScale = true, allowBoost_with_high_temptarget = false,
         recentSteps5Minutes = 0, recentSteps15Minutes = 0, recentSteps30Minutes = 0, recentSteps60Minutes = 0,
         recentLowBG = 999.0, recentBrakingProduct = 0.0, dynIsfMode = true,
     )
