@@ -147,8 +147,7 @@ data class RT(
     var boostVwa_usedPrevDay: Boolean? = null,   // true where the previous day carried the seam
 
     // SHADOW telemetry does NOT get RT fields. Every Boost shadow emits its output as a
-    // "tag=value; " appended to [reason] instead: the four-column hypo shadow writes
-    // "hypo4=sustained,near;", the confirm tranche
+    // "tag=value; " appended to [reason] instead: the confirm tranche writes
     // "tranche=...". The extractor parses them back into database columns.
     // WHY: adding ANY field to this huge @Serializable data class shifts the register allocation of
     // the legacy DetermineBasalBoostV3MLG3.determine_basal (which builds an RT and sits right at the

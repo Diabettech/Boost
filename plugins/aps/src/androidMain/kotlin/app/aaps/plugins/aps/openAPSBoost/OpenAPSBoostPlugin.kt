@@ -163,9 +163,6 @@ open class OpenAPSBoostPlugin @Inject constructor(
     // asset is handled inside the model classes (returns null score).
     private val boostRiskModel: BoostRiskModel,
     private val boostMealModel: BoostMealModel,
-    // Four-column hypo shadow: glucose plus the three trend averages the engine
-    // already publishes. READ-ONLY, doses nothing. Stateless, so nothing to warm up.
-    private val hypoFourColumnShadow: HypoFourColumnShadow,
     private val profiler: Profiler,
     private val apsResultProvider: () -> APSResult,
     // V5 silent shadow — V1 hands the cycle's RT + inputs to V5 after determine_basal
@@ -2038,40 +2035,6 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 aapsLogger.error(LTag.APS, "V5 shadow invocation failed", t)
                 null
             }
-            // Four-column hypo shadow. Scores both hypo labels from glucose and the
-            // three trend averages the engine already publishes, so it needs no new input and no
-            // state. READ-ONLY: logs hypo4=, delivers nothing.
-            //
-            // Trained on the Loop observational study and deliberately NOT on this cohort, so every
-            // current user is out-of-sample and these live scores are a held-out test rather than a
-            // re-reading of the fit that motivated them. Held out here: 0.8176 sustained against
-            // 0.7485 for reading the current glucose, 0.9184 near against 0.8718, each better for
-            // 36 of 36 participants. Against the deployed mlHypoRisk on the cycles where it runs,
-            // the fit led by 0.068 on the sustained label (95% CI 0.032 to 0.118).
-            //
-            // Rides in the reason string, never an RT field: RT is built inside determine_basal in
-            // every engine here and one property costs one register in each, which the legacy
-            // V3MLG3 engine has no room for (see the RT KDoc). Belt-and-braces runCatching on top
-            // of the shadow's own null-returns, so it can never break a cycle.
-            runCatching {
-                val h4 = hypoFourColumnShadow.evaluate(
-                    glucose = glucoseStatus.glucose,
-                    delta = glucoseStatus.delta,
-                    shortAvgDelta = glucoseStatus.shortAvgDelta,
-                    longAvgDelta = glucoseStatus.longAvgDelta,
-                )
-                if (h4 != null) {
-                    // sustained carries the deployed mlHypoRisk's own label (below 70 for at least
-                    // 15 min, beginning within 90), so the two are directly comparable on the same
-                    // row. near is below 70 touched within 45 min, a shorter question that would
-                    // need its own place in the dose path.
-                    it.reason.append(
-                        "hypo4=${Round.roundTo(h4.sustained, 0.0001)},${Round.roundTo(h4.near, 0.0001)}; "
-                    )
-                } else {
-                    it.reason.append("hypo4skip=${hypoFourColumnShadow.lastSkip}; ")
-                }
-            }.onFailure { t -> aapsLogger.error(LTag.APS, "Four-column hypo shadow failed (swallowed, dosing untouched)", t) }
             // Acceleration-based early-meal-detection SHADOW. Signal digging over all Boost
             // data found BG ACCELERATION (curvature) is the one signal worth adding: it detects an
             // unannounced meal ~5 min before the delta-based confirm (and improves the forecaster). accel =
