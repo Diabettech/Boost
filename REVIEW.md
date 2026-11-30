@@ -56,7 +56,7 @@ Low: `_docs/`, this file and other documents. The items below on personal data.
    `BoostEngineScopeTest`.
 3. `RT` gains no field. New telemetry goes into the reason string as `tag=value; ` and is parsed
    downstream. `DetermineBasalBoost.determine_basal` constructs `RT` twice,
-   so each field costs it a register. Guard: none in this repository. The comment in `RT.kt` names `DetermineBasalBoostV3MLG3`,
+   so each field costs it a register. Guard: `RtFieldCountTest` in core/interfaces. The comment in `RT.kt` names `DetermineBasalBoostV3MLG3`,
    which this port does not contain; the method at risk here is `DetermineBasalBoost.determine_basal`.
 4. Nothing is added to `DetermineBasalBoost.determine_basal`; new logic goes in a separate function
    that it calls. Guard: an emulator launch only, since the register limit fails at ART
@@ -169,7 +169,7 @@ Low: `_docs/`, this file and other documents. The items below on personal data.
 | Released on 3.4: the opt-in pre-meal 72 mg/dL target applied while asleep and over a user's high temp target | `SeamSafetyGatesTest`; for the class, `BoostConfigurationMatrixTest` block 4 |
 | Released on 3.4: the primer temp replaced a protective zero temp when V1 returned no rate, and ignored the hard gates and mlHypoRisk | `SeamSafetyGatesTest`, `PrimerSafetyGateTest`; for the class, `BoostConfigurationMatrixTest` block 5 (any protective temp, returned or running) |
 | Released on 3.4: the HR guard on the INACTIVE +30% raise passed with HR missing or stuck; the test written with the change asserted that as intended | `ActivityGateClassificationTest`; for the class, `BoostConfigurationMatrixTest` block 3 (raise end to end over sleep, steps, gate and HR states) |
-| Released on 3.4: a sleep begun before the night window ended after one cycle, and on the AWAKE cycle the INACTIVE raise and the gate reopened | `SeamSafetyGatesTest`; for the class, `BoostConfigurationMatrixTest` blocks 2 and 3 (recent boundary exits in the grid) |
+| Released on 3.4: a sleep begun before the night window ended after one cycle, and on the AWAKE cycle the INACTIVE raise and the gate reopened | `SeamSafetyGatesTest`; for the class, `BoostConfigurationMatrixTest` blocks 2 and 3, which work out the expected boundary-exit hold themselves rather than reading it from `sleepSignals` |
 | Released on 3.4: Boost's own recovery target is a high temp target, so it switched Boost off and the recovery scale applied only after it ended | `BoostRecoveryTtDosingTest`; for the class, `BoostConfigurationMatrixTest` block 4 (Boost's own recovery target never switches Boost off, at function level) |
 | Under the full CI suite on 30 November 2026, `EncryptedStoreFileTest` (`:shared:impl`) and `NsSdkErrorBodyContractTest` (`:core:nssdk`) each failed once; both passed run alone, on that commit and on its parent, so they fail under load and not from the change | Nothing yet; run a failing test alone and on the parent commit before treating it as real or as a flake |
 

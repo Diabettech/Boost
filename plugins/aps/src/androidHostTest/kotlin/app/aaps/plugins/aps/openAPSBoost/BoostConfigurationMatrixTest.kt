@@ -95,8 +95,9 @@ class BoostConfigurationMatrixTest {
             for (exit in boundaryExits) for (inWindow in bools) for (v6 in bools) {
                 val s = sleepSignals(state, nightRaw, nightMode, autoBySleep, exitAt, exit, holdMin)
                 val open = boostGateOpen(s.nightSleepPeriod, inWindow, v6, s.detectorSleeping)
-                val mustClose = inWindow || nightRaw || (s.boundaryHold && nightMode && autoBySleep) ||
-                    (v6 && (state == SleepState.SLEEPING || s.boundaryHold))
+                val hold = expectHold(state, exit)
+                val mustClose = inWindow || nightRaw || (hold && nightMode && autoBySleep) ||
+                    (v6 && (state == SleepState.SLEEPING || hold))
                 if (mustClose && open) bad += "state=$state nightRaw=$nightRaw nightMode=$nightMode autoBySleep=$autoBySleep exit=$exit window=$inWindow v6=$v6"
             }
         assertThat(bad).isEmpty()
@@ -127,7 +128,8 @@ class BoostConfigurationMatrixTest {
                 val r = classifyBoostActivity(activityInputs(gate, hr, hrOn, eligible, stepsAvailable, tt))
                 val raised = r.profileSwitch > 100
                 val restingHr = hr != null && hr.hrZone == HrActivityCalculator.HrZone.ZONE_1_VERY_LIGHT
-                val allowed = gate && stepsAvailable && !s.detectorAsleep && !inWindow && !sleepIn && (!hrOn || restingHr)
+                val asleep = state != SleepState.AWAKE || expectHold(state, exit)
+                val allowed = gate && stepsAvailable && !asleep && !inWindow && !sleepIn && (!hrOn || restingHr)
                 if (raised && !allowed) bad += "state=$state exit=$exit window=$inWindow v6=$v6 steps=$stepsAvailable sleepIn=$sleepIn hrOn=$hrOn hr=${hr?.hrZone} tt=$tt"
             }
         assertThat(bad).isEmpty()
@@ -200,6 +202,11 @@ class BoostConfigurationMatrixTest {
     }
 
     private val bools = listOf(false, true)
+
+    /** The boundary-exit hold the rules expect, worked out here and not taken from sleepSignals, so a
+     *  defect that drops the hold cannot also drop the expectation. */
+    private fun expectHold(state: SleepState, exit: Long?): Boolean =
+        state != SleepState.SLEEPING && exit != null && exitAt - exit < holdMin * min
 
     private fun hr(zone: HrActivityCalculator.HrZone, state: HrActivityCalculator.ExerciseState) =
         HrActivityCalculator.HrClassificationResult(
