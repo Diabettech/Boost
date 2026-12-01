@@ -902,7 +902,9 @@ class MainApp : Application(), MetroMemberInjector, MetroViewModelFactoryOwner, 
                                 // fetch actually succeeded - which needs network and Play Services, so no test or
                                 // CI build ever reached it. Keep the two types here in step by hand.
                                 val current = it.getter.call(versionCheckersUtils) as JsonObject
-                                val remote = Json.parseToJsonElement(firebaseRemoteConfig.getString("defs")).jsonObject
+                                // Diabettech's Firebase project publishes no `defs`, so an empty or malformed value keeps the built-in ones.
+                                val remote = runCatching { Json.parseToJsonElement(firebaseRemoteConfig.getString("defs")).jsonObject }
+                                    .getOrElse { e -> aapsLogger.debug("RemoteConfig defs unusable: ${e.message}"); return@let }
                                 // Plus on the maps is a shallow merge with the remote keys winning.
                                 it.setter.call(versionCheckersUtils, JsonObject(current + remote))
                             }
