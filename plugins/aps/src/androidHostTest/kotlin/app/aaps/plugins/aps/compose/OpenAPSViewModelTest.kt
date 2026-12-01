@@ -6,14 +6,16 @@ import app.aaps.core.interfaces.aps.OapsProfileBoost
 import app.aaps.core.interfaces.aps.RT
 import app.aaps.core.interfaces.rx.bus.RxBus
 import app.aaps.core.interfaces.utils.DateUtil
-import app.aaps.plugins.aps.events.EventOpenAPSUpdateGui
 import app.aaps.plugins.aps.ApsStrings
+import app.aaps.plugins.aps.events.EventOpenAPSUpdateGui
 import app.aaps.plugins.aps.events.EventResetOpenAPSGui
 import app.aaps.shared.tests.generatedTextResolver
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mock
@@ -148,6 +150,21 @@ internal class OpenAPSViewModelTest {
             KeyValueRow("Treatments", "12 of 20 needed"),
             KeyValueRow("Run at", "8 Jan 08:00")
         ).inOrder()
+    }
+
+    @Test
+    fun uiState_listsAutoConfigBreadcrumbs_fromBoostRecordDebug() {
+        // With the boost record built, the reason is cut to the summary and oref text, and the breadcrumbs move to boost.debug.
+        val result = mock<APSResult>()
+        whenever(result.rawData()).thenReturn(RT(runningDynamicIsf = false, reason = StringBuilder("Idle || COB: 0")))
+        whenever(result.boost).thenReturn(buildJsonObject { put("debug", "autocfg=applied=2; sleep=AWAKE; ") })
+        whenever { result.resultAsString() }.thenReturn("")
+        whenever(apsPlugin.lastAPSResult).thenReturn(result)
+        whenever(dateUtil.dateAndTimeString(any())).thenReturn("")
+
+        val section = viewModel().uiState.value.sections.single { it.title == ApsStrings.openapsma_autoconfig_label }
+
+        assertThat(section.rows).containsExactly(KeyValueRow("", "First set-up"), KeyValueRow("Settings applied", "2")).inOrder()
     }
 
     @Test

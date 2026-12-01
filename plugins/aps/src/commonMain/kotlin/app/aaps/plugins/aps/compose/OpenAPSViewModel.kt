@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlin.math.roundToInt
 
@@ -199,9 +200,11 @@ class OpenAPSViewModel(
             // Raw Result (RT)
             val rawData = lastAPSResult.rawData()
 
-            // Auto config: Boost appends its autocfg=, autordv= and histsync= breadcrumbs to every reason
+            // Auto config: Boost writes its autocfg=, autordv= and histsync= breadcrumbs every cycle, in the
+            // reason or, once the boost record is built, in its debug text
             if (rawData is RT) {
-                val autoConfigRows = autoConfigRows(rawData.reason.toString())
+                val boostDebug = (lastAPSResult.boost?.get("debug") as? JsonPrimitive)?.contentOrNull.orEmpty()
+                val autoConfigRows = autoConfigRows(rawData.reason.toString() + "; " + boostDebug)
                 if (autoConfigRows.isNotEmpty()) {
                     add(
                         OpenAPSSection(
