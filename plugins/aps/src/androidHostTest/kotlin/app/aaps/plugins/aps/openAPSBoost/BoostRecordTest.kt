@@ -1,6 +1,6 @@
 package app.aaps.plugins.aps.openAPSBoost
 
-import app.aaps.plugins.aps.loop.BoostDelivered
+import app.aaps.core.objects.aps.BoostDelivered
 import app.aaps.plugins.aps.openAPSBoostV5.GateReductions
 import app.aaps.plugins.aps.openAPSBoostV5.MealHypothesis
 import com.google.common.truth.Truth.assertThat

@@ -1,4 +1,4 @@
-package app.aaps.plugins.aps.loop
+package app.aaps.core.objects.aps
 
 import app.aaps.core.objects.extensions.with
 import kotlinx.serialization.json.JsonObject

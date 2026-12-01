@@ -2,6 +2,8 @@ package app.aaps.di.metro
 
 import app.aaps.ui.activities.ErrorActivity
 import app.aaps.ui.widget.BgGraphWidget
+import app.aaps.ui.widget.BoostMealWidget
+import app.aaps.ui.widget.BoostMealWidgetLarge
 import app.aaps.ui.widget.BoostWidget
 import app.aaps.ui.widget.CompactBgWidget
 import app.aaps.ui.widget.GlucoseCircleWidget
@@ -28,14 +30,16 @@ class UiMemberInjectorsTest {
     private val injectors get() = testRoot().contributedMemberInjectors
 
     @Test
-    fun `the six home screen widgets have injectors`() {
+    fun `the eight home screen widgets have injectors`() {
         assertThat(injectors.keys).containsAtLeast(
             Widget::class,
             BgGraphWidget::class,
             CompactBgWidget::class,
             GlucoseCircleWidget::class,
             SmallWidget::class,
-            BoostWidget::class
+            BoostWidget::class,
+            BoostMealWidget::class,
+            BoostMealWidgetLarge::class
         )
     }
 

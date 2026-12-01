@@ -12,6 +12,7 @@ import app.aaps.core.interfaces.overview.BoostV5Brake
 import app.aaps.core.interfaces.overview.BoostV5State
 import app.aaps.core.interfaces.stats.TddCalculator
 import app.aaps.core.interfaces.utils.DateUtil
+import app.aaps.core.objects.aps.BoostDelivered
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -139,6 +140,16 @@ class BoostOverviewDataProvider(
         // Inside this branch rt is smart-cast non-null (v5Active implies rt != null).
         val v5Brakes = if (v5Active) parseGateReductions(rt.boostV5_gateReduction) else emptyList()
 
+        // The same record and reason the device status carries: on the loop phone with what the pump gave
+        // filled in, on a follower as the loop phone uploaded them.
+        // The SMB counts only when it was asked for by this run: the loop sets request first and clears the
+        // previous run's SMB a moment later.
+        val deliveredU = lastRun?.smbSetByPump
+            ?.takeIf { request != null && lastRun.lastSMBRequest == lastRun.lastAPSRun && it.enacted && it.bolusDelivered > 0.0 }?.bolusDelivered
+        val boostRecord = if (request != null) request.boost?.let { BoostDelivered.record(it, deliveredU) }
+        else processedDeviceStatusData.openAPSData.suggestedBoost?.takeIf { rt != null }
+        val boostHeadline = if (boostRecord == null) "" else BoostDelivered.reason(reason, deliveredU).substringBefore(" || ").substringBefore(" | ")
+
         return BoostStatus(
             tier = tier, tierLabel = tierLabel, tierReason = reason,
             dynIsfValue = variableSens,
@@ -170,6 +181,8 @@ class BoostOverviewDataProvider(
             v5FinalDose = rt?.boostV5_finalDose ?: 0.0,
             v5Brakes = v5Brakes,
             v5GateRaw = rt?.boostV5_gateReduction ?: "",
+            boostRecord = boostRecord,
+            boostHeadline = boostHeadline,
         )
     }
 

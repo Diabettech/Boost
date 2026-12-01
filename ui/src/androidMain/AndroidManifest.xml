@@ -84,6 +84,30 @@
                 android:resource="@xml/boost_widget_info" />
         </receiver>
 
+        <receiver
+            android:name=".widget.BoostMealWidget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/boost_meal_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.BoostMealWidgetLarge"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/boost_meal_widget_large_info" />
+        </receiver>
+
         <activity
             android:name=".activities.ErrorActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|keyboardHidden"

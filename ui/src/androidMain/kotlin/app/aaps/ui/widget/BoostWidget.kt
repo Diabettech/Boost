@@ -87,12 +87,6 @@ class BoostWidget : AppWidgetProvider() {
         }
     }
 
-    private fun openBoostOverviewIntent(context: Context): PendingIntent? {
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-        launchIntent.action = ACTION_OPEN_BOOST_OVERVIEW
-        return PendingIntent.getActivity(context, 0, launchIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-    }
-
     private fun applyTextSizes(views: RemoteViews, s: BoostWidgetFormat.TextSizes) {
         views.setTextViewTextSize(R.id.tier_label, TypedValue.COMPLEX_UNIT_SP, s.tier)
         views.setTextViewTextSize(R.id.time_ago, TypedValue.COMPLEX_UNIT_SP, s.timeAgo)
@@ -133,6 +127,12 @@ class BoostWidget : AppWidgetProvider() {
          * receives it; any other launch opens the main screen.
          */
         const val ACTION_OPEN_BOOST_OVERVIEW = "app.aaps.ui.widget.OPEN_BOOST_OVERVIEW"
+
+        internal fun openBoostOverviewIntent(context: Context): PendingIntent? {
+            val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
+            launchIntent.action = ACTION_OPEN_BOOST_OVERVIEW
+            return PendingIntent.getActivity(context, 0, launchIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        }
 
         private val VALUE_IDS = intArrayOf(R.id.dynisf, R.id.tdd, R.id.iob, R.id.activity_mode, R.id.profile_pct, R.id.temp_target)
         private val LABEL_IDS = intArrayOf(R.id.label_dynisf, R.id.label_tdd, R.id.label_iob, R.id.label_activity, R.id.label_profile, R.id.label_target)

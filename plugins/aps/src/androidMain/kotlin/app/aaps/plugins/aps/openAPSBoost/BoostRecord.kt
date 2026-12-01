@@ -11,7 +11,7 @@ import app.aaps.core.keys.interfaces.Preferences
 import app.aaps.core.keys.interfaces.StringPreferenceKey
 import app.aaps.core.keys.interfaces.UnitDoublePreferenceKey
 import app.aaps.core.ui.compose.preference.PreferenceSubScreenDef
-import app.aaps.plugins.aps.loop.BoostDelivered.units2
+import app.aaps.core.objects.aps.BoostDelivered.units2
 import app.aaps.plugins.aps.openAPSBoostV5.MealHypothesis
 import app.aaps.plugins.aps.openAPSBoostV5.GateReductions
 import kotlinx.serialization.json.JsonObject

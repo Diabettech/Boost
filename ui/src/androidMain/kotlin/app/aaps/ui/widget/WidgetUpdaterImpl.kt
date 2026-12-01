@@ -110,8 +110,9 @@ class WidgetUpdaterImpl(
             }
             runCatching { triggerRemoteViewsUpdate(SmallWidget::class.java) }
                 .onFailure { aapsLogger.error(LTag.WIDGET, "updateSmallWidget failed: ${it.message}", it) }
-            runCatching { triggerRemoteViewsUpdate(BoostWidget::class.java) }
-                .onFailure { aapsLogger.error(LTag.WIDGET, "updateBoostWidget failed: ${it.message}", it) }
+            for (provider in listOf(BoostWidget::class.java, BoostMealWidget::class.java, BoostMealWidgetLarge::class.java))
+                runCatching { triggerRemoteViewsUpdate(provider) }
+                    .onFailure { aapsLogger.error(LTag.WIDGET, "update ${provider.simpleName} failed: ${it.message}", it) }
         }
     }
 
@@ -193,7 +194,7 @@ class WidgetUpdaterImpl(
     }
 
     /**
-     * SmallWidget and BoostWidget are classic [AppWidgetProvider]s, not Glance, so we trigger their
+     * SmallWidget and the Boost widgets are classic [AppWidgetProvider]s, not Glance, so we trigger their
      * onUpdate via a broadcast targeted at the receiver. The explicit component keeps one provider
      * from receiving, and drawing over, another provider's widget ids.
      */

@@ -240,6 +240,21 @@ internal class NSDeviceStatusHandlerTest {
         assertThat(openAPSData.suggested).isNotNull()
     }
 
+    /** RT has no field for the Boost record, so the client keeps it beside the newest result for the widgets. */
+    @Test
+    fun keepsTheBoostRecordOfTheNewestResult() {
+        givenResults(APSResult.Algorithm.SMB)
+
+        sut.handleNewData(arrayOf(deviceStatusAt(TIME_1, boostState = "CONFIRMED")))
+        assertThat(openAPSData.suggestedBoost?.toString()).contains("CONFIRMED")
+
+        // An older result does not replace it, and a newer one without a record clears it.
+        sut.handleNewData(arrayOf(deviceStatusAt(TIME_2, boostState = "COMMITTED"), deviceStatusAt(TIME_1, boostState = "IDLE")))
+        assertThat(openAPSData.suggestedBoost?.toString()).contains("COMMITTED")
+        sut.handleNewData(arrayOf(deviceStatusAt(TIME_3)))
+        assertThat(openAPSData.suggestedBoost).isNull()
+    }
+
     /** The same device status twice in one batch, which a WS push and a load can make, is stored once. */
     @Test
     fun storesTheSameResultOnceInABatch() {
@@ -350,13 +365,14 @@ internal class NSDeviceStatusHandlerTest {
     }
 
     /** @param readable false leaves out a field the loop result must have, so it cannot be decoded */
-    private fun deviceStatusAt(time: String, deliverAt: String? = null, readable: Boolean = true, date: Long? = null) = NSDeviceStatus(
+    private fun deviceStatusAt(time: String, deliverAt: String? = null, readable: Boolean = true, date: Long? = null, boostState: String? = null) = NSDeviceStatus(
         device = "openaps://test",
         date = date,
         openaps = NSDeviceStatus.OpenAps(suggested = buildJsonObject {
             put("timestamp", time)
             deliverAt?.let { put("deliverAt", it) }
             if (readable) put("runningDynamicIsf", false)
+            boostState?.let { state -> put("boost", buildJsonObject { put("meal", buildJsonObject { put("state", state) }) }) }
         })
     )
 

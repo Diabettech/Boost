@@ -4,6 +4,7 @@ import app.aaps.core.interfaces.overview.ActivityMode
 import app.aaps.core.interfaces.overview.BoostTier
 import app.aaps.core.interfaces.overview.BoostV5Brake
 import app.aaps.core.interfaces.overview.BoostV5State
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Raw (un-formatted) Boost algorithm status extracted from the last APS run.
@@ -48,4 +49,8 @@ data class BoostStatus(
     val v5FinalDose: Double = 0.0,
     val v5Brakes: List<BoostV5Brake> = emptyList(),
     val v5GateRaw: String = "",
+    /** The `boost` object of the last result, as the device status carries it; null without one. */
+    val boostRecord: JsonObject? = null,
+    /** The first part of the Boost reason, such as "Gave 0.95 U now. Meal confirmed."; empty without a record. */
+    val boostHeadline: String = "",
 )

@@ -20,6 +20,44 @@
     <string name="widget_small_description">AAPS Small</string>
     <string name="boost_widget_description">Boost algorithm widget</string>
     <string name="boost_widget_bobble_description" comment="Screen-reader name of the drawn glucose ring on the Boost widget. The ring shows the latest glucose value and its trend.">Glucose and trend</string>
+    <string name="boost_meal_widget_description">Boost meal widget</string>
+    <string name="boost_meal_widget_large_description">Boost meal widget with the reason</string>
+    <string name="boost_meal_no_record">No Boost result</string>
+    <string name="boost_meal_engine_unavailable">Meal engine unavailable</string>
+    <string name="boost_meal_idle">No meal seen</string>
+    <string name="boost_meal_observing">Watching a rise</string>
+    <string name="boost_meal_confirmed">Meal confirmed</string>
+    <string name="boost_meal_committed">Meal under way</string>
+    <string name="boost_meal_recovering">After the meal</string>
+    <string name="boost_meal_off" comment="Boost is switched off for now. %1$s=why, for example: night window, asleep, high temp target">Boost off: %1$s</string>
+    <string name="boost_meal_off_night_window" comment="Why Boost is off, shown in &quot;Boost off: %1$s&quot;. Example: Boost off: night window">night window</string>
+    <string name="boost_meal_off_night_mode" comment="Why Boost is off, shown in &quot;Boost off: %1$s&quot;. Example: Boost off: night mode">night mode</string>
+    <string name="boost_meal_off_sleep" comment="Why Boost is off, shown in &quot;Boost off: %1$s&quot;. Example: Boost off: asleep">asleep</string>
+    <string name="boost_meal_off_lie_in" comment="Why Boost is off, shown in &quot;Boost off: %1$s&quot;. Example: Boost off: lie-in">lie-in</string>
+    <string name="boost_meal_off_high_tt" comment="Why Boost is off, shown in &quot;Boost off: %1$s&quot;. Example: Boost off: high temp target">high temp target</string>
+    <string name="boost_meal_off_closed" comment="Why Boost is off, shown in &quot;Boost off: %1$s&quot;. Example: Boost off: closed">closed</string>
+    <string name="boost_meal_gave" comment="An insulin dose the pump gave. %1$s=dose with unit. Example: Gave 0.95 U">Gave %1$s</string>
+    <string name="boost_meal_proposes" comment="An insulin dose the algorithm asks for. %1$s=dose with unit. Example: Proposes 1.20 U">Proposes %1$s</string>
+    <string name="boost_meal_no_smb">No extra bolus</string>
+    <string name="boost_meal_dose_line" comment="The dose, then what limited or raised it. Example: Gave 0.95 U · Max IOB">%1$s · %2$s</string>
+    <string name="boost_meal_limit_held" comment="Part of a dose kept back to see if glucose keeps rising. %1$s=dose with unit. Example: 0.80 U held">%1$s held</string>
+    <string name="boost_meal_limit_part_held">Part held</string>
+    <string name="boost_meal_limit_max_iob">Max IOB</string>
+    <string name="boost_meal_limit_per_dose">Per-dose limit</string>
+    <string name="boost_meal_limit_hourly">Hourly limit</string>
+    <string name="boost_meal_limit_meal_cap">Meal limit</string>
+    <string name="boost_meal_limit_standard_cap">Standard dose until a meal</string>
+    <string name="boost_meal_limit_low">Low predicted</string>
+    <string name="boost_meal_limit_after_low">After a low</string>
+    <string name="boost_meal_limit_night">Night rules</string>
+    <string name="boost_meal_limit_smb_off">SMBs off</string>
+    <string name="boost_meal_limit_smb_interval">Too soon after last bolus</string>
+    <string name="boost_meal_limit_brakes">Brakes</string>
+    <string name="boost_meal_limit_iob_ceiling">IOB ceiling</string>
+    <string name="boost_meal_limit_recovery">Recovery target</string>
+    <string name="boost_meal_limit_high_tt">High temp target</string>
+    <string name="boost_meal_limit_other">Limited</string>
+    <string name="boost_meal_raised">Raised</string>
 
     <!--     Activities-->
     <string name="dexcom_tir">Dexcom TIR</string>

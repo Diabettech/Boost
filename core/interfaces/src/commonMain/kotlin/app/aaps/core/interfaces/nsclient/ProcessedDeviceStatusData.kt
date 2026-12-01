@@ -2,6 +2,7 @@ package app.aaps.core.interfaces.nsclient
 
 import app.aaps.core.interfaces.aps.APSResult
 import app.aaps.core.interfaces.aps.RT
+import kotlinx.serialization.json.JsonObject
 
 interface ProcessedDeviceStatusData {
 
@@ -49,6 +50,9 @@ interface ProcessedDeviceStatusData {
         var clockEnacted = 0L
         var suggested: RT? = null
         var enacted: RT? = null
+
+        /** The `boost` object of [suggested]. RT has no field for it, so it is kept here as uploaded. */
+        var suggestedBoost: JsonObject? = null
     }
 
     var openAPSData: OpenAPSData

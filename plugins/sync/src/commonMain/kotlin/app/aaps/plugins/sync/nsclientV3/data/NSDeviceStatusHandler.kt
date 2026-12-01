@@ -26,6 +26,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.JsonObject
 import kotlin.math.max
 import kotlin.math.min
 
@@ -269,7 +270,10 @@ class NSDeviceStatusHandler(
                 }
                 // check if this is new data
                 if (clock > processedDeviceStatusData.openAPSData.clockSuggested) {
-                    suggested?.let { rt -> processedDeviceStatusData.openAPSData.suggested = rt }
+                    suggested?.let { rt ->
+                        processedDeviceStatusData.openAPSData.suggested = rt
+                        processedDeviceStatusData.openAPSData.suggestedBoost = it["boost"] as? JsonObject
+                    }
                     processedDeviceStatusData.openAPSData.clockSuggested = clock
                 }
                 // Stored also when older than the newest one, see storeApsResults

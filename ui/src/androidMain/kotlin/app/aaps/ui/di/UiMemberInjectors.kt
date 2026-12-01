@@ -3,6 +3,8 @@ package app.aaps.ui.di
 import app.aaps.core.interfaces.di.FeatureMemberInjectors
 import app.aaps.ui.activities.ErrorActivity
 import app.aaps.ui.widget.BgGraphWidget
+import app.aaps.ui.widget.BoostMealWidget
+import app.aaps.ui.widget.BoostMealWidgetLarge
 import app.aaps.ui.widget.BoostWidget
 import app.aaps.ui.widget.CompactBgWidget
 import app.aaps.ui.widget.GlucoseCircleWidget
@@ -78,6 +80,18 @@ object UiMemberInjectors {
     @IntoMap
     @ClassKey(BoostWidget::class)
     fun bindBoostWidget(injector: MembersInjector<BoostWidget>): MembersInjector<*> = injector
+
+    @Provides
+    @FeatureMemberInjectors
+    @IntoMap
+    @ClassKey(BoostMealWidget::class)
+    fun bindBoostMealWidget(injector: MembersInjector<BoostMealWidget>): MembersInjector<*> = injector
+
+    @Provides
+    @FeatureMemberInjectors
+    @IntoMap
+    @ClassKey(BoostMealWidgetLarge::class)
+    fun bindBoostMealWidgetLarge(injector: MembersInjector<BoostMealWidgetLarge>): MembersInjector<*> = injector
 
     @Provides
     @FeatureMemberInjectors
