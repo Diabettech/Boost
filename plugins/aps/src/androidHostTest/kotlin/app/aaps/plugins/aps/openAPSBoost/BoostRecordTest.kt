@@ -308,6 +308,15 @@ class BoostRecordTest {
         assertThat(BoostRecord.hash(a)).isNotEqualTo(BoostRecord.hash(b))
     }
 
+    @Test fun `settings stay on the record for 15 minutes after they fall due, so a re-run cannot drop them`() {
+        assertThat(BoostRecord.carriesSettings(due = true, now = 0L, lastDueMs = 0L)).isTrue()
+        // A fallback re-run a second later, with the hash unchanged
+        assertThat(BoostRecord.carriesSettings(due = false, now = 1_000L, lastDueMs = 0L)).isTrue()
+        assertThat(BoostRecord.carriesSettings(due = false, now = BoostRecord.SETTINGS_REPEAT_MS, lastDueMs = 0L)).isFalse()
+        // A clock set back does not keep them on every record
+        assertThat(BoostRecord.carriesSettings(due = false, now = 0L, lastDueMs = 3_600_000L)).isFalse()
+    }
+
     @Test fun `V1's oref text is shown with the SMB line renamed and the dosing sensitivity to one decimal`() {
         assertThat(BoostRecord.orefText("Dosing sensitivity: 152.95362330094756 using lowest predicted BG;COB: 0, Microbolusing 0.4U. "))
             .isEqualTo("Dosing sensitivity: 153.0 using lowest predicted BG;COB: 0, Standard dose 0.4U. ")

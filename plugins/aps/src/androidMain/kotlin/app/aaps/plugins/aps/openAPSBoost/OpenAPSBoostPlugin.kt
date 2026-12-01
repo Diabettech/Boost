@@ -2625,12 +2625,14 @@ open class OpenAPSBoostPlugin @Inject constructor(
                     AutoConfigLedger.read(preferences, StringKey.ApsBoostV5AutoConfigWritten)
                 )
                 val settingsHash = BoostRecord.hash(settings)
-                val sendSettings = settingsHash != lastSettingsHash || now - lastSettingsSentMs > SETTINGS_RESEND_MS
+                // A clock set back counts as due, so the daily resend restarts from the new time.
+                val due = settingsHash != lastSettingsHash || now - lastSettingsSentMs !in 0..SETTINGS_RESEND_MS
                 // A run from the APS screen never reaches a device status, so only a loop run counts as sent.
-                if (sendSettings && initiator != APS.PREVIEW_INITIATOR) {
+                if (due && initiator != APS.PREVIEW_INITIATOR) {
                     lastSettingsHash = settingsHash
                     lastSettingsSentMs = now
                 }
+                val sendSettings = BoostRecord.carriesSettings(due, now, lastSettingsSentMs)
                 val v1Reason = it.reason.toString()
                 val inputs = BoostRecordInputs(
                     version = BoostBuildInfo.BOOST_VERSION,

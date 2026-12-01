@@ -451,4 +451,13 @@ internal object BoostRecord {
     /** First 16 hex characters of the SHA-256 of the settings JSON. */
     fun hash(settings: JsonObject): String =
         MessageDigest.getInstance("SHA-256").digest(settings.toString().toByteArray()).joinToString("") { "%02x".format(it) }.take(16)
+
+    /** How long the full settings ride on every record after they fall due. */
+    const val SETTINGS_REPEAT_MS = 15 * 60 * 1000L
+
+    /**
+     * Whether this record carries the full settings. The device status is debounced and built from the
+     * newest run, so a re-run seconds after the one that carried them would otherwise replace them.
+     */
+    fun carriesSettings(due: Boolean, now: Long, lastDueMs: Long): Boolean = due || now - lastDueMs in 0 until SETTINGS_REPEAT_MS
 }
