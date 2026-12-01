@@ -139,7 +139,7 @@ enum class StringKey(
     SafetyAge(key = "age", defaultValue = "adult", title = KeysStrings.pref_title_patient_age, preferenceType = PreferenceType.LIST, sync = SyncSpec(SyncChannel.Cold, SyncDirection.Bidirectional)),
     MaintenanceEmail(
         key = "maintenance_logs_email",
-        defaultValue = "logs@aaps.app",
+        defaultValue = "Boost@diabettech.com",
         title = KeysStrings.maintenance_email,
         defaultedBySM = true,
         validator = StringValidator.email()

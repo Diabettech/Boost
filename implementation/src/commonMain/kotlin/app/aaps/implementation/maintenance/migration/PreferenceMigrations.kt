@@ -118,6 +118,7 @@ class PreferenceMigrations(
         tempTargetPresets(sp)
         activityMonitorRetired(sp)
         crashReportIdentificationRetired(sp)
+        logsEmailMovedToDiabettech(sp)
     }
 
     /**
@@ -453,6 +454,11 @@ class PreferenceMigrations(
      */
     private fun crashReportIdentificationRetired(sp: KeyValueStore) {
         if (sp.contains("email_for_crash_report")) sp.remove("email_for_crash_report")
+    }
+
+    /** Logs go to Diabettech now; a stored copy of core AAPS's address would override the new default. */
+    private fun logsEmailMovedToDiabettech(sp: KeyValueStore) {
+        if (sp.getStringOrNull("maintenance_logs_email", null) == "logs@aaps.app") sp.remove("maintenance_logs_email")
     }
 
     /** Moves a legacy name holding a whole number to [destinationPrefix] + [argument]. */
