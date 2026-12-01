@@ -81,7 +81,7 @@ class OpenAPSViewModel(
     fun onRefresh() {
         _uiState.value = _uiState.value.copy(isRefreshing = true)
         scope.launch {
-            apsPlugin.invoke("OpenAPS pull-to-refresh", false)
+            apsPlugin.invoke(APS.PREVIEW_INITIATOR, false)
         }
     }
 

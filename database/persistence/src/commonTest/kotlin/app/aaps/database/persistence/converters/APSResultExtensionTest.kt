@@ -139,6 +139,7 @@ internal class APSResultExtensionTest {
         override var variableSens: Double? = null
         override var isfMgdlForCarbs: Double? = null
         override var scriptDebug: List<String>? = null
+        override var boost: JsonObject? = null
         override var isTempBasalRequested: Boolean = false
         override var inputConstraints: Constraint<Double>? = null
         override var rateConstraint: Constraint<Double>? = null

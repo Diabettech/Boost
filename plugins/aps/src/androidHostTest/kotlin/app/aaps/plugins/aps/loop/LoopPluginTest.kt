@@ -934,6 +934,64 @@ class LoopPluginTest : TestBaseWithProfile() {
         assertThat(stored.enacted).isNull()
     }
 
+    /** A Boost result: the reason leads with what Boost proposes and the record rides along. */
+    private fun boostResult(): APSResult =
+        mock<APSResult>().also { result ->
+            whenever(result.json()).thenReturn(buildJsonObject { put("reason", "Proposes 1.00 U now. Meal under way. | x || y") })
+            whenever(result.boost).thenReturn(buildJsonObject {
+                put("schema", 1)
+                put("dose", buildJsonObject { put("proposedSmbU", 1.0) })
+                put("settings", buildJsonObject { put("boost_v5_committed_cap_u", 1.0) })
+            })
+        }
+
+    @Test
+    fun `boost rides in suggested and says what the pump gave once it reports the SMB`() = runTest {
+        prepareDeviceStatus(boostResult())
+        loopPlugin.lastRun?.smbSetByPump = pumpEnactResultProvider().enacted(true).success(true).bolusDelivered(0.95)
+
+        val suggested = JSONObject(storedDeviceStatus().suggested!!)
+
+        assertThat(suggested.getString("reason")).isEqualTo("Gave 0.95 U now. Meal under way. | x || y")
+        val dose = suggested.getJSONObject("boost").getJSONObject("dose")
+        assertThat(dose.getDouble("deliveredSmbU")).isEqualTo(0.95)
+        assertThat(dose.getDouble("proposedSmbU")).isEqualTo(1.0)
+    }
+
+    @Test
+    fun `boost says Proposes and carries no delivered dose until the pump reports one`() = runTest {
+        prepareDeviceStatus(boostResult())
+
+        val suggested = JSONObject(storedDeviceStatus().suggested!!)
+
+        assertThat(suggested.getString("reason")).isEqualTo("Proposes 1.00 U now. Meal under way. | x || y")
+        assertThat(suggested.getJSONObject("boost").getJSONObject("dose").has("deliveredSmbU")).isFalse()
+    }
+
+    @Test
+    fun `the enacted document carries the record and says what the pump gave, without the settings`() = runTest {
+        val tbr = pumpEnactResultProvider().enacted(true).isPercent(false).absolute(1.25).duration(30).bolusDelivered(0.0)
+        val request = boostResult()
+        whenever(request.duration).thenReturn(30)
+        whenever(request.rate).thenReturn(1.25)
+        whenever(request.smb).thenReturn(1.0)
+        prepareDeviceStatus(request, tbrSetByPump = tbr)
+        loopPlugin.lastRun?.smbSetByPump = pumpEnactResultProvider().enacted(true).success(true).bolusDelivered(0.95)
+
+        val enacted = JSONObject(storedDeviceStatus().enacted!!)
+        assertThat(enacted.getString("reason")).isEqualTo("Gave 0.95 U now. Meal under way. | x || y")
+        val boost = enacted.getJSONObject("boost")
+        assertThat(boost.getJSONObject("dose").getDouble("deliveredSmbU")).isEqualTo(0.95)
+        assertThat(boost.has("settings")).isFalse()
+    }
+
+    @Test
+    fun `another algorithm's result gains no boost key`() = runTest {
+        prepareDeviceStatus(apsResultReturning("eventualBG" to 120))
+
+        assertThat(JSONObject(storedDeviceStatus().suggested!!).has("boost")).isFalse()
+    }
+
 // endregion
 
     /**

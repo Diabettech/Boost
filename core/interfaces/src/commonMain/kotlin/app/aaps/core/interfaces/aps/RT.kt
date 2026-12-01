@@ -148,7 +148,9 @@ data class RT(
 
     // SHADOW telemetry does NOT get RT fields. Every Boost shadow emits its output as a
     // "tag=value; " appended to [reason] instead: the confirm tranche writes
-    // "tranche=...". The extractor parses them back into database columns.
+    // "tranche=...". Boost then moves the tags it appended out of the uploaded reason into the
+    // `boost.debug` string of its Nightscout record, and the extractor reads them back from there
+    // into database columns.
     // WHY: adding ANY field to this huge @Serializable data class shifts the register allocation of
     // the legacy DetermineBasalBoostV3MLG3.determine_basal (which builds an RT and sits right at the
     // ART method-verifier limit) and trips a VerifyError → instant startup crash. Reproduced on an

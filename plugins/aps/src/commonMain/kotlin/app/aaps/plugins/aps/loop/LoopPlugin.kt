@@ -94,6 +94,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import kotlin.concurrent.Volatile
@@ -1070,9 +1072,16 @@ class LoopPlugin(
                 // (IsfForCarbs). The finished value stays in the device status for older clients.
                 val now = dateUtil.now()
                 val isfMgdlForCarbs = IsfForCarbs.load(persistenceLayer, now, now).isfMgdl(profile, now)
-                apsResult = lastRun.request?.json()?.with {
-                    put("timestamp", dateUtil.toISOString(lastRun.lastAPSRun))
-                    put("isfMgdlForCarbs", isfMgdlForCarbs)
+                val boostDeliveredU = lastRun.smbSetByPump?.takeIf { it.enacted && it.bolusDelivered > 0.0 }?.bolusDelivered
+                apsResult = lastRun.request?.json()?.let { json ->
+                    json.with {
+                        put("timestamp", dateUtil.toISOString(lastRun.lastAPSRun))
+                        put("isfMgdlForCarbs", isfMgdlForCarbs)
+                        lastRun.request?.boost?.let { boost ->
+                            put("boost", BoostDelivered.record(boost, boostDeliveredU))
+                            (json["reason"] as? JsonPrimitive)?.contentOrNull?.let { put("reason", BoostDelivered.reason(it, boostDeliveredU)) }
+                        }
+                    }
                 }
                 iob = lastRun.request?.iob?.jsonObject(dateUtil)?.with {
                     put("time", dateUtil.toISOString(lastRun.lastAPSRun))
@@ -1084,7 +1093,14 @@ class LoopPlugin(
                 if (tbrSetByPump?.enacted == true) { // enacted
                     val pumpJson = tbrSetByPump.jsonObject(profile.getBasal())
                     enacted = lastRun.request?.let { request ->
-                        request.json()?.with {
+                        request.json()?.let { json ->
+                            val boost = request.boost ?: return@let json
+                            json.with {
+                                // The settings travel once per device status, in suggested.
+                                put("boost", BoostDelivered.record(JsonObject(boost - "settings"), boostDeliveredU))
+                                (json["reason"] as? JsonPrimitive)?.contentOrNull?.let { put("reason", BoostDelivered.reason(it, boostDeliveredU)) }
+                            }
+                        }?.with {
                             // The elements straight through, not the numbers: a cancelled temp reports
                             // integer 0 and re-reading it as a Double would upload 0.0. `getValue`
                             // throws when the result carries neither, as it always has - that is an

@@ -79,6 +79,7 @@ class DetermineBasalResult(
     override var variableSens: Double? = null
     override var isfMgdlForCarbs: Double? = null // used only to pass to AAPS client
     override var scriptDebug: List<String>? = null
+    override var boost: JsonObject? = null
     var eventualBG = 0.0
     var snoozeBG = 0.0
 
@@ -159,7 +160,7 @@ class DetermineBasalResult(
         } else rh.gs(CoreUiStrings.nochangerequested)
     }
 
-    override fun newAndClone(): APSResult = apsResultProvider().with(result)
+    override fun newAndClone(): APSResult = apsResultProvider().with(result).also { it.boost = boost }
     override fun json(): JsonObject {
         reportNonFiniteResultFields()
         // Straight to a tree. This used to serialise to text and parse it back with org.json, once per

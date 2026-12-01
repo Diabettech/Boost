@@ -54,8 +54,9 @@ Low: `_docs/`, this file and other documents. The items below on personal data.
 2. A collaborator shared between a writer and a reader is injected as `kotlin.Lazy`, not
    `Provider`; `OpenAPSBoostV5Plugin` holds the engine as `Lazy<OpenAPSBoostPlugin>`. Guard:
    `BoostEngineScopeTest`.
-3. `RT` gains no field. New telemetry goes into the reason string as `tag=value; ` and is parsed
-   downstream. `DetermineBasalBoost.determine_basal` constructs `RT` twice,
+3. `RT` gains no field. New telemetry goes into the reason string as `tag=value; `. Tags the Boost
+   seam appends after `determine_basal` leave the uploaded reason for `boost.debug` in the Nightscout
+   record, where the extractor reads them (`reason_with_boost_debug`). `DetermineBasalBoost.determine_basal` constructs `RT` twice,
    so each field costs it a register. Guard: `RtFieldCountTest` in core/interfaces. The comment in `RT.kt` names `DetermineBasalBoostV3MLG3`,
    which this port does not contain; the method at risk here is `DetermineBasalBoost.determine_basal`.
 4. Nothing is added to `DetermineBasalBoost.determine_basal`; new logic goes in a separate function

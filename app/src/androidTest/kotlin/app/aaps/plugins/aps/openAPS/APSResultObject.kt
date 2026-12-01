@@ -91,6 +91,7 @@ open class APSResultObject(protected val injector: MetroMemberInjector) : APSRes
     // Added only to compile
     override var algorithm: APSResult.Algorithm = APSResult.Algorithm.UNKNOWN
     override var scriptDebug: List<String>? = null
+    override var boost: JsonObject? = null
     override var iobData: Array<IobTotal>? = null
     override var glucoseStatus: GlucoseStatus? = null
     override var currentTemp: CurrentTemp? = null

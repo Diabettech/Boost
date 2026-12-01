@@ -4,6 +4,12 @@ import app.aaps.core.interfaces.profile.Profile
 
 interface APS {
 
+    companion object {
+
+        /** The initiator of a run from the APS screen, whose result never reaches the loop or a device status. */
+        const val PREVIEW_INITIATOR = "OpenAPS pull-to-refresh"
+    }
+
     /**
      * Algorithm used
      */

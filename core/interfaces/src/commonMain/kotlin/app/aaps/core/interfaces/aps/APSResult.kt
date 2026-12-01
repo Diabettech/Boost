@@ -24,6 +24,9 @@ interface APSResult {
     var isfMgdlForCarbs: Double? // used only to pass to AAPS client
     var scriptDebug: List<String>?
 
+    /** Boost's readable record for Nightscout (schema 1), uploaded as `boost` beside `suggested`. Null for other algorithms. Held here and not on [RT], whose field count is pinned. */
+    var boost: JsonObject?
+
     /**
      * The algorithm stopped at its first checks, because the CGM data could not be used: too old, in the
      * future, flat for 45 minutes, 38 mg/dL or noisy. It may still replace a high temp with a neutral one or
