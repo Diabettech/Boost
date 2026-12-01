@@ -144,7 +144,6 @@ enum class StringKey(
         defaultedBySM = true,
         validator = StringValidator.email()
     ),
-    MaintenanceIdentification(key = "email_for_crash_report", defaultValue = "", title = KeysStrings.pref_title_identification),
     AutomationLocation(
         key = "location",
         defaultValue = "PASSIVE",

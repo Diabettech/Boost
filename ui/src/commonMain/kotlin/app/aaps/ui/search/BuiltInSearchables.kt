@@ -163,8 +163,7 @@ class BuiltInSearchables(
                 key = "data_choice_setting",
                 title = CoreUiStrings.data_choices,
                 items = listOf(
-                    BooleanKey.MaintenanceEnableFabric,
-                    StringKey.MaintenanceIdentification
+                    BooleanKey.MaintenanceEnableFabric
                 )
             ),
             PreferenceSubScreenDef(

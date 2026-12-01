@@ -62,17 +62,21 @@ class ResourceHelperImpl(
             val resourceName = context.resources.getResourceEntryName(id)
             val resourceValue = context.getString(id)
             val currentLocale: Locale = context.resources.configuration.locales[0]
-            fabricPrivacy.logMessage("Failed to get string for resource $resourceName ($id) '$resourceValue' for locale $currentLocale with args ${args.map { it.toString() }}")
+            fabricPrivacy.logMessage("Failed to get string for resource $resourceName ($id) '$resourceValue' for locale $currentLocale with arg types ${argTypes(args)}")
             fabricPrivacy.logException(exception)
             try {
                 gsNotLocalised(id, *args)
             } catch (exceptionNonLocalized: Exception) {
-                fabricPrivacy.logMessage("Fallback failed to get string for resource $resourceName ($id) '$resourceValue' with args ${args.map { it.toString() }}")
+                fabricPrivacy.logMessage("Fallback failed to get string for resource $resourceName ($id) '$resourceValue' with arg types ${argTypes(args)}")
                 fabricPrivacy.logException(exceptionNonLocalized)
                 "FAILED to get string $resourceName"
             }
         }
     }
+
+    // Types only: an argument can be anything put into a string, such as a phone number, and the report
+    // leaves the phone. The types are enough to see a format mismatch.
+    private fun argTypes(args: Array<out Any?>): List<String> = args.map { it?.javaClass?.simpleName ?: "null" }
 
     override fun gq(@PluralsRes id: Int, quantity: Int, vararg args: Any?): String =
         context.resources.getQuantityString(id, quantity, *args)

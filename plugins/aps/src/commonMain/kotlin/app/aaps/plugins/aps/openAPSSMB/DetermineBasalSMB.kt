@@ -609,7 +609,8 @@ class DetermineBasalSMB(
                 "iobWithZeroTemp.activity=${firstBadIobTick?.iobWithZeroTemp?.activity} " +
                 "sens=$sens"
             consoleError.add(msg)
-            fabricPrivacy.logException(IllegalStateException(msg))
+            // The report leaves the phone, so it names the problem and carries no glucose or dosing values; they stay in the local log.
+            fabricPrivacy.logException(IllegalStateException("OpenAPS SMB non-finite IOB inputs"))
         }
 
         iobArray.forEach { iobTick ->

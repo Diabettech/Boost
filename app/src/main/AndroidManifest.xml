@@ -77,6 +77,18 @@
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
 
+        <!-- Install statistics carry no device identifiers: Firebase Analytics may not read the
+             advertising ID or the Android ID, and sends no ad-personalisation signal. -->
+        <meta-data
+            android:name="google_analytics_adid_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="google_analytics_ssaid_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="google_analytics_default_allow_ad_personalization_signals"
+            android:value="false" />
+
         <activity
             android:name="app.aaps.ComposeMainActivity"
             android:exported="true"

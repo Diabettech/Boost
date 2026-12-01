@@ -137,6 +137,15 @@ class PreferenceMigrationsTest {
         assertThat(store.getAll()).isEmpty()
     }
 
+    /** Crash reports carry no identification any more, so the one typed for them is removed. */
+    @Test fun `the crash report identification is removed`() = runTest {
+        val store = storeOf("email_for_crash_report" to "someone@example.com")
+
+        sut().migrate(store)
+
+        assertThat(store.getAll()).isEmpty()
+    }
+
     // ----- A migration may do more than move a key -----
 
     /**

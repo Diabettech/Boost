@@ -238,14 +238,11 @@ fun ElementNavigator.handleQuickLaunchAction(action: QuickLaunchAction) {
 /**
  * Tapping a notification that offers to fix what it is complaining about.
  *
- * Only the three that have somewhere to go do anything; the rest are informational, and sending
+ * Only the ones that have somewhere to go do anything; the rest are informational, and sending
  * the user to an unrelated screen would be worse than doing nothing.
  */
 fun ElementNavigator.handleNotificationAction(notificationId: NotificationId) {
     when (notificationId) {
-        NotificationId.IDENTIFICATION_NOT_SET  ->
-            navController.navigate(AppRoute.PreferenceScreen.createRoute("data_choice_setting", StringKey.MaintenanceIdentification.key))
-
         NotificationId.MASTER_PASSWORD_NOT_SET ->
             navController.navigate(AppRoute.PreferenceScreen.createRoute("protection", StringKey.ProtectionMasterPassword.key))
 

@@ -168,7 +168,6 @@ class MainApp : Application(), MetroMemberInjector, MetroViewModelFactoryOwner, 
     private val profileRepository get() = metroGraphs.profileRepository
     private val localInsulinManager get() = metroGraphs.insulinManager
     private val constraintChecker get() = metroGraphs.constraintsChecker
-    private val signatureVerifierPlugin get() = metroGraphs.signatureVerifier
     private val fileListProvider get() = metroGraphs.fileListProvider
     private val cryptoUtil get() = metroGraphs.cryptoUtil
     private val exportPasswordDataStore get() = metroGraphs.exportPasswordDataStore
@@ -528,16 +527,6 @@ class MainApp : Application(), MetroMemberInjector, MetroViewModelFactoryOwner, 
         aapsLogger.debug("doInit end")
     }
 
-    /** The build this is, in short form - "github:owner/repo". */
-    private val gitRemoteShort: String
-        get() = config.REMOTE.lowercase(Locale.getDefault())
-            .replace("https://", "")
-            .replace("http://", "")
-            .replace(".git", "")
-            .replace(".com/", ":")
-            .replace(".org/", ":")
-            .replace(".net/", ":")
-
     /**
      * Which build is running. All of it is known from BuildConfig before anything starts, so it is set as
      * early as collection is allowed - see the call in [onCreate].
@@ -548,7 +537,6 @@ class MainApp : Application(), MetroMemberInjector, MetroViewModelFactoryOwner, 
             setCustomKey("Version", config.VERSION_NAME)
             setCustomKey("BuildType", config.BUILD_TYPE)
             setCustomKey("BuildFlavor", config.FLAVOR)
-            setCustomKey("Remote", gitRemoteShort)
             setCustomKey("Committed", config.COMMITTED)
         }
     }
@@ -560,18 +548,13 @@ class MainApp : Application(), MetroMemberInjector, MetroViewModelFactoryOwner, 
         fabricPrivacy.setUserProperty("Language", preferences.getIfExists(StringKey.GeneralLanguage) ?: Locale.getDefault().language)
         fabricPrivacy.setUserProperty("Version", config.VERSION_NAME)
         fabricPrivacy.setUserProperty("HEAD", BuildConfig.BUILDVERSION)
-        fabricPrivacy.setUserProperty("Remote", gitRemoteShort)
-        val hashes: List<String> = signatureVerifierPlugin.shortHashes()
-        if (hashes.isNotEmpty()) fabricPrivacy.setUserProperty("Hash", hashes[0])
         activePlugin.activePumpInternal.let { fabricPrivacy.setUserProperty("Pump", it::class.java.simpleName) }
         if (!config.AAPSCLIENT && !config.PUMPCONTROL)
             activePlugin.activeAPS?.let { fabricPrivacy.setUserProperty("Aps", it::class.java.simpleName) }
         activePlugin.activeBgSource.let { fabricPrivacy.setUserProperty("BgSource", it::class.java.simpleName) }
         activePlugin.activeSensitivity.let { fabricPrivacy.setUserProperty("Sensitivity", it::class.java.simpleName) }
-        // HEAD/Version/BuildType/BuildFlavor/Remote/Committed are set in setBuildIdentityKeys() during
-        // onCreate. These two are not known that early.
-        if (hashes.isNotEmpty()) FirebaseCrashlytics.getInstance().setCustomKey("Hash", hashes[0])
-        FirebaseCrashlytics.getInstance().setCustomKey("Email", preferences.get(StringKey.MaintenanceIdentification))
+        // Nothing that identifies the person or their build goes to Firebase: no identification field,
+        // no signing-certificate hash (a stable per-builder ID) and no git remote (it names the fork's owner).
     }
 
     private suspend fun passwordResetCheck() {
@@ -605,15 +588,6 @@ class MainApp : Application(), MetroMemberInjector, MetroViewModelFactoryOwner, 
     }
 
     private fun postSetupNotifications() {
-        // Identification not set (dev builds only)
-        if (config.isDev() && preferences.get(StringKey.MaintenanceIdentification).isBlank())
-            notificationManager.post(
-                id = NotificationId.IDENTIFICATION_NOT_SET,
-                TextRef.AndroidRes(R.string.identification_not_set),
-                level = NotificationLevel.INFO,
-                actions = listOf(NotificationAction(TextRef.AndroidRes(R.string.set)) {}),
-                validityCheck = { config.isDev() && preferences.get(StringKey.MaintenanceIdentification).isBlank() }
-            )
         // Master password not set
         if (preferences.get(StringKey.ProtectionMasterPassword) == "")
             notificationManager.post(

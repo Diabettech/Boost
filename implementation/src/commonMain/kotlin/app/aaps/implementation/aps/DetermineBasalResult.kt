@@ -179,7 +179,7 @@ class DetermineBasalResult(
      * We deliberately do NOT sanitize/swallow here — the crash is the signal driving the ongoing
      * DetermineBasal NaN hunt (see `DetermineBasalSMB` minPredBG pin, `OpenAPSSMBPlugin` invalidInputs
      * guard). Instead, right before the (still-crashing) encode, we report exactly which field is
-     * non-finite plus the ISF inputs that feed it, so the next occurrence pinpoints the field and
+     * non-finite (the ISF inputs that feed it go to the local log only), so the next occurrence pinpoints the field and
      * algorithm instead of an opaque framework trace. The encode runs unchanged afterwards.
      */
     private fun reportNonFiniteResultFields() {
@@ -207,7 +207,11 @@ class DetermineBasalResult(
             "sens=${p?.sens} carb_ratio=${p?.carb_ratio} variable_sens=${p?.variable_sens} " +
             "TDD=${p?.TDD} insulinDivisor=${p?.insulinDivisor}"
         aapsLogger.error(LTag.APS, msg)
-        fabricPrivacy.logException(IllegalStateException(msg))
+        // The report leaves the phone: it names the non-finite fields and the algorithm, and carries no
+        // glucose or dosing values; they stay in the local log.
+        fabricPrivacy.logException(
+            IllegalStateException("APS result has non-finite field(s) [${offenders.joinToString()}] algorithm=${result.algorithm} runningDynamicIsf=${result.runningDynamicIsf}")
+        )
     }
 
     override fun predictions(): Predictions? = result.predBGs

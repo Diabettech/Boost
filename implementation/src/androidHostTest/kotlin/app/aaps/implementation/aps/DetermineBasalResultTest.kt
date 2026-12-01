@@ -23,7 +23,7 @@ import org.mockito.kotlin.whenever
  * Covers the non-finite-field diagnostic in [DetermineBasalResult.json] (the single serialization
  * choke point shared by SMB / AutoISF / AMA). kotlinx.serialization's default Json rejects NaN/±Infinity,
  * which crashed device-status upload every loop cycle with an opaque `RT.write$Self` stack. The diagnostic
- * reports WHICH field went non-finite (and the ISF inputs) to Crashlytics before the (intentionally
+ * reports WHICH field went non-finite (the ISF inputs go to the local log only) to Crashlytics before the (intentionally
  * unchanged) serialize still throws — nothing is swallowed.
  */
 class DetermineBasalResultTest : TestBaseWithProfile() {
@@ -54,6 +54,22 @@ class DetermineBasalResultTest : TestBaseWithProfile() {
         verify(fabricPrivacy).logException(captor.capture())
         assertThat(captor.firstValue.message).contains("variable_sens=Infinity")
         assertThat(captor.firstValue.message).contains("algorithm=AUTO_ISF")
+    }
+
+    @Test
+    fun `the Crashlytics report carries no glucose or dosing values`() {
+        val result = apsResultProvider()
+            .with(RT(runningDynamicIsf = false, algorithm = APSResult.Algorithm.SMB, bg = 137.0, eventualBG = 163.0, insulinReq = Double.NaN))
+
+        assertThrows<Exception> { result.json() }
+
+        val captor = argumentCaptor<Throwable>()
+        verify(fabricPrivacy).logException(captor.capture())
+        val message = captor.firstValue.message!!
+        assertThat(message).contains("insulinReq=NaN")
+        assertThat(message).doesNotContain("137")
+        assertThat(message).doesNotContain("163")
+        assertThat(message).doesNotContain("sens=")
     }
 
     @Test

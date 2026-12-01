@@ -328,7 +328,6 @@
 
     <!-- StringKey: Maintenance preferences -->
     <string name="maintenance_email">Email recipient</string>
-    <string name="pref_title_identification">Identification for crash reports</string>
 
     <!-- StringKey: Automation preferences -->
     <string name="pref_title_automation_location">Location service</string>

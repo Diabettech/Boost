@@ -69,7 +69,6 @@ import app.aaps.plugins.aps.openAPSAutoISF.DetermineBasalAutoISF
 import app.aaps.plugins.aps.openAPSSMB.DetermineBasalSMB
 import app.aaps.plugins.automation.AutomationRuntime
 import app.aaps.plugins.constraints.objectives.ObjectivesPlugin
-import app.aaps.plugins.constraints.signatureVerifier.SignatureVerifierPlugin
 import app.aaps.plugins.source.di.SourceMetroGraph
 import app.aaps.plugins.sync.di.OpenHumansMetroBridge
 import app.aaps.plugins.sync.nsclientV3.NsIncomingDataProcessor
@@ -263,7 +262,6 @@ class MetroGraphs(
     val determineBasalSMB: DetermineBasalSMB get() = root.determineBasalSMB
     val determineBasalAMA: DetermineBasalAMA get() = root.determineBasalAMA
     val determineBasalAutoISF: DetermineBasalAutoISF get() = root.determineBasalAutoISF
-    val signatureVerifier: SignatureVerifierPlugin get() = root.signatureVerifierPlugin
     val resourceHelper: ResourceHelper get() = root.resourceHelper
     val fabricPrivacy: FabricPrivacy get() = root.fabricPrivacy
     val uiInteraction: UiInteraction get() = root.uiInteraction

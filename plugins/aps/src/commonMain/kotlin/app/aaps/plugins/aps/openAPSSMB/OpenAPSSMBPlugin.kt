@@ -437,7 +437,8 @@ open class OpenAPSSMBPlugin(
                 "variable_sens=${oapsProfile.variable_sens} TDD=${oapsProfile.TDD} " +
                 "insulinDivisor=${oapsProfile.insulinDivisor}"
             aapsLogger.error(LTag.APS, msg)
-            fabricPrivacy.logException(IllegalStateException(msg))
+            // The report leaves the phone, so it names the problem and carries no glucose or dosing values; they stay in the local log.
+            fabricPrivacy.logException(IllegalStateException("OpenAPS SMB aborting: invalid ISF inputs dynIsfMode=$effectiveDynIsfMode"))
             rxBus.send(EventResetOpenAPSGui(msg))
             rxBus.send(EventOpenAPSUpdateGui())
             return@withContext

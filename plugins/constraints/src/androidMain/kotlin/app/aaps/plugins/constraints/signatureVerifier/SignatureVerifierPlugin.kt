@@ -146,42 +146,7 @@ class SignatureVerifierPlugin(
         return false
     }
 
-    fun shortHashes(): List<String> {
-        val hashes: MutableList<String> = ArrayList()
-        try {
-            // TODO Change after raising min API to 28
-            @Suppress("DEPRECATION", "PackageManagerGetSignatures")
-            val signatures = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES).signatures
-            if (signatures != null) {
-                for (signature in signatures) {
-                    val digest = MessageDigest.getInstance("SHA256")
-                    val fingerprint = digest.digest(signature.toByteArray())
-                    val hash = Hex.toHexString(fingerprint)
-                    aapsLogger.debug("Found signature: $hash")
-                    aapsLogger.debug("Found signature (short): " + singleCharMap(fingerprint))
-                    hashes.add(singleCharMap(fingerprint))
-                }
-            }
-        } catch (e: PackageManager.NameNotFoundException) {
-            aapsLogger.error("Error in SignatureVerifierPlugin", e)
-        } catch (e: NoSuchAlgorithmException) {
-            aapsLogger.error("Error in SignatureVerifierPlugin", e)
-        }
-        return hashes
-    }
-
     @Suppress("SpellCheckingInspection")
-    var map =
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!\"§$%&/()=?,.-;:_<>|°^`´\\@€*'#+~{}[]¿¡áéíóúàèìòùöäü`ÁÉÍÓÚÀÈÌÒÙÖÄÜßÆÇÊËÎÏÔŒÛŸæçêëîïôœûÿĆČĐŠŽćđšžñΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡ\u03A2ΣΤΥΦΧΨΩαβγδεζηθικλμνξοπρςστυφχψωϨϩϪϫϬϭϮϯϰϱϲϳϴϵ϶ϷϸϹϺϻϼϽϾϿЀЁЂЃЄЅІЇЈЉЊЋЌЍЎЏАБВГДЕЖЗ"
-
-    private fun singleCharMap(array: ByteArray): String {
-        val sb = StringBuilder()
-        for (b in array) {
-            sb.append(map[b.toInt() and 0xFF])
-        }
-        return sb.toString()
-    }
-
     private fun shouldDownloadCerts(): Boolean {
         return System.currentTimeMillis() - preferences.get(SignatureVerifierLongKey.LastRevokedCertCheck) >= UPDATE_INTERVAL
     }

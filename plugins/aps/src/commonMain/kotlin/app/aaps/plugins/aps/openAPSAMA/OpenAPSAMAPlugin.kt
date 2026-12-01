@@ -232,7 +232,8 @@ class OpenAPSAMAPlugin(
             val msg = "OpenAPS AMA aborting: invalid ISF inputs " +
                 "sens=${oapsProfile.sens} carb_ratio=${oapsProfile.carb_ratio} autosensRatio=${autosensResult.ratio}"
             aapsLogger.error(LTag.APS, msg)
-            fabricPrivacy.logException(IllegalStateException(msg))
+            // The report leaves the phone, so it names the problem and carries no glucose or dosing values; they stay in the local log.
+            fabricPrivacy.logException(IllegalStateException("OpenAPS AMA aborting: invalid ISF inputs"))
             rxBus.send(EventResetOpenAPSGui(msg))
             rxBus.send(EventOpenAPSUpdateGui())
             return@withContext
