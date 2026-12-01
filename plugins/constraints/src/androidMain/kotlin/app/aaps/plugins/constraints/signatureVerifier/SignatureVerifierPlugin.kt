@@ -68,7 +68,8 @@ class SignatureVerifierPlugin(
 
     private var handler: Handler? = null
 
-    private val REVOKED_CERTS_URL = "https://raw.githubusercontent.com/nightscout/AndroidAPS/master/app/src/main/assets/revoked_certs.txt"
+    // Accepted: the fixed source of the revoked-certificate list; it downloads a file and sends nothing.
+    private val REVOKED_CERTS_URL = "https://raw.githubusercontent.com/nightscout/AndroidAPS/master/app/src/main/assets/revoked_certs.txt" // nosemgrep: hardcoded-https-url
     private val UPDATE_INTERVAL = 1.days.inWholeMilliseconds
 
     private val lock: Any = arrayOfNulls<Any>(0)
