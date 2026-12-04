@@ -11,7 +11,7 @@ Boost tiers as in Boost 6.2.0 for AAPS 3.4.2.6.
 the person: by 0.49 to 0.84 from 02:00 to 12:59, which gave more insulin, and by more than 1 at 13:00,
 14:00 and 23:00 to 01:59, which gave less. It was off by default. If you had it on, ISF no longer
 changes with the hour, so you get less insulin from 02:00 to 12:59 and more at 13:00 to 14:59 and
-22:00 to 01:59 than before.
+23:00 to 01:59 than before.
 
 6.4.0 also adds two entries under Boost V6 Advanced settings. Reset auto-config values puts every
 auto-config setting that has been raised, by hand or by auto-config, back to its auto-config default,

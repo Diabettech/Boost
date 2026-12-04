@@ -59,7 +59,8 @@ fun app.aaps.database.entities.APSResult.fromDb(apsResultProvider: () -> APSResu
                 }
                 result.currentTemp = this.currentTempJson?.let { Json.decodeFromString(it) }
                 result.iobData = this.iobDataJson?.let { Json.decodeFromString(it) }
-                result.oapsProfileBoost = this.profileJson?.let { Json.decodeFromString(it) }
+                // rtJson: a stored profile can hold a key a later build removed (enableCircadianISF before 6.4.0).
+                result.oapsProfileBoost = this.profileJson?.let { rtJson.decodeFromString(it) }
                 result.mealData = this.mealDataJson?.let { Json.decodeFromString(it) }
                 result.autosensResult = this.autosensDataJson?.let { Json.decodeFromString(it) }
             }

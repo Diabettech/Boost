@@ -15,10 +15,14 @@ import app.aaps.core.interfaces.aps.OapsProfileBoost
 import app.aaps.core.interfaces.aps.Predictions
 import app.aaps.core.interfaces.aps.RT
 import app.aaps.core.interfaces.constraints.Constraint
+import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import app.aaps.database.entities.APSResult as DbAPSResult
 
@@ -99,6 +103,30 @@ internal class APSResultExtensionTest {
 
         assertNull(read.glucoseStatus)
         assertEquals(19.7, (read.rawData() as RT).variable_sens)
+    }
+
+    // Boost rows stored before 6.4.0 carry enableCircadianISF. Strict decoding threw on it, which lost
+    // whole days of results for the tranche re-derivation after an upgrade.
+    @Test
+    fun boostProfileStoredWithARemovedKeyIsStillRead() {
+        val descriptor = OapsProfileBoost.serializer().descriptor
+        val profile = buildJsonObject {
+            for (i in 0 until descriptor.elementsCount) {
+                val name = descriptor.getElementName(i)
+                when (descriptor.getElementDescriptor(i).kind) {
+                    PrimitiveKind.BOOLEAN -> put(name, false)
+                    PrimitiveKind.STRING  -> put(name, "")
+                    else                  -> put(name, 1)
+                }
+            }
+            put("enableCircadianISF", true)
+        }
+        val stored = FakeApsResult(APSResult.Algorithm.BOOST).toDb()
+        stored.profileJson = profile.toString()
+
+        val read = stored.fromDb { FakeApsResult() }
+
+        assertNotNull(read.oapsProfileBoost)
     }
 
     /** Only the members `fromDb` and `toDb` use do something. The rest is never called by them. */
