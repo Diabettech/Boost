@@ -7,6 +7,7 @@ import app.aaps.core.data.model.GlucoseUnit
 import app.aaps.core.data.model.RM
 import app.aaps.core.data.model.TE
 import app.aaps.core.data.model.TrendArrow
+import app.aaps.core.data.pump.defs.PumpType
 import app.aaps.core.interfaces.aps.Loop
 import app.aaps.core.interfaces.configuration.Config
 import app.aaps.core.interfaces.db.PersistenceLayer
@@ -248,11 +249,26 @@ class BoostV2ViewModel(
             if (reservoir > 0) levelStatus(reservoir, IntKey.OverviewResWarning, IntKey.OverviewResCritical)
             else StatusLevel.UNSPECIFIED
 
-        val battery = if (config.AAPSCLIENT) null else pump.batteryLevel.value
-        val batteryDisplay = if (battery != null) "$battery%" else "---"
-        val batteryLevel =
-            if (battery != null) levelStatus(battery.toDouble(), IntKey.OverviewBattWarning, IntKey.OverviewBattCritical)
-            else StatusLevel.UNSPECIFIED
+        // The reservoir's age, as the 4.0 status lights show it: not on a patch pump, where it is the pod's age.
+        val showReservoirAge = !pumpDescription.isPatchPump
+        val insulinEvent = if (showReservoirAge) persistenceLayer.getLastTherapyRecordUpToNow(TE.Type.INSULIN_CHANGE) else null
+        val reservoirAgeLevel = insulinEvent?.let {
+            ageStatus(it.timestamp, IntKey.OverviewIageWarning, IntKey.OverviewIageCritical)
+        } ?: StatusLevel.UNSPECIFIED
+
+        // The battery as the 4.0 status lights read it: the level where the pump model reports one, the age where
+        // the battery is replaced or its changes logged, and the colour of whichever is worse.
+        val erosLinkBattery = pump.model() == PumpType.OMNIPOD_EROS && pump.isUseRileyLinkBatteryLevel()
+        val battery = if (config.AAPSCLIENT || (pumpDescription.isPatchPump && !pumpDescription.useHardwareLink)) null
+            else pump.batteryLevel.value?.takeIf { pump.model().supportBatteryLevel || erosLinkBattery }
+        val batteryEvent = if (pumpDescription.isBatteryReplaceable || pump.isBatteryChangeLoggingEnabled())
+            persistenceLayer.getLastTherapyRecordUpToNow(TE.Type.PUMP_BATTERY_CHANGE) else null
+        val batteryDisplay = listOfNotNull(battery?.let { "$it%" }, batteryEvent?.let { formatAgeDaysHours(ageDays(it.timestamp)) })
+            .joinToString(" · ").ifEmpty { "---" }
+        val batteryLevel = worse(
+            battery?.let { levelStatus(it.toDouble(), IntKey.OverviewBattWarning, IntKey.OverviewBattCritical) } ?: StatusLevel.UNSPECIFIED,
+            batteryEvent?.let { ageStatus(it.timestamp, IntKey.OverviewBageWarning, IntKey.OverviewBageCritical) } ?: StatusLevel.UNSPECIFIED
+        )
 
         val cannulaEvent = persistenceLayer.getLastTherapyRecordUpToNow(TE.Type.CANNULA_CHANGE)
         val sensorEvent = persistenceLayer.getLastTherapyRecordUpToNow(TE.Type.SENSOR_CHANGE)
@@ -295,7 +311,9 @@ class BoostV2ViewModel(
             batteryDisplay = batteryDisplay,
             cannulaAgeDisplay = formatAgeDaysHours(bs.cannulaAgeDays),
             sensorAgeDisplay = formatAgeDaysHours(bs.sensorAgeDays),
+            reservoirAgeDisplay = if (showReservoirAge) formatAgeDaysHours(insulinEvent?.let { ageDays(it.timestamp) } ?: -1.0) else null,
             reservoirLevel = reservoirLevel,
+            reservoirAgeLevel = reservoirAgeLevel,
             batteryLevel = batteryLevel,
             cannulaAgeLevel = cannulaAgeLevel,
             sensorAgeLevel = sensorAgeLevel,
@@ -399,6 +417,15 @@ class BoostV2ViewModel(
             ageHours >= warnHours      -> StatusLevel.WARNING
             else                       -> StatusLevel.NORMAL
         }
+    }
+
+    private fun ageDays(timestamp: Long): Double = (dateUtil.now() - timestamp) / (24.0 * 60 * 60 * 1000)
+
+    private fun worse(a: StatusLevel, b: StatusLevel): StatusLevel = when {
+        StatusLevel.CRITICAL in listOf(a, b) -> StatusLevel.CRITICAL
+        StatusLevel.WARNING in listOf(a, b)  -> StatusLevel.WARNING
+        StatusLevel.NORMAL in listOf(a, b)   -> StatusLevel.NORMAL
+        else                                 -> StatusLevel.UNSPECIFIED
     }
 
     private fun formatAgeDaysHours(ageDays: Double): String {

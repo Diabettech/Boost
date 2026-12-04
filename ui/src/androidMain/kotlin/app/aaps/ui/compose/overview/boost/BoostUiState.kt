@@ -43,11 +43,14 @@ data class BoostUiState(
 
     // ── Pump column ──
     val reservoirDisplay: String = "---",
+    /** Null where the reservoir's age is not shown (a patch pump). */
+    val reservoirAgeDisplay: String? = null,
     val batteryDisplay: String = "---",
     val cannulaAgeDisplay: String = "---",
     val sensorAgeDisplay: String = "---",
     // Warn levels — Compose maps each to a theme colour (UNSPECIFIED = no tint)
     val reservoirLevel: StatusLevel = StatusLevel.UNSPECIFIED,
+    val reservoirAgeLevel: StatusLevel = StatusLevel.UNSPECIFIED,
     val batteryLevel: StatusLevel = StatusLevel.UNSPECIFIED,
     val cannulaAgeLevel: StatusLevel = StatusLevel.UNSPECIFIED,
     val sensorAgeLevel: StatusLevel = StatusLevel.UNSPECIFIED,

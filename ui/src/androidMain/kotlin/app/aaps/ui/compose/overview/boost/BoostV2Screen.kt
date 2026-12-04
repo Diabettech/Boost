@@ -50,6 +50,7 @@ import app.aaps.core.ui.compose.icons.IcAutomation
 import app.aaps.core.ui.compose.icons.IcCannulaChange
 import app.aaps.core.ui.compose.icons.IcCgmInsert
 import app.aaps.core.ui.compose.icons.IcPumpBattery
+import app.aaps.core.ui.compose.icons.IcPumpCartridge
 import app.aaps.core.ui.compose.navigation.icon
 import app.aaps.core.ui.compose.stringResource
 import app.aaps.ui.UiStrings
@@ -336,6 +337,7 @@ private fun PumpColumn(uiState: BoostUiState, modifier: Modifier = Modifier) {
                 fontSize = 22.sp
             )
         }
+        uiState.reservoirAgeDisplay?.let { PumpStatLine(IcPumpCartridge, it, BoostV2Colors.statusLevelColorV2(uiState.reservoirAgeLevel)) }
         PumpStatLine(IcPumpBattery, uiState.batteryDisplay, BoostV2Colors.statusLevelColorV2(uiState.batteryLevel))
         PumpStatLine(IcCannulaChange, uiState.cannulaAgeDisplay, BoostV2Colors.statusLevelColorV2(uiState.cannulaAgeLevel))
         PumpStatLine(IcCgmInsert, uiState.sensorAgeDisplay, BoostV2Colors.statusLevelColorV2(uiState.sensorAgeLevel))
