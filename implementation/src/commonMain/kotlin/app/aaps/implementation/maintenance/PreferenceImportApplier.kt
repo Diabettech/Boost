@@ -94,20 +94,22 @@ class PreferenceImportApplier(
      * backup old enough to need migrating they understate what will change.
      */
     suspend fun apply(prefs: Prefs, keepPumpSettings: Boolean): ImportExportPrefs.ImportOutcome {
-        // Boost: SMB minutes from AAPS without Boost are not kept. Dropping them from the file and from
-        // the store leaves them unset, so Boost V6 writes its starting values (15 and 20) on its first
-        // cycle, as on a new install. A client leaves them to the master, which runs V6.
+        // Boost: SMB minutes from AAPS without Boost are not kept; Boost's starting values are written in
+        // their place. Left unset, they would read the key default of 30 in OpenAPSSMB, which such a file selects,
+        // until V6 seeded them (in Simple Mode it reads 30 whatever is stored). A client leaves them to the master, which runs V6.
         val resetSmbMinutes = !config.AAPSCLIENT && !isFromBoost(prefs.values.keys)
-        val migrated = FileKeyValueStore(if (resetSmbMinutes) prefs.values - SMB_MINUTES_KEYS else prefs.values)
+        val migrated = FileKeyValueStore(if (resetSmbMinutes) prefs.values - SMB_MINUTES_START.keys else prefs.values)
         // Before migrate(), which deletes the names this reads.
         val insulin = insulinMigration.importedInsulin(migrated, StringNonKey.InsulinConfiguration.key)
         insulin?.let { migrated.putString(StringNonKey.InsulinConfiguration.key, it.catalogue) }
         migrations.migrate(migrated)
+        val seedSmbMinutes = resetSmbMinutes && SMB_MINUTES_START.any { (key, minutes) -> !store.contains(key) || store.getInt(key, 0) != minutes }
+        if (seedSmbMinutes) store.edit(commit = true) { SMB_MINUTES_START.forEach { (key, minutes) -> putInt(key, minutes) } }
         val outcome = run(migrated.asTextMap(), keepPumpSettings, write = true)
-        if (resetSmbMinutes && SMB_MINUTES_KEYS.any { store.contains(it) }) {
-            store.edit(commit = true) { SMB_MINUTES_KEYS.forEach { remove(it) } }
-            preferences.reloadFromStore()
-        }
+        // run() publishes when it wrote anything, which carries the SMB minutes with it.
+        if (seedSmbMinutes && outcome.changed == 0) preferences.reloadFromStore()
+        // The seed is a raw store write, so it is stamped here; otherwise a client's older edit would win on sync.
+        if (seedSmbMinutes) stampSyncedKeys(listOf(IntKey.ApsMaxMinutesOfBasalToLimitSmb, IntKey.ApsUamMaxMinutesOfBasalToLimitSmb))
         // A client leaves the list to the master, so it has nothing to check.
         if (!config.AAPSCLIENT) insulin?.notice?.let { notificationManager.post(id = NotificationId.INSULIN_MIGRATION_DEFAULT_USED, text = it) }
         return outcome
@@ -341,4 +343,5 @@ class PreferenceImportApplier(
     }
 }
 
-private val SMB_MINUTES_KEYS = setOf(IntKey.ApsMaxMinutesOfBasalToLimitSmb.key, IntKey.ApsUamMaxMinutesOfBasalToLimitSmb.key)
+/** Boost V6's starting values, as BoostV5AutoConfigApply.smbBasalMinutesSeeds in plugins:aps, which this module cannot see. */
+private val SMB_MINUTES_START = mapOf(IntKey.ApsMaxMinutesOfBasalToLimitSmb.key to 15, IntKey.ApsUamMaxMinutesOfBasalToLimitSmb.key to 20)

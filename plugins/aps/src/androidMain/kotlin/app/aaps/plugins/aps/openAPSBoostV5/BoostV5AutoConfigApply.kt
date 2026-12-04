@@ -63,8 +63,8 @@ internal object BoostV5AutoConfigApply {
      * a single microbolus can reach 0.5 U.
      * They are written only where the setting has never been stored, so a person starting Boost gets
      * them, while a value they set themselves, or one imported from a Boost build, is kept and stays
-     * theirs to change. An import from AAPS without Boost leaves both unset (`PreferenceImportApplier`),
-     * so it gets them too. Earlier builds lowered any value above them on every V6 cycle, which locked them.
+     * theirs to change. An import from AAPS without Boost writes the same two values itself
+     * (`PreferenceImportApplier`, which keeps its own copy of them). Earlier builds lowered any value above them on every V6 cycle, which locked them.
      */
     val smbBasalMinutesSeeds = mapOf(
         IntKey.ApsMaxMinutesOfBasalToLimitSmb to 15,

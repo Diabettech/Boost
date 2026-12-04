@@ -91,15 +91,36 @@ class PreferenceImportApplierTest {
 
     private val freePeak38 = arrayOf("ConfigBuilder_Enabled_INSULIN_InsulinOrefFreePeakPlugin" to "true", "insulin_oref_peak" to "38")
 
-    // Boost: SMB minutes from AAPS without Boost are left unset, so Boost V6 writes its starting values.
+    // Boost: SMB minutes from AAPS without Boost are replaced by Boost V6's starting values.
     private val smbMinutes = IntKey.ApsMaxMinutesOfBasalToLimitSmb.key
     private val uamMinutes = IntKey.ApsUamMaxMinutesOfBasalToLimitSmb.key
 
-    @Test fun `SMB minutes from AAPS without Boost are not kept, in the file or in the store`() = runTest {
+    @Test fun `SMB minutes from AAPS without Boost are replaced by Boost's starting values`() = runTest {
         store.putInt(smbMinutes, 45)
         sut().apply(prefs(smbMinutes to "30", uamMinutes to "60", BooleanKey.GeneralSimpleMode.key to "false"), keepPumpSettings = false)
-        assertThat(store.contains(smbMinutes)).isFalse()
-        assertThat(store.contains(uamMinutes)).isFalse()
+        assertThat(store.getInt(smbMinutes, 0)).isEqualTo(15)
+        assertThat(store.getInt(uamMinutes, 0)).isEqualTo(20)
+        // run() wrote Simple Mode, so it publishes the seed too; a second publish would be waste.
+        verify(preferences, times(1)).reloadFromStore()
+    }
+
+    // The seed is synced to clients, so it needs a stamp, or a client's older edit wins on reconnect.
+    @Test fun `seeded SMB minutes are stamped for sync`() = runTest {
+        store.putInt(smbMinutes, 45)
+        store.putBoolean(BooleanKey.GeneralSimpleMode.key, false)
+        sut(client = false).apply(prefs(BooleanKey.GeneralSimpleMode.key to "false"), keepPumpSettings = false)
+        // Simple Mode is unchanged, so the two seeded keys are the only synced writes.
+        verify(preferences, times(2)).put(eq(LongComposedKey.SyncedPrefModified), anyVararg(), value = any())
+    }
+
+    // Left unset, OpenAPSSMB, which such a file selects, read the key default of 30 until V6 ran.
+    @Test fun `SMB minutes are set and published when nothing else in the file changes`() = runTest {
+        store.putInt(smbMinutes, 45)
+        store.putBoolean(BooleanKey.GeneralSimpleMode.key, false)
+        sut().apply(prefs(BooleanKey.GeneralSimpleMode.key to "false"), keepPumpSettings = false)
+        assertThat(store.getInt(smbMinutes, 0)).isEqualTo(15)
+        assertThat(store.getInt(uamMinutes, 0)).isEqualTo(20)
+        verify(preferences).reloadFromStore()
     }
 
     @Test fun `SMB minutes from a Boost build are kept`() = runTest {
@@ -197,6 +218,9 @@ class PreferenceImportApplierTest {
 
     @Test fun `an unchanged value is not written at all`() = runTest {
         store.putBoolean(BooleanKey.GeneralSimpleMode.key, false)
+        // Boost's starting SMB minutes, which a file from AAPS without Boost would otherwise change.
+        store.putInt(IntKey.ApsMaxMinutesOfBasalToLimitSmb.key, 15)
+        store.putInt(IntKey.ApsUamMaxMinutesOfBasalToLimitSmb.key, 20)
 
         val outcome = sut().apply(prefs(BooleanKey.GeneralSimpleMode.key to "false"), keepPumpSettings = false)
 
@@ -347,6 +371,8 @@ class PreferenceImportApplierTest {
      * value is gone - with the import log still saying it applied.
      */
     @Test fun `a master stamps the synced keys it imported`() = runTest {
+        store.putInt(smbMinutes, 15)      // already Boost's starting values, so the seed stamps nothing
+        store.putInt(uamMinutes, 20)
         val synced = BooleanKey.GeneralSimpleMode      // SyncSpec(Cold, Bidirectional)
         store.putBoolean(synced.key, true)
 
@@ -358,6 +384,8 @@ class PreferenceImportApplierTest {
     }
 
     @Test fun `an unchanged synced key is not stamped`() = runTest {
+        store.putInt(smbMinutes, 15)      // already Boost's starting values, so the seed stamps nothing
+        store.putInt(uamMinutes, 20)
         val synced = BooleanKey.GeneralSimpleMode
         store.putBoolean(synced.key, false)
 
