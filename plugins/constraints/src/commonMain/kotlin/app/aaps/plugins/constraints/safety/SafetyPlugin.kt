@@ -27,6 +27,7 @@ import app.aaps.core.interfaces.utils.Round
 import app.aaps.core.keys.DoubleKey
 import app.aaps.core.keys.IntKey
 import app.aaps.core.keys.StringKey
+import app.aaps.core.keys.UnitDoubleKey
 import app.aaps.core.keys.interfaces.Preferences
 import app.aaps.core.keys.interfaces.TextRef
 import app.aaps.core.keys.interfaces.withEntries
@@ -191,7 +192,9 @@ class SafetyPlugin(
                 hardLimits.ageEntryValues().zip(hardLimits.ageEntries()).associate { it.first.toString() to TextRef.Literal(it.second.toString()) }
             ),
             DoubleKey.SafetyMaxBolus,
-            IntKey.SafetyMaxCarbs
+            IntKey.SafetyMaxCarbs,
+            // Here, not on an APS screen: SMB, Boost and its meal engine all read it, and it was hidden on the SMB screen behind dynamic ISF.
+            UnitDoubleKey.ApsLgsThreshold
         ),
         icon = pluginDescription.icon
     )

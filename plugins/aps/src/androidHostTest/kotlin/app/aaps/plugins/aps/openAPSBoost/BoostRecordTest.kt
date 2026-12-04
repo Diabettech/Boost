@@ -37,6 +37,9 @@ class BoostRecordTest {
 
     @Test fun `V1's tags name its limit`() {
         assertThat(BoostRecord.v1Limit("x ${DetermineBasalBoost.LOW_SUSPEND_TAG}", 0.0, 0.05, 8.0, 3.0)).isEqualTo("low_suspend" to null)
+        assertThat(BoostRecord.v1Limit("minGuardBG 4,1 (IOB) < 4,4${DetermineBasalBoost.LOW_SUSPEND_TAG}", 0.0, 0.05, 8.0, 3.0)).isEqualTo("lgs_threshold" to null)
+        // The summary line also names minGuardBG, but the eventual-below-target zero temp is not the threshold.
+        assertThat(BoostRecord.v1Limit("minPredBG 70, minGuardBG 85 (IOB), IOBpredBG 90; Eventual BG 75 < 100, naive_eventualBG < 40. ${DetermineBasalBoost.LOW_SUSPEND_TAG}", 0.0, 0.05, 8.0, 3.0)).isEqualTo("low_suspend" to null)
         assertThat(BoostRecord.v1Limit("Cumulative SMB cap 3.1U/3.0U reached — SMB suspended; ", 0.0, 0.05, 8.0, 3.0)).isEqualTo("cumulative_60m" to 3.0)
         assertThat(BoostRecord.v1Limit("max_iob 8.0, Microbolusing 0.4U. ", 0.4, 0.05, 8.0, 3.0)).isEqualTo("max_iob" to 8.0)
         assertThat(BoostRecord.v1Limit("IOB 8.2 > max_iob 8.0", null, 0.05, 8.0, 3.0)).isEqualTo("max_iob" to 8.0)
@@ -190,7 +193,7 @@ class BoostRecordTest {
             limit("recovery_tt", 0.5)
         }
         assertThat(BoostRecord.headline(inputs(t, smb = 0.5))).endsWith(
-            "Meal under way. The limit under Boost's post-exercise recovery target (0.50 U). 0.80 U held to see if the rise continues."
+            "Meal under way. The limit under Boost's post-exercise recovery target (0.50 U, settings: SMB Reduction Factor and Boost Bolus Cap). 0.80 U held to see if the rise continues."
         )
     }
 
@@ -227,7 +230,7 @@ class BoostRecordTest {
         mealState = "COMMITTED", mealScore = 0.8, mealAgeCycles = 5, gateOpen = true, closedBy = null, sleepState = "AWAKE",
         lieIn = false, postRescue = false, maxIobU = 8.0, boostMaxIobU = 8.0, committedCapU = 1.0, confirmedCapU = 2.5,
         smb60mU = 2.0, cumulativeCapU = 10.0, mlHypoRisk = 0.02, mlMealLikely = null, stepsFeed = "phone", steps60 = 800,
-        debug = "tranche=1,1,0,-,COMMITTED; ", settingsHash = "0123456789abcdef", settings = settings,
+        debug = "tranche=1,1,0,-,COMMITTED; ", settingsHash = "0123456789abcdef", settings = settings, lgsThresholdMgdl = 80.0,
     )
 
     private fun v6Trace() = BoostDoseTrace().apply {
@@ -252,7 +255,7 @@ class BoostRecordTest {
             v1(0.6, smbAllowed = true, nightMode = false, v1Limit = "max_bolus" to 0.6, boostScaleRaised = false, inactive = true)
         }
         val h = BoostRecord.headline(inputs(t, smb = 0.6).copy(mealState = "IDLE", activityPct = 130))
-        assertThat(h).isEqualTo("Proposes 0.60 U now. No meal seen. The per-dose limit of 0.60 U. Raised to 130% for low activity.")
+        assertThat(h).isEqualTo("Proposes 0.60 U now. No meal seen. The per-dose limit of 0.60 U (settings: Max minutes of basal to limit SMB, or UAM max minutes of basal to limit SMB). Raised to 130% for low activity (setting: Inactivity Profile Percent).")
     }
 
     @Test fun `no SMB and a zero temp read as no extra insulin and stopped insulin`() {
@@ -261,7 +264,29 @@ class BoostRecordTest {
         val low = BoostDoseTrace().apply { v1(0.0, smbAllowed = true, nightMode = false, v1Limit = "low_suspend" to null, boostScaleRaised = false, inactive = false) }
         assertThat(BoostRecord.headline(inputs(low, smb = 0.0, rate = 0.0, min = 30))).isEqualTo("Stopped insulin: Low predicted.")
         val cum = BoostDoseTrace().apply { limit("cumulative_60m", 3.0) }
-        assertThat(BoostRecord.headline(inputs(cum, smb = 0.0))).isEqualTo("No extra insulin: 3.00 U given in the last hour, the hourly limit.")
+        assertThat(BoostRecord.headline(inputs(cum, smb = 0.0))).isEqualTo("No extra insulin: 3.00 U given in the last hour, the hourly limit (setting: Cumulative SMB cap (60 min)).")
+    }
+
+    @Test fun `the suspend threshold names its setting and value, in the user's units`() {
+        val t = BoostDoseTrace().apply { v1(0.0, smbAllowed = true, nightMode = false, v1Limit = "lgs_threshold" to null, boostScaleRaised = false, inactive = false) }
+        assertThat(BoostRecord.headline(inputs(t, smb = 0.0, rate = 0.0, min = 30))).isEqualTo(
+            "Stopped insulin: Glucose below or predicted below the suspend level (setting: Low glucose suspend threshold, 80, or higher from the target)."
+        )
+        assertThat(BoostRecord.headline(inputs(t, smb = 0.0, rate = 0.0, min = 30, mmol = true))).contains("Low glucose suspend threshold, 4.4,")
+        assertThat(BoostRecord.json(inputs(t))["limits"]!!.jsonObject["lgsThresholdMgdl"]).isEqualTo(JsonPrimitive(80.0))
+    }
+
+    @Test fun `each limit names the setting a user can find`() {
+        // The titles as the settings screen shows them; the rate cap under the recovery target uses the reduction factor only.
+        assertThat(BoostRecord.limitWords("confirmed_cap", 2.5, null, null)).isEqualTo("The meal-dose limit of 2.50 U (setting: Confirmed dose cap (U))")
+        assertThat(BoostRecord.limitWords("committed_cap", 1.0, null, null)).isEqualTo("The meal-dose limit of 1.00 U (setting: Committed dose cap (U))")
+        assertThat(BoostRecord.limitWords("max_iob", 8.0, null, null)).isEqualTo("Insulin on board at its limit (8.00 U, setting: Max IOB for SMB)")
+        assertThat(BoostRecord.limitWords("max_iob_headroom", 6.0, null, null))
+            .isEqualTo("Boost's insulin-on-board ceiling (6.00 U, settings: the lower of Boost Max IOB and Max IOB for SMB)")
+        assertThat(BoostRecord.limitWords("night_mode", null, null, null)).isEqualTo("Night or sleep rules (setting: Enable Night Mode)")
+        assertThat(BoostRecord.limitWords("recovery_tt", null, null, null))
+            .isEqualTo("The limit under Boost's post-exercise recovery target (setting: SMB Reduction Factor)")
+        assertThat(BoostRecord.raiseWords("boost_scale", 100)).isEqualTo("Raised by V1's Boost scale (setting: Boost Scale Value)")
     }
 
     @Test fun `a closed gate says why once`() {

@@ -131,6 +131,8 @@ internal data class BoostRecordInputs(
     val debug: String,
     val settingsHash: String?,
     val settings: JsonObject?,
+    /** The low glucose suspend threshold setting, in mg/dL. */
+    val lgsThresholdMgdl: Double?,
 )
 
 internal object BoostRecord {
@@ -148,6 +150,8 @@ internal object BoostRecord {
     private val DOSING_SENS = Regex("Dosing sensitivity: (-?[0-9]+(\\.[0-9]+)?)")
     private val STANDARD_MAX_BOLUS = Regex("standardMaxBolus ([0-9]+(\\.[0-9]+)?)")
     private val MAX_IOB_CAPPED = Regex("max_iob [0-9.]+, ")
+    /** V1's text where glucose, or the lowest predicted, is below the suspend threshold. Read without its numbers, which are in the user's locale. */
+    private val BELOW_THRESHOLD = Regex("minGuardBG \\S+ \\([^)]*\\) < ")
 
     /** V1's dosing ISF, which it states only in its reason. */
     fun dosingIsf(reason: String): Double? = DOSING_SENS.find(reason)?.groupValues?.get(1)?.toDoubleOrNull()
@@ -163,7 +167,7 @@ internal object BoostRecord {
         val dosed = (units ?: 0.0) > 0.0
         val maxBolus = STANDARD_MAX_BOLUS.find(reason)?.groupValues?.get(1)?.toDoubleOrNull()
         return when {
-            reason.contains(DetermineBasalBoost.LOW_SUSPEND_TAG) -> "low_suspend" to null
+            reason.contains(DetermineBasalBoost.LOW_SUSPEND_TAG) -> (if (BELOW_THRESHOLD.containsMatchIn(reason)) "lgs_threshold" else "low_suspend") to null
             reason.contains("Cumulative SMB cap") && reason.contains("reached") -> "cumulative_60m" to cumulativeCapU
             reason.contains("> max_iob ") -> "max_iob" to maxIobU
             dosed && maxBolus != null && abs(units!! - maxBolus) < bolusStepU + 1e-9 -> "max_bolus" to maxBolus
@@ -232,36 +236,44 @@ internal object BoostRecord {
         else -> state
     }
 
-    fun limitWords(by: String, u: Double?, brake: String?): String {
+    /**
+     * What held the dose back. Where a setting decides the limit, its name as the settings screen shows it
+     * follows, so a user can find what to change. [lgsThreshold] is the threshold setting, formatted.
+     */
+    fun limitWords(by: String, u: Double?, brake: String?, lgsThreshold: String?): String {
         val x = u?.let { units2(it) } ?: "?"
         return when (by) {
             "none" -> "The full calculated amount"
             "v6_sizing" -> "Boost's meal sizing"
             "non_meal_cap" -> "No more than the standard dose until a meal is confirmed"
-            "committed_cap", "confirmed_cap" -> "The meal-dose limit of $x U"
+            "confirmed_cap" -> "The meal-dose limit of $x U (setting: Confirmed dose cap (U))"
+            "committed_cap" -> "The meal-dose limit of $x U (setting: Committed dose cap (U))"
             "post_rescue" -> "Held back after a recent low"
-            "max_iob" -> "Insulin on board at its limit ($x U)"
-            "max_bolus", "smb_minutes" -> "The per-dose limit of $x U"
-            "cumulative_60m" -> "$x U given in the last hour, the hourly limit"
+            "max_iob" -> "Insulin on board at its limit ($x U, setting: Max IOB for SMB)"
+            "max_bolus", "smb_minutes" -> "The per-dose limit of $x U (settings: Max minutes of basal to limit SMB, or UAM max minutes of basal to limit SMB)"
+            "cumulative_60m" -> "$x U given in the last hour, the hourly limit (setting: Cumulative SMB cap (60 min))"
             "tranche_hold" -> "${u?.let { "$x U" } ?: "Part"} held to see if the rise continues"
             "low_suspend", "predicted_low" -> "Low predicted"
-            "sleep", "night_window", "lie_in", "gate_closed", "night_mode" -> "Night or sleep rules"
+            // Glucose now or its lowest forecast; the engine suspends at the higher of the setting and a level from the target.
+            "lgs_threshold" -> "Glucose below or predicted below the suspend level (setting: Low glucose suspend threshold${lgsThreshold?.let { ", $it" } ?: ""}, or higher from the target)"
+            "night_mode" -> "Night or sleep rules (setting: Enable Night Mode)"
+            "sleep", "night_window", "lie_in", "gate_closed" -> "Night or sleep rules"
             "smb_off" -> "Microboluses off (setting, schedule or temp target)"
             "smb_interval" -> "Too soon after the last bolus (the SMB interval)"
             "v6_brake" -> "Boost's brakes${brake?.let { " ($it)" } ?: ""}"
-            "max_iob_headroom" -> "Boost's insulin-on-board ceiling${u?.let { " ($x U)" } ?: ""}"
-            "recovery_tt" -> "The limit under Boost's post-exercise recovery target${u?.let { " ($x U)" } ?: ""}"
+            "max_iob_headroom" -> "Boost's insulin-on-board ceiling (${u?.let { "$x U, " } ?: ""}settings: the lower of Boost Max IOB and Max IOB for SMB)"
+            "recovery_tt" -> "The limit under Boost's post-exercise recovery target (${u?.let { "$x U, settings: SMB Reduction Factor and Boost Bolus Cap" } ?: "setting: SMB Reduction Factor"})"
             "high_tt" -> "A high temp target switched Boost off"
             else -> by
         }
     }
 
     fun raiseWords(by: String, activityPct: Int): String = when (by) {
-        "inactivity" -> "Raised to $activityPct% for low activity"
+        "inactivity" -> "Raised to $activityPct% for low activity (setting: Inactivity Profile Percent)"
         "brake_floor" -> "Raised by the composed brake floor"
         "velocity_budget" -> "Raised by the high-glucose hold"
         "primer_bolus", "primer_temp" -> "Raised by the early meal primer"
-        "boost_scale" -> "Raised by V1's Boost scale"
+        "boost_scale" -> "Raised by V1's Boost scale (setting: Boost Scale Value)"
         else -> by
     }
 
@@ -293,7 +305,7 @@ internal object BoostRecord {
         val highTemp = i.tempRateUh != null && i.tempMin != null && i.tempMin > 0 && i.tempRateUh > i.currentBasal
         val zeroTemp = i.tempRateUh != null && i.tempMin != null && i.tempMin > 0 && i.tempRateUh == 0.0
         // The tranche hold names its amount, which is in heldU rather than limitU.
-        val why = limitWords(t.limitedBy, if (t.limitedBy == "tranche_hold") t.heldU else t.limitU, t.brake)
+        val why = limitWords(t.limitedBy, if (t.limitedBy == "tranche_hold") t.heldU else t.limitU, t.brake, i.lgsThresholdMgdl?.let { glucose(it, i.mmol) })
         // On a closed gate the phase already says why V6 stood aside.
         val whyAfterPhase = if (!i.gateOpen && (t.limitedBy in NIGHT_RULES || t.limitedBy == "high_tt")) "" else " $why."
         val raises = t.raisedBy.joinToString("") { " ${raiseWords(it, i.activityPct)}." } +
@@ -399,6 +411,7 @@ internal object BoostRecord {
             num("confirmedCapU", i.confirmedCapU)
             num("smb60mU", i.smb60mU)
             num("cumulativeCapU", i.cumulativeCapU)
+            num("lgsThresholdMgdl", i.lgsThresholdMgdl, 0)
         })
         if (i.mlHypoRisk != null || i.mlMealLikely != null) put("ml", buildJsonObject {
             num("hypoRisk", i.mlHypoRisk)

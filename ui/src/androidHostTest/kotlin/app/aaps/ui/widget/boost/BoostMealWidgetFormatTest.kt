@@ -79,6 +79,7 @@ class BoostMealWidgetFormatTest {
         assertThat(BoostMealWidgetFormat.limit(record("""{"dose":{"limitedBy":"none","heldU":0.4}}"""))).isEqualTo(Limit.HELD)
         assertThat(BoostMealWidgetFormat.limit(record("""{"dose":{"limitedBy":"cumulative_60m"}}"""))).isEqualTo(Limit.HOURLY)
         assertThat(BoostMealWidgetFormat.limit(record("""{"dose":{"limitedBy":"night_mode"}}"""))).isEqualTo(Limit.NIGHT)
+        assertThat(BoostMealWidgetFormat.limit(record("""{"dose":{"limitedBy":"lgs_threshold"}}"""))).isEqualTo(Limit.LOW)
         assertThat(BoostMealWidgetFormat.limit(record("""{"dose":{"limitedBy":"something_new"}}"""))).isEqualTo(Limit.OTHER)
     }
 

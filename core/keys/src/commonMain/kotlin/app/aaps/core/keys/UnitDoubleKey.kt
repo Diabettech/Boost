@@ -31,7 +31,6 @@ enum class UnitDoubleKey(
         title = KeysStrings.pref_title_lgs_threshold,
         summary = KeysStrings.lgs_threshold_summary,
         defaultedBySM = true,
-        dependency = BooleanKey.ApsUseDynamicSensitivity,
         sync = SyncSpec(SyncChannel.Cold, SyncDirection.Bidirectional)
     ),
 

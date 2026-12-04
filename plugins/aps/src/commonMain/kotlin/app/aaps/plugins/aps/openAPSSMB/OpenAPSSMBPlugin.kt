@@ -559,7 +559,6 @@ open class OpenAPSSMBPlugin(
             BooleanKey.ApsUseDynamicSensitivity,
             BooleanKey.ApsUseAutosens,
             IntKey.ApsDynIsfAdjustmentFactor,
-            UnitDoubleKey.ApsLgsThreshold,
             BooleanKey.ApsDynIsfAdjustSensitivity,
             BooleanKey.ApsSensitivityRaisesTarget,
             BooleanKey.ApsResistanceLowersTarget,

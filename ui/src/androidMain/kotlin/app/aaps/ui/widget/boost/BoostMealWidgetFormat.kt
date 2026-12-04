@@ -108,7 +108,7 @@ object BoostMealWidgetFormat {
         "cumulative_60m"                                                -> Limit.HOURLY
         "committed_cap", "confirmed_cap"                                -> Limit.MEAL_CAP
         "non_meal_cap"                                                  -> Limit.STANDARD_CAP
-        "low_suspend", "predicted_low"                                  -> Limit.LOW
+        "low_suspend", "predicted_low", "lgs_threshold"                 -> Limit.LOW
         "post_rescue"                                                   -> Limit.AFTER_LOW
         "sleep", "night_window", "lie_in", "gate_closed", "night_mode" -> Limit.NIGHT
         "smb_off"                                                       -> Limit.SMB_OFF
