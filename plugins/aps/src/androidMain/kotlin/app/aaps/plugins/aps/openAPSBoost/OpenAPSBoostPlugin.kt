@@ -1237,9 +1237,14 @@ open class OpenAPSBoostPlugin @Inject constructor(
         // It starts at the configured end (6.4.1). Starting at the learned end left the configured end to the
         // learned end unprotected whenever the detector was falsely AWAKE, with Boost on at zero steps.
         val lieInEndOfNightMs = sleepEvalCached?.inputs?.nightEndMin?.let { m -> midnight + m * 60_000L } ?: nightEndMs
-        val lieIn = StepFeed.lieInWindow(nightEndMs, lieInEndOfNightMs, sleepInMillis)
-        val lieInLengthMs = lieIn.last + 1 - lieIn.first
-        val sleepInActive = StepFeed.sleepInActive(stepsAvailable, now, lieIn.first, lieInLengthMs, recentSteps60Min, sleepInSteps)
+        val lieIn = StepFeed.lieIn(
+            stepsAvailable, now, nightEndMs, lieInEndOfNightMs, sleepInMillis, recentSteps60Min, sleepInSteps,
+            listOf(StepFeed.StepCount(now, phoneSteps15Min, phoneSteps60Min)) +
+                listOfNotNull(watchRow?.let { StepFeed.StepCount(it.timestamp, it.steps15min, it.steps60min) }),
+            lastGenuineWakeMs
+        )
+        lastGenuineWakeMs = lieIn.lastWakeMs
+        val sleepInActive = lieIn.active
         val autoBySleepActive = preferences.get(BooleanKey.ApsBoostNightModeAutoBySleep)
         val nightModeEnabled = preferences.getBoostDosing(BooleanKey.ApsBoostNightModeEnabled)
         // Sleep as the INACTIVE branch must see it. SLEEPING is confirmed sleep; PRE_SLEEP is the
@@ -1257,16 +1262,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
             debug.append("\nInactivity SUPPRESSED by sleep (60m steps $recentSteps60Min < $inactivitySteps; " +
                 "nightWindow=$inNightWindow sleepIn=$sleepInActive detector=${sleepStateCached.state}) → profile held at 100%")
         }
-        // Steps that clear the lie-in count as a genuine wake, so it does not come back later this morning.
-        if (StepFeed.lieInClearedBySteps(
-                stepsAvailable, now, lieIn.first, lieInLengthMs, sleepInSteps,
-                listOf(StepFeed.StepCount(now, phoneSteps15Min, phoneSteps60Min)) +
-                    listOfNotNull(watchRow?.let { StepFeed.StepCount(it.timestamp, it.steps15min, it.steps60min) })
-            )
-        ) lastGenuineWakeMs = now
-        // A genuine wake (steps or HR + steps) since the start of this morning's wake grace window.
-        val genuineWakeThisMorning = lastGenuineWakeMs >= lieInEndOfNightMs - SleepStateDetector.SLEEP_SCHEDULE_TOLERANCE_MIN * 60_000L
-        if (boostActive && StepFeed.lieInFailsafeEngages(sleepInActive, nightModeEnabled, autoBySleepActive, detectorSleeping, genuineWakeThisMorning)) {
+        if (boostActive && StepFeed.lieInFailsafeEngages(sleepInActive, nightModeEnabled, autoBySleepActive, detectorSleeping, lieIn.genuineWake)) {
             boostActive = false
             closedBy = "lie_in"
             disableReason = "Sleep-in failsafe (60m steps $recentSteps60Min < threshold $sleepInSteps, within ${sleepInHours}h of night end; auto-by-sleep=$autoBySleepActive detector=${sleepStateCached.state})"

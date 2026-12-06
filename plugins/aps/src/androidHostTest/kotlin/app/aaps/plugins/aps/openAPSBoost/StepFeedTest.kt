@@ -221,6 +221,34 @@ class StepFeedTest {
         assertThat(StepFeed.lieInWindow(7 * h, 8 * h + h / 2, 0L).isEmpty()).isTrue()
     }
 
+    @Test fun `a lie-in morning end to end`() {
+        // The field log of December 2026: night end 07:00, learned 08:30, 4 h lie-in, threshold 30. Phone
+        // steps per 5 min: 69, 7, 48, 14 counted from 10:33, then none. Detector falsely AWAKE, auto-by-sleep on.
+        val min = 60_000L
+        val bins = mapOf(633 to 69, 638 to 7, 643 to 48, 648 to 14)   // minute of day the 5 min ends -> steps
+        fun steps(nowMin: Int, span: Int) = bins.filterKeys { it in (nowMin - span + 1)..nowMin }.values.sum()
+        var lastWake = 0L
+        val boostOff = mutableMapOf<Int, Boolean>()
+        for (m in (6 * 60 + 53)..(12 * 60 + 38) step 5) {
+            val now = m * min
+            val r = StepFeed.lieIn(
+                stepsAvailable = true, nowMs = now, configuredEndMs = 7 * 60 * min, learnedEndMs = 8 * 60 * min + 30 * min,
+                sleepInMs = 4 * 60 * min, recentSteps60Min = steps(m, 60), sleepInSteps = 30,
+                counts = listOf(StepFeed.StepCount(now, steps(m, 15), steps(m, 60))), lastWakeMs = lastWake
+            )
+            lastWake = r.lastWakeMs
+            boostOff[m] = StepFeed.lieInFailsafeEngages(r.active, nightModeEnabled = true, autoBySleepActive = true,
+                detectorSleeping = false, genuineWakeThisMorning = r.genuineWake)
+        }
+        assertThat(boostOff[6 * 60 + 58]).isFalse()                    // the clock night window covers this
+        assertThat(boostOff[7 * 60 + 3]).isTrue()                      // 6.4.0 left Boost on until 08:30
+        assertThat(boostOff[8 * 60 + 28]).isTrue()
+        assertThat(boostOff[10 * 60 + 28]).isTrue()
+        assertThat(boostOff[10 * 60 + 33]).isFalse()                   // 69 steps clear it
+        assertThat(boostOff[11 * 60 + 38]).isFalse()                   // 6.4.0 switched Boost off again here
+        assertThat(boostOff.filterKeys { it >= 10 * 60 + 33 }.values.none { it }).isTrue()
+    }
+
     @Test fun `only steps taken inside the lie-in window clear it`() {
         val min = 60_000L
         val end = 7 * 60 * min

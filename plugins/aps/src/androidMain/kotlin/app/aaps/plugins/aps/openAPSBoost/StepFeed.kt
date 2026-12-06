@@ -131,6 +131,29 @@ internal object StepFeed {
     fun lieInWindow(configuredEndMs: Long, learnedEndMs: Long, sleepInMs: Long): LongRange =
         if (sleepInMs <= 0) LongRange.EMPTY else minOf(configuredEndMs, learnedEndMs) until learnedEndMs + sleepInMs
 
+    /** The lie-in failsafe's state for one cycle. [lastWakeMs] is what the caller keeps for the next cycle. */
+    data class LieIn(val active: Boolean, val lastWakeMs: Long, val genuineWake: Boolean)
+
+    /**
+     * The whole lie-in decision for one cycle, so a morning can be tested end to end. The window is
+     * [lieInWindow]; [active] is [sleepInActive] in it. Steps that clear it ([lieInClearedBySteps]) set
+     * [LieIn.lastWakeMs] to now. [LieIn.genuineWake] is true when the last wake, from steps or from the
+     * detector, falls on or after the learned end less the schedule tolerance, so the failsafe stands down.
+     */
+    fun lieIn(
+        stepsAvailable: Boolean, nowMs: Long, configuredEndMs: Long, learnedEndMs: Long, sleepInMs: Long,
+        recentSteps60Min: Int, sleepInSteps: Int, counts: List<StepCount>, lastWakeMs: Long
+    ): LieIn {
+        val w = lieInWindow(configuredEndMs, learnedEndMs, sleepInMs)
+        val len = w.last + 1 - w.first
+        val wake = if (lieInClearedBySteps(stepsAvailable, nowMs, w.first, len, sleepInSteps, counts)) nowMs else lastWakeMs
+        return LieIn(
+            active = sleepInActive(stepsAvailable, nowMs, w.first, len, recentSteps60Min, sleepInSteps),
+            lastWakeMs = wake,
+            genuineWake = wake >= learnedEndMs - SleepStateDetector.SLEEP_SCHEDULE_TOLERANCE_MIN * 60_000L
+        )
+    }
+
     /** One source's trailing step counts, as they stood at [endMs]. */
     data class StepCount(val endMs: Long, val steps15Min: Int, val steps60Min: Int)
 
