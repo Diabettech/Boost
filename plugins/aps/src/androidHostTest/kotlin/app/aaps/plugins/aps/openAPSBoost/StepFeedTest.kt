@@ -245,7 +245,7 @@ class StepFeedTest {
         assertThat(boostOff[8 * 60 + 28]).isTrue()
         assertThat(boostOff[10 * 60 + 28]).isTrue()
         assertThat(boostOff[10 * 60 + 33]).isFalse()                   // 69 steps clear it
-        assertThat(boostOff[11 * 60 + 38]).isFalse()                   // 6.4.0 switched Boost off again here
+        assertThat(boostOff[11 * 60 + 43]).isFalse()                   // 60-min steps 14: 6.4.0 switched Boost off again here
         assertThat(boostOff.filterKeys { it >= 10 * 60 + 33 }.values.none { it }).isTrue()
     }
 
