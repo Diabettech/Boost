@@ -406,7 +406,6 @@ object SleepStateDetector {
 
     private fun evaluateRule(prev: State, inputs: Inputs, aapsLogger: AAPSLogger?, preWindowHold: Boolean): Result {
         val debug = StringBuilder()
-        val avgHr = averageHr(inputs.hrReadings, inputs.nowMs, inputs.hrWindowMinutes)
         val sleepCap = inputs.hrResting * 1.15
         val wakeFloor = inputs.hrResting * 1.25
         val inOuterWindow = minuteInWrappedRange(inputs.minuteOfDay, inputs.nightStartMin, inputs.nightEndMin)
@@ -461,6 +460,12 @@ object SleepStateDetector {
         // clock. A lone stray sample every 15-20 min must NOT reset it — that intermittency is what
         // kept droughtMinutes below threshold all night and left the detector stuck in PRE_SLEEP.
         val hrTransmitting = freshSamplesInLast15Min >= HR_RELIABLE_MIN_SAMPLES
+        // A watch that uploads a batch every 5 min can land just after the loop runs, so the last 5 min hold
+        // no sample on any cycle and sleep could never be confirmed. With a live feed, average the 5 min up to
+        // the newest sample instead (6.4.1). A steady stream never has an empty window and a sparse feed is
+        // not transmitting, so neither changes.
+        val avgHr = averageHr(inputs.hrReadings, inputs.nowMs, inputs.hrWindowMinutes)
+            ?: if (hrTransmitting) averageHr(inputs.hrReadings, mostRecentFreshTs, inputs.hrWindowMinutes) else null
         if (mostRecentFreshTs > newState.lastFreshHrSampleMs && hrTransmitting) {
             newState.lastFreshHrSampleMs = mostRecentFreshTs
         }

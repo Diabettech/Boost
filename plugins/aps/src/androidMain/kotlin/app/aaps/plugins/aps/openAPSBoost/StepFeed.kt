@@ -123,12 +123,21 @@ internal object StepFeed {
         stepsAvailable && nowMs in nightEndMs until (nightEndMs + sleepInMs) && recentSteps60Min < sleepInSteps
 
     /**
-     * True when steps end the lie-in: inside the same window, the 60-min steps reach the threshold. The
-     * caller keeps this as a wake for the rest of the morning (6.4.1). Before, the failsafe came back
-     * once those steps left the 60-min count, so sitting still after getting up read as still in bed.
+     * True when steps taken inside the lie-in window reach the threshold. The caller keeps this as a wake
+     * for the rest of the morning (6.4.1). Before, the failsafe came back once those steps left the 60-min
+     * count, so sitting still after getting up read as still in bed. A count clears only once all of it
+     * lies inside the window: its own length plus 15 min, the oldest watch row the counts are read from.
+     * Steps from before night end, such as a trip at 06:00 followed by more sleep, never clear it.
      */
-    fun lieInClearedBySteps(stepsAvailable: Boolean, nowMs: Long, nightEndMs: Long, sleepInMs: Long, recentSteps60Min: Int, sleepInSteps: Int): Boolean =
-        stepsAvailable && nowMs in nightEndMs until (nightEndMs + sleepInMs) && recentSteps60Min >= sleepInSteps
+    fun lieInClearedBySteps(
+        stepsAvailable: Boolean, nowMs: Long, nightEndMs: Long, sleepInMs: Long,
+        recentSteps15Min: Int, recentSteps60Min: Int, sleepInSteps: Int
+    ): Boolean {
+        if (!stepsAvailable || nowMs !in nightEndMs until (nightEndMs + sleepInMs)) return false
+        val inWindowMs = nowMs - nightEndMs
+        return (recentSteps15Min >= sleepInSteps && inWindowMs >= 30 * 60_000L) ||
+            (recentSteps60Min >= sleepInSteps && inWindowMs >= 75 * 60_000L)
+    }
 
     /**
      * The steps-based lie-in FAILSAFE decision (extracted so the false-AWAKE gap is unit-testable).

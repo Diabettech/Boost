@@ -204,18 +204,23 @@ class StepFeedTest {
             detectorSleeping = false, genuineWakeThisMorning = false)).isTrue()
     }
 
-    @Test fun `steps that reach the threshold inside the lie-in clear it`() {
-        val end = 8 * 3_600_000L
-        val win = 4 * 3_600_000L
-        fun cleared(now: Long, steps: Int, available: Boolean = true) =
-            StepFeed.lieInClearedBySteps(available, now, end, win, steps, sleepInSteps = 30)
-        assertThat(cleared(end + 90 * 60_000L, 30)).isTrue()
-        assertThat(cleared(end + 90 * 60_000L, 29)).isFalse()
-        assertThat(cleared(end + 90 * 60_000L, 30, available = false)).isFalse()
-        assertThat(cleared(end - 60_000L, 300)).isFalse()     // before the window: the core night
-        assertThat(cleared(end + win, 300)).isFalse()         // after it: the lie-in is over anyway
-        // Each cycle in the window is one or the other, never both.
-        for (steps in listOf(0, 29, 30, 500))
-            assertThat(cleared(end + 60_000L, steps)).isNotEqualTo(StepFeed.sleepInActive(true, end + 60_000L, end, win, steps, 30))
+    @Test fun `only steps taken inside the lie-in window clear it`() {
+        val min = 60_000L
+        val end = 8 * 60 * min
+        val win = 4 * 60 * min
+        fun cleared(intoMin: Long, s15: Int, s60: Int, available: Boolean = true) =
+            StepFeed.lieInClearedBySteps(available, end + intoMin * min, end, win, s15, s60, sleepInSteps = 30)
+        // Up at 06:00 for 300 steps, asleep again by night end: the counts still hold those steps.
+        assertThat(cleared(intoMin = 0, s15 = 0, s60 = 300)).isFalse()
+        assertThat(cleared(intoMin = 74, s15 = 0, s60 = 300)).isFalse()
+        // From 75 min in, every step in the 60-min count was taken in the window; from 30 min, the 15-min one.
+        assertThat(cleared(intoMin = 75, s15 = 0, s60 = 30)).isTrue()
+        assertThat(cleared(intoMin = 75, s15 = 0, s60 = 29)).isFalse()
+        assertThat(cleared(intoMin = 29, s15 = 300, s60 = 300)).isFalse()
+        assertThat(cleared(intoMin = 30, s15 = 30, s60 = 30)).isTrue()
+        assertThat(cleared(intoMin = 30, s15 = 29, s60 = 300)).isFalse()
+        assertThat(cleared(intoMin = 120, s15 = 300, s60 = 300, available = false)).isFalse()
+        assertThat(cleared(intoMin = -1, s15 = 300, s60 = 300)).isFalse()       // the core night
+        assertThat(cleared(intoMin = 240, s15 = 300, s60 = 300)).isFalse()      // the lie-in is over anyway
     }
 }

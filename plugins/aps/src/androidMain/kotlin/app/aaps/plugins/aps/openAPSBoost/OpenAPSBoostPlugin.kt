@@ -1253,7 +1253,8 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 "nightWindow=$inNightWindow sleepIn=$sleepInActive detector=${sleepStateCached.state}) → profile held at 100%")
         }
         // Steps that clear the lie-in count as a genuine wake, so it does not come back later this morning.
-        if (StepFeed.lieInClearedBySteps(stepsAvailable, now, lieInEndOfNightMs, sleepInMillis, recentSteps60Min, sleepInSteps)) lastGenuineWakeMs = now
+        if (StepFeed.lieInClearedBySteps(stepsAvailable, now, lieInEndOfNightMs, sleepInMillis, recentSteps15Min, recentSteps60Min, sleepInSteps))
+            lastGenuineWakeMs = now
         // A genuine wake (steps or HR + steps) since the start of this morning's wake grace window.
         val genuineWakeThisMorning = lastGenuineWakeMs >= lieInEndOfNightMs - SleepStateDetector.SLEEP_SCHEDULE_TOLERANCE_MIN * 60_000L
         if (boostActive && StepFeed.lieInFailsafeEngages(sleepInActive, nightModeEnabled, autoBySleepActive, detectorSleeping, genuineWakeThisMorning)) {
@@ -2848,7 +2849,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
             // learning can move them — preventing the self-reinforcing earlier-every-night
             // collapse seen when the hard-exit fed its own learned wake. No/insufficient data
             // → effective == configured.
-            // 30-min window for HR — sufficient for both 5-min and 15-min avgs and sleep eval.
+            // 30-min window for HR: enough for the 5-min and 15-min averages and sleep eval.
             val hrReadingsForSleep = persistenceLayer.getHeartRatesFromTime(now - 30 * 60_000L)
             val hrFeed = hrFeedPresent(now, hrReadingsForSleep)
             val effectiveNightStartMin = effectiveNightStartMin(agg.sleepStartMinAvg, configuredNightStartMin, LEARNED_WINDOW_BAND_MIN, hrFeed)
@@ -2875,9 +2876,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 nowMs = now,
                 minuteOfDay = minOfDay,
                 hrReadings = hrReadingsForSleep,
-                // 10, the fresh-sample window. A watch that uploads every 5 min can land just after the
-                // loop runs, and then a 5-min window is always empty and sleep can never be confirmed (6.4.1).
-                hrWindowMinutes = 10,
+                hrWindowMinutes = 5,
                 hrResting = effectiveHrResting,
                 // Phone and freshest watch row combined, as the gate sees them. Phone-only missed every
                 // watch step with the phone set down.
