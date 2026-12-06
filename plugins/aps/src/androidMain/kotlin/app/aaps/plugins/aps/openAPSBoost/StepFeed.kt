@@ -123,6 +123,14 @@ internal object StepFeed {
         stepsAvailable && nowMs in nightEndMs until (nightEndMs + sleepInMs) && recentSteps60Min < sleepInSteps
 
     /**
+     * True when steps end the lie-in: inside the same window, the 60-min steps reach the threshold. The
+     * caller keeps this as a wake for the rest of the morning (6.4.1). Before, the failsafe came back
+     * once those steps left the 60-min count, so sitting still after getting up read as still in bed.
+     */
+    fun lieInClearedBySteps(stepsAvailable: Boolean, nowMs: Long, nightEndMs: Long, sleepInMs: Long, recentSteps60Min: Int, sleepInSteps: Int): Boolean =
+        stepsAvailable && nowMs in nightEndMs until (nightEndMs + sleepInMs) && recentSteps60Min >= sleepInSteps
+
+    /**
      * The steps-based lie-in FAILSAFE decision (extracted so the false-AWAKE gap is unit-testable).
      *
      * Boost is disabled during a morning lie-in when [sleepInActive] AND the sleep detector is NOT

@@ -1,6 +1,6 @@
 # Boost advanced settings
 
-This page lists every setting under Advanced Settings in the Boost settings screen of Boost 6.4.0.E, the endurance build. It differs from 6.4.0 only in the two endurance settings under Heart Rate Integration and in the recovery window after an endurance bout.
+This page lists every setting under Advanced Settings in the Boost settings screen of Boost 6.4.1.E, the endurance build. It differs from 6.4.1 only in the two endurance settings under Heart Rate Integration and in the recovery window after an endurance bout.
 To get there, open Config Builder, tap the cog next to Boost, and choose Advanced Settings. The
 screens are listed here in the order the app shows them.
 

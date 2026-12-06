@@ -4,8 +4,17 @@ Boost is an independently maintained variant of [AAPS](https://github.com/nights
 4.0.0 that adds the Boost APS plugin. It is not a release of, or supported by, the AAPS project.
 You build it yourself and you are responsible for how you use it. AGPL-3.0, as AAPS.
 
-This line is Boost 6.4.0: the V6 meal logic and the Boost high temp, with each SMB sized by the
+This line is Boost 6.4.1: the V6 meal logic and the Boost high temp, with each SMB sized by the
 Boost tiers as in Boost 6.2.0 for AAPS 3.4.2.6.
+
+6.4.1 fixes two faults in the morning lie-in. Once your steps in the last 60 minutes reach the lie-in
+step setting, the lie-in now ends for that morning. In 6.4.0 it came back when those steps left the
+60-minute count, so sitting still after breakfast switched Boost off again. The sleep detector now
+averages heart rate over the last 10 minutes instead of 5. A watch that sends heart rate every 5
+minutes, such as a Garmin, can send it just after the loop runs, and then the 5-minute average was
+always empty, so the detector could not confirm sleep and stayed awake all night. With such a watch
+the detector can now find sleep, and everything that follows the sleep state acts on it again.
+Otherwise it doses as 6.4.0.
 
 6.4.0 removes Circadian ISF. With it on, ISF was multiplied by a fixed curve that did not depend on
 the person: by 0.49 to 0.84 from 02:00 to 12:59, which gave more insulin, and by more than 1 at 13:00,

@@ -1252,6 +1252,8 @@ open class OpenAPSBoostPlugin @Inject constructor(
             debug.append("\nInactivity SUPPRESSED by sleep (60m steps $recentSteps60Min < $inactivitySteps; " +
                 "nightWindow=$inNightWindow sleepIn=$sleepInActive detector=${sleepStateCached.state}) → profile held at 100%")
         }
+        // Steps that clear the lie-in count as a genuine wake, so it does not come back later this morning.
+        if (StepFeed.lieInClearedBySteps(stepsAvailable, now, lieInEndOfNightMs, sleepInMillis, recentSteps60Min, sleepInSteps)) lastGenuineWakeMs = now
         // A genuine wake (steps or HR + steps) since the start of this morning's wake grace window.
         val genuineWakeThisMorning = lastGenuineWakeMs >= lieInEndOfNightMs - SleepStateDetector.SLEEP_SCHEDULE_TOLERANCE_MIN * 60_000L
         if (boostActive && StepFeed.lieInFailsafeEngages(sleepInActive, nightModeEnabled, autoBySleepActive, detectorSleeping, genuineWakeThisMorning)) {
@@ -2873,7 +2875,9 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 nowMs = now,
                 minuteOfDay = minOfDay,
                 hrReadings = hrReadingsForSleep,
-                hrWindowMinutes = 5,
+                // 10, the fresh-sample window. A watch that uploads every 5 min can land just after the
+                // loop runs, and then a 5-min window is always empty and sleep can never be confirmed (6.4.1).
+                hrWindowMinutes = 10,
                 hrResting = effectiveHrResting,
                 // Phone and freshest watch row combined, as the gate sees them. Phone-only missed every
                 // watch step with the phone set down.

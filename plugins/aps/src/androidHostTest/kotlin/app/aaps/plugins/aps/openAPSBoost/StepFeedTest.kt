@@ -203,4 +203,19 @@ class StepFeedTest {
         assertThat(StepFeed.lieInFailsafeEngages(sleepInActive = true, nightModeEnabled = true, autoBySleepActive = true,
             detectorSleeping = false, genuineWakeThisMorning = false)).isTrue()
     }
+
+    @Test fun `steps that reach the threshold inside the lie-in clear it`() {
+        val end = 8 * 3_600_000L
+        val win = 4 * 3_600_000L
+        fun cleared(now: Long, steps: Int, available: Boolean = true) =
+            StepFeed.lieInClearedBySteps(available, now, end, win, steps, sleepInSteps = 30)
+        assertThat(cleared(end + 90 * 60_000L, 30)).isTrue()
+        assertThat(cleared(end + 90 * 60_000L, 29)).isFalse()
+        assertThat(cleared(end + 90 * 60_000L, 30, available = false)).isFalse()
+        assertThat(cleared(end - 60_000L, 300)).isFalse()     // before the window: the core night
+        assertThat(cleared(end + win, 300)).isFalse()         // after it: the lie-in is over anyway
+        // Each cycle in the window is one or the other, never both.
+        for (steps in listOf(0, 29, 30, 500))
+            assertThat(cleared(end + 60_000L, steps)).isNotEqualTo(StepFeed.sleepInActive(true, end + 60_000L, end, win, steps, 30))
+    }
 }
