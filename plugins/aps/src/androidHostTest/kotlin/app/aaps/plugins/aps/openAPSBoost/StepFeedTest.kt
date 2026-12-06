@@ -206,21 +206,26 @@ class StepFeedTest {
 
     @Test fun `only steps taken inside the lie-in window clear it`() {
         val min = 60_000L
-        val end = 8 * 60 * min
+        val end = 7 * 60 * min
         val win = 4 * 60 * min
-        fun cleared(intoMin: Long, s15: Int, s60: Int, available: Boolean = true) =
-            StepFeed.lieInClearedBySteps(available, end + intoMin * min, end, win, s15, s60, sleepInSteps = 30)
+        fun at(m: Long) = end + m * min
+        fun cleared(nowMin: Long, vararg counts: StepFeed.StepCount, available: Boolean = true) =
+            StepFeed.lieInClearedBySteps(available, at(nowMin), end, win, sleepInSteps = 30, counts = counts.toList())
+        fun phone(nowMin: Long, s15: Int, s60: Int) = StepFeed.StepCount(at(nowMin), s15, s60)
         // Up at 06:00 for 300 steps, asleep again by night end: the counts still hold those steps.
-        assertThat(cleared(intoMin = 0, s15 = 0, s60 = 300)).isFalse()
-        assertThat(cleared(intoMin = 74, s15 = 0, s60 = 300)).isFalse()
-        // From 75 min in, every step in the 60-min count was taken in the window; from 30 min, the 15-min one.
-        assertThat(cleared(intoMin = 75, s15 = 0, s60 = 30)).isTrue()
-        assertThat(cleared(intoMin = 75, s15 = 0, s60 = 29)).isFalse()
-        assertThat(cleared(intoMin = 29, s15 = 300, s60 = 300)).isFalse()
-        assertThat(cleared(intoMin = 30, s15 = 30, s60 = 30)).isTrue()
-        assertThat(cleared(intoMin = 30, s15 = 29, s60 = 300)).isFalse()
-        assertThat(cleared(intoMin = 120, s15 = 300, s60 = 300, available = false)).isFalse()
-        assertThat(cleared(intoMin = -1, s15 = 300, s60 = 300)).isFalse()       // the core night
-        assertThat(cleared(intoMin = 240, s15 = 300, s60 = 300)).isFalse()      // the lie-in is over anyway
+        assertThat(cleared(0, phone(0, 0, 300))).isFalse()
+        assertThat(cleared(59, phone(59, 0, 300))).isFalse()
+        // Up at 07:00, 300 steps by 07:14, then breakfast: the 15-min count at 07:15 is all in the window.
+        assertThat(cleared(15, phone(15, 300, 300))).isTrue()
+        assertThat(cleared(14, phone(14, 300, 300))).isFalse()
+        // Slow steps over the first hour: the 60-min count clears at 08:00.
+        assertThat(cleared(60, phone(60, 10, 30))).isTrue()
+        assertThat(cleared(60, phone(60, 10, 29))).isFalse()
+        // A watch row is judged by its own time, not the cycle's: a 07:10 row read at 07:20 still reaches before 07:00.
+        assertThat(cleared(20, phone(20, 0, 0), StepFeed.StepCount(at(10), 300, 300))).isFalse()
+        assertThat(cleared(20, phone(20, 0, 0), StepFeed.StepCount(at(15), 300, 300))).isTrue()
+        assertThat(cleared(120, phone(120, 300, 300), available = false)).isFalse()
+        assertThat(cleared(-1, phone(-1, 300, 300))).isFalse()       // the core night
+        assertThat(cleared(240, phone(240, 300, 300))).isFalse()     // the lie-in is over anyway
     }
 }

@@ -48,6 +48,20 @@ class SleepBatchedHrTest {
         assertThat(lastResult(spacingMin = 1).newState.sleepEntryReason).isEqualTo("hr")
     }
 
+    @Test fun `a batch already seen is not averaged again when the next upload is missed`() {
+        val now = T0 + 100 * 5 * MIN
+        fun inputs(at: Long) = SleepStateDetector.Inputs(
+            nowMs = at, minuteOfDay = 2 * 60, hrReadings = storedSamples(now, spacingMin = 1),
+            hrResting = 60, stepsLast15Min = 0, mlMealLikely = null,
+            nightStartMin = 23 * 60, nightEndMin = 7 * 60, stepsToday = 3000,
+            cycleSpacingMinutes = 5.0, hrFeedPresent = true
+        )
+        val first = SleepStateDetector.evaluate(State(), inputs(now))
+        assertThat(first.debug).contains("avgHr=55.0")
+        // Next cycle, 2 min later, same samples: the batch was seen, so no average.
+        assertThat(SleepStateDetector.evaluate(first.newState, inputs(now + 2 * MIN)).debug).contains("avgHr=null")
+    }
+
     @Test fun `a sparse feed is not averaged back to its last sample`() {
         // One sample every 15 min is not a live feed: avgHr stays null and only the drought rule can start
         // sleep, as before 6.4.1.

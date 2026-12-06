@@ -1193,16 +1193,17 @@ open class OpenAPSBoostPlugin @Inject constructor(
         // SC row's trailing windows in ADDITIVELY (max): can only ADD activity detection, never
         // remove protection. NOTE: this is a dosing-behaviour change (exercise state → activity
         // target/gating) — backtest before relying on it beyond on-device validation.
-        run {
-            val recentSc = try {
-                persistenceLayer.getStepsCountFromTimeToTime(dateUtil.now() - 15 * 60_000L, dateUtil.now())
-            } catch (t: Throwable) { emptyList() }
-            recentSc.maxByOrNull { it.timestamp }?.let { sc ->
-                recentSteps5Min = maxOf(recentSteps5Min, sc.steps5min)
-                recentSteps15Min = maxOf(recentSteps15Min, sc.steps15min)
-                recentSteps30Min = maxOf(recentSteps30Min, sc.steps30min)
-                recentSteps60Min = maxOf(recentSteps60Min, sc.steps60min)
-            }
+        // Phone counts before the blend: the lie-in clearance judges each source by its own end time.
+        val phoneSteps15Min = recentSteps15Min
+        val phoneSteps60Min = recentSteps60Min
+        val watchRow = try {
+            persistenceLayer.getStepsCountFromTimeToTime(dateUtil.now() - 15 * 60_000L, dateUtil.now())
+        } catch (t: Throwable) { emptyList() }.maxByOrNull { it.timestamp }
+        watchRow?.let { sc ->
+            recentSteps5Min = maxOf(recentSteps5Min, sc.steps5min)
+            recentSteps15Min = maxOf(recentSteps15Min, sc.steps15min)
+            recentSteps30Min = maxOf(recentSteps30Min, sc.steps30min)
+            recentSteps60Min = maxOf(recentSteps60Min, sc.steps60min)
         }
 
         debug.append("\nSteps: 5m=$recentSteps5Min 15m=$recentSteps15Min 30m=$recentSteps30Min 60m=$recentSteps60Min")
@@ -1253,8 +1254,12 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 "nightWindow=$inNightWindow sleepIn=$sleepInActive detector=${sleepStateCached.state}) → profile held at 100%")
         }
         // Steps that clear the lie-in count as a genuine wake, so it does not come back later this morning.
-        if (StepFeed.lieInClearedBySteps(stepsAvailable, now, lieInEndOfNightMs, sleepInMillis, recentSteps15Min, recentSteps60Min, sleepInSteps))
-            lastGenuineWakeMs = now
+        if (StepFeed.lieInClearedBySteps(
+                stepsAvailable, now, lieInEndOfNightMs, sleepInMillis, sleepInSteps,
+                listOf(StepFeed.StepCount(now, phoneSteps15Min, phoneSteps60Min)) +
+                    listOfNotNull(watchRow?.let { StepFeed.StepCount(it.timestamp, it.steps15min, it.steps60min) })
+            )
+        ) lastGenuineWakeMs = now
         // A genuine wake (steps or HR + steps) since the start of this morning's wake grace window.
         val genuineWakeThisMorning = lastGenuineWakeMs >= lieInEndOfNightMs - SleepStateDetector.SLEEP_SCHEDULE_TOLERANCE_MIN * 60_000L
         if (boostActive && StepFeed.lieInFailsafeEngages(sleepInActive, nightModeEnabled, autoBySleepActive, detectorSleeping, genuineWakeThisMorning)) {

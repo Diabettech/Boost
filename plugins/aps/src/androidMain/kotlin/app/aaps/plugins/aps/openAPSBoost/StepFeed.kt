@@ -122,22 +122,23 @@ internal object StepFeed {
     fun sleepInActive(stepsAvailable: Boolean, nowMs: Long, nightEndMs: Long, sleepInMs: Long, recentSteps60Min: Int, sleepInSteps: Int): Boolean =
         stepsAvailable && nowMs in nightEndMs until (nightEndMs + sleepInMs) && recentSteps60Min < sleepInSteps
 
+    /** One source's trailing step counts, as they stood at [endMs]. */
+    data class StepCount(val endMs: Long, val steps15Min: Int, val steps60Min: Int)
+
     /**
      * True when steps taken inside the lie-in window reach the threshold. The caller keeps this as a wake
      * for the rest of the morning (6.4.1). Before, the failsafe came back once those steps left the 60-min
-     * count, so sitting still after getting up read as still in bed. A count clears only once all of it
-     * lies inside the window: its own length plus 15 min, the oldest watch row the counts are read from.
-     * Steps from before night end, such as a trip at 06:00 followed by more sleep, never clear it.
+     * count, so sitting still after getting up read as still in bed. A count clears only when it starts at
+     * or after night end, judged from its own end time (the phone's is now; a watch row's can be up to
+     * 15 min old). Steps from before night end, such as a trip at 06:00 followed by more sleep, never clear it.
      */
     fun lieInClearedBySteps(
-        stepsAvailable: Boolean, nowMs: Long, nightEndMs: Long, sleepInMs: Long,
-        recentSteps15Min: Int, recentSteps60Min: Int, sleepInSteps: Int
-    ): Boolean {
-        if (!stepsAvailable || nowMs !in nightEndMs until (nightEndMs + sleepInMs)) return false
-        val inWindowMs = nowMs - nightEndMs
-        return (recentSteps15Min >= sleepInSteps && inWindowMs >= 30 * 60_000L) ||
-            (recentSteps60Min >= sleepInSteps && inWindowMs >= 75 * 60_000L)
-    }
+        stepsAvailable: Boolean, nowMs: Long, nightEndMs: Long, sleepInMs: Long, sleepInSteps: Int, counts: List<StepCount>
+    ): Boolean =
+        stepsAvailable && nowMs in nightEndMs until (nightEndMs + sleepInMs) && counts.any {
+            (it.steps15Min >= sleepInSteps && it.endMs - 15 * 60_000L >= nightEndMs) ||
+                (it.steps60Min >= sleepInSteps && it.endMs - 60 * 60_000L >= nightEndMs)
+        }
 
     /**
      * The steps-based lie-in FAILSAFE decision (extracted so the false-AWAKE gap is unit-testable).
