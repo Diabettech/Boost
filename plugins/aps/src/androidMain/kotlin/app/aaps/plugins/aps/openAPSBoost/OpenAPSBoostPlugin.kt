@@ -1234,8 +1234,12 @@ open class OpenAPSBoostPlugin @Inject constructor(
         // Anchored to the same morning end as the detector's lie-in: the configured end, or the learned
         // wake when later (up to the band). Anchoring to the configured end ended this check while the
         // detector's own lie-in ran on, so the two disagreed for up to 90 min.
+        // It starts at the configured end (6.4.1). Starting at the learned end left the configured end to the
+        // learned end unprotected whenever the detector was falsely AWAKE, with Boost on at zero steps.
         val lieInEndOfNightMs = sleepEvalCached?.inputs?.nightEndMin?.let { m -> midnight + m * 60_000L } ?: nightEndMs
-        val sleepInActive = StepFeed.sleepInActive(stepsAvailable, now, lieInEndOfNightMs, sleepInMillis, recentSteps60Min, sleepInSteps)
+        val lieIn = StepFeed.lieInWindow(nightEndMs, lieInEndOfNightMs, sleepInMillis)
+        val lieInLengthMs = lieIn.last + 1 - lieIn.first
+        val sleepInActive = StepFeed.sleepInActive(stepsAvailable, now, lieIn.first, lieInLengthMs, recentSteps60Min, sleepInSteps)
         val autoBySleepActive = preferences.get(BooleanKey.ApsBoostNightModeAutoBySleep)
         val nightModeEnabled = preferences.getBoostDosing(BooleanKey.ApsBoostNightModeEnabled)
         // Sleep as the INACTIVE branch must see it. SLEEPING is confirmed sleep; PRE_SLEEP is the
@@ -1255,7 +1259,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
         }
         // Steps that clear the lie-in count as a genuine wake, so it does not come back later this morning.
         if (StepFeed.lieInClearedBySteps(
-                stepsAvailable, now, lieInEndOfNightMs, sleepInMillis, sleepInSteps,
+                stepsAvailable, now, lieIn.first, lieInLengthMs, sleepInSteps,
                 listOf(StepFeed.StepCount(now, phoneSteps15Min, phoneSteps60Min)) +
                     listOfNotNull(watchRow?.let { StepFeed.StepCount(it.timestamp, it.steps15min, it.steps60min) })
             )

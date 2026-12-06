@@ -122,6 +122,13 @@ internal object StepFeed {
     fun sleepInActive(stepsAvailable: Boolean, nowMs: Long, nightEndMs: Long, sleepInMs: Long, recentSteps60Min: Int, sleepInSteps: Int): Boolean =
         stepsAvailable && nowMs in nightEndMs until (nightEndMs + sleepInMs) && recentSteps60Min < sleepInSteps
 
+    /**
+     * The lie-in failsafe's window: from the configured night end to [sleepInMs] after the learned one (the
+     * configured end moved later by the learned wake). Both ends in ms today; the learned end is never earlier.
+     */
+    fun lieInWindow(configuredEndMs: Long, learnedEndMs: Long, sleepInMs: Long): LongRange =
+        minOf(configuredEndMs, learnedEndMs) until learnedEndMs + sleepInMs
+
     /** One source's trailing step counts, as they stood at [endMs]. */
     data class StepCount(val endMs: Long, val steps15Min: Int, val steps60Min: Int)
 

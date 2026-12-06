@@ -204,6 +204,21 @@ class StepFeedTest {
             detectorSleeping = false, genuineWakeThisMorning = false)).isTrue()
     }
 
+    @Test fun `the lie-in window starts at the configured night end and ends after the learned one`() {
+        val h = 3_600_000L
+        // Configured 07:00, learned wake 08:58 held to 08:30 by the band, 4 h lie-in.
+        val w = StepFeed.lieInWindow(configuredEndMs = 7 * h, learnedEndMs = 8 * h + h / 2, sleepInMs = 4 * h)
+        assertThat(w.first).isEqualTo(7 * h)
+        assertThat(w.last + 1).isEqualTo(12 * h + h / 2)
+        // 07:00 to 08:30 is covered: before 6.4.1 it was not, and Boost ran with no steps there.
+        val len = w.last + 1 - w.first
+        for (m in listOf(0L, 45L, 89L))
+            assertThat(StepFeed.sleepInActive(true, 7 * h + m * 60_000L, w.first, len, recentSteps60Min = 0, sleepInSteps = 30)).isTrue()
+        assertThat(StepFeed.sleepInActive(true, 7 * h - 60_000L, w.first, len, 0, 30)).isFalse()
+        // With no learned shift the window is the configured one, as before.
+        assertThat(StepFeed.lieInWindow(7 * h, 7 * h, 4 * h)).isEqualTo(7 * h until 11 * h)
+    }
+
     @Test fun `only steps taken inside the lie-in window clear it`() {
         val min = 60_000L
         val end = 7 * 60 * min
