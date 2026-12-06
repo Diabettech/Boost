@@ -75,7 +75,7 @@ class StepFeedTest {
     private val sleepInMs = 2 * 3_600_000L
 
     @Test fun `NONE feed - sleep-in gate never engages`() {
-        assertThat(StepFeed.sleepInActive(stepsAvailable = false, nowMs = nightEnd + 60_000L, nightEndMs = nightEnd, sleepInMs = sleepInMs, recentSteps60Min = 0, sleepInSteps = 75)).isFalse()
+        assertThat(StepFeed.sleepInActive(stepsAvailable = false, nowMs = nightEnd + 60_000L, windowStartMs = nightEnd, windowMs = sleepInMs, recentSteps60Min = 0, sleepInSteps = 75)).isFalse()
     }
 
     @Test fun `LIVE feed - sleep-in fires inside the window below threshold, as today`() {
@@ -217,6 +217,8 @@ class StepFeedTest {
         assertThat(StepFeed.sleepInActive(true, 7 * h - 60_000L, w.first, len, 0, 30)).isFalse()
         // With no learned shift the window is the configured one, as before.
         assertThat(StepFeed.lieInWindow(7 * h, 7 * h, 4 * h)).isEqualTo(7 * h until 11 * h)
+        // Lie-in hours of 0 turn the failsafe off, also between the configured and the learned end.
+        assertThat(StepFeed.lieInWindow(7 * h, 8 * h + h / 2, 0L).isEmpty()).isTrue()
     }
 
     @Test fun `only steps taken inside the lie-in window clear it`() {

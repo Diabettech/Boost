@@ -117,17 +117,19 @@ internal object StepFeed {
 
     /**
      * Steps-based sleep-in (lie-in) backstop — as above, gated on feed availability so absence of
-     * step data can never read as "still in bed". Window: [nightEndMs, nightEndMs + sleepInMs).
+     * step data can never read as "still in bed". Window: [windowStartMs, windowStartMs + windowMs), from
+     * [lieInWindow].
      */
-    fun sleepInActive(stepsAvailable: Boolean, nowMs: Long, nightEndMs: Long, sleepInMs: Long, recentSteps60Min: Int, sleepInSteps: Int): Boolean =
-        stepsAvailable && nowMs in nightEndMs until (nightEndMs + sleepInMs) && recentSteps60Min < sleepInSteps
+    fun sleepInActive(stepsAvailable: Boolean, nowMs: Long, windowStartMs: Long, windowMs: Long, recentSteps60Min: Int, sleepInSteps: Int): Boolean =
+        stepsAvailable && nowMs in windowStartMs until (windowStartMs + windowMs) && recentSteps60Min < sleepInSteps
 
     /**
      * The lie-in failsafe's window: from the configured night end to [sleepInMs] after the learned one (the
-     * configured end moved later by the learned wake). Both ends in ms today; the learned end is never earlier.
+     * configured end moved later by the learned wake), both in ms today. Empty when [sleepInMs] is 0, the
+     * setting that turns the lie-in off.
      */
     fun lieInWindow(configuredEndMs: Long, learnedEndMs: Long, sleepInMs: Long): LongRange =
-        minOf(configuredEndMs, learnedEndMs) until learnedEndMs + sleepInMs
+        if (sleepInMs <= 0) LongRange.EMPTY else minOf(configuredEndMs, learnedEndMs) until learnedEndMs + sleepInMs
 
     /** One source's trailing step counts, as they stood at [endMs]. */
     data class StepCount(val endMs: Long, val steps15Min: Int, val steps60Min: Int)
@@ -140,11 +142,11 @@ internal object StepFeed {
      * 15 min old). Steps from before night end, such as a trip at 06:00 followed by more sleep, never clear it.
      */
     fun lieInClearedBySteps(
-        stepsAvailable: Boolean, nowMs: Long, nightEndMs: Long, sleepInMs: Long, sleepInSteps: Int, counts: List<StepCount>
+        stepsAvailable: Boolean, nowMs: Long, windowStartMs: Long, windowMs: Long, sleepInSteps: Int, counts: List<StepCount>
     ): Boolean =
-        stepsAvailable && nowMs in nightEndMs until (nightEndMs + sleepInMs) && counts.any {
-            (it.steps15Min >= sleepInSteps && it.endMs - 15 * 60_000L >= nightEndMs) ||
-                (it.steps60Min >= sleepInSteps && it.endMs - 60 * 60_000L >= nightEndMs)
+        stepsAvailable && nowMs in windowStartMs until (windowStartMs + windowMs) && counts.any {
+            (it.steps15Min >= sleepInSteps && it.endMs - 15 * 60_000L >= windowStartMs) ||
+                (it.steps60Min >= sleepInSteps && it.endMs - 60 * 60_000L >= windowStartMs)
         }
 
     /**
