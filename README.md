@@ -14,8 +14,9 @@ In 6.4.0 the failsafe started at your night end moved later by your learned wake
 minutes. With a night end of 07:00 and a learned wake near 09:00 it ran from 08:30, so from 07:00 to
 08:30 nothing held Boost off while you were still in bed, unless the sleep detector did. It now
 starts at the night end in your settings and ends where it did, 08:30 plus the lie-in hours in that
-example. In the added time night-mode SMB rules apply and the inactivity raise is held back while the
-failsafe is on. Lie-in hours of 0 still switch the failsafe off.
+example. In the added time, while your steps in the last hour stay below the setting, the inactivity raise
+is also held back and, with night mode on, night-mode SMB rules apply. Lie-in hours of 0 still switch
+the failsafe off.
 
 In 6.4.0 it also switched Boost off again whenever the steps of the last 60 minutes fell below the
 setting, so sitting still after breakfast read as still being in bed. Now, once steps taken after
