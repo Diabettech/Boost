@@ -6,11 +6,10 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.jupiter.api.Test
 
 /**
- * The hypo-rebound auto-cancel may remove only the post-exercise recovery target Boost
- * inserted. A user's own Activity target, set to sit out a rescue rebound, was cancelled within one
- * cycle because the check was the reason alone.
+ * Only the post-exercise recovery target Boost inserted keeps Boost on. A user's own Activity target
+ * has the same reason, so the match is on the start time Boost recorded at insert.
  */
-class BoostRecoveryTtCancelTest {
+class BoostRecoveryTtMatchTest {
 
     private val boostStart = 1_790_000_000_000L
 

@@ -1,6 +1,6 @@
 # Boost advanced settings
 
-This page lists every setting under Advanced Settings in the Boost settings screen of Boost 6.4.1.
+This page lists every setting under Advanced Settings in the Boost settings screen of Boost 6.4.2.
 To get there, open Config Builder, tap the cog next to Boost, and choose Advanced Settings. The
 screens are listed here in the order the app shows them.
 
@@ -165,10 +165,8 @@ Every SMB, from the Boost tiers and from V6, is held to the Boost Bolus Cap time
 Reduction Factor, rounded down to the bolus step, and a temp basal above the current basal is
 multiplied by the factor. The inactivity raise stays off. A temp target you set yourself, or a
 recovery target still running after an app restart, switches Boost off as before. If you cancel the
-target by hand, the window and the factor carry on. If glucose rebounds after a low (lowest glucose
-in the last hour below 100 mg/dL (5.6 mmol/L) and now 20 mg/dL (1.1 mmol/L) above it), Boost cancels
-its own recovery target and ends the window; that cycle keeps the cap. V6's halving of its budget
-does not use this setting.
+target by hand, the window and the factor carry on. A low during the window does not end the target
+or the window. V6's halving of its budget does not use this setting.
 
 ## Night Mode
 

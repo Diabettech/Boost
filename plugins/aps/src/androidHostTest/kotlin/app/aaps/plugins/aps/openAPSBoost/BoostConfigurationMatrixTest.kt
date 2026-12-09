@@ -138,7 +138,7 @@ class BoostConfigurationMatrixTest {
     // ── 4. Targets: pre-meal target, a user's temp target and Boost's recovery target ──
     // Rule: the 72 mg/dL pre-meal target applies only when awake, outside the night window, with no
     // temp target and outside post-rescue. A temp target the user set is never taken for Boost's own,
-    // so it is never auto-cancelled and a high one switches Boost off as the user expects. Boost's own
+    // so a high one switches Boost off as the user expects. Boost's own
     // recovery target, inside its window, does not switch Boost off. This checks the functions; it does
     // not check that the plugin passes them the right values.
 
