@@ -779,8 +779,10 @@ open class OpenAPSBoostV5Plugin @Inject constructor(
     private fun historyCheckDue(): Boolean {
         if (preferences.get(IntNonKey.ApsBoostHistorySyncSchemaVersion) < 1) return true
         val now = dateUtil.now()
+        // Also past the new-install window while a shortfall line is shown, so it is cleared once it is no longer true.
         return !historySufficient && now - lastHistoryCheckMs >= BoostHistorySync.CHECK_INTERVAL_MS &&
-            BoostHistorySync.checkDue(historySyncState(), now)
+            (BoostHistorySync.checkDue(historySyncState(), now) ||
+                BoostHistorySync.showsShortfall(preferences.getBoostDosing(StringKey.ApsBoostHistorySyncSummary)))
     }
 
     /** Independent of the auto-config resolved flags, which imported settings can set on a new database. */
@@ -808,6 +810,10 @@ open class OpenAPSBoostV5Plugin @Inject constructor(
         val boluses = persistenceLayer.getBolusesFromTimeToTime(start, now, true).size
         maybeBackfillHistory(now, daysWithTdd = days, bgReadings = bgs, treatments = boluses)
         historySufficient = BoostHistorySync.isSufficient(BoostHistorySync.History(days, bgs, boluses))
+        if (historySufficient && BoostHistorySync.showsShortfall(preferences.getBoostDosing(StringKey.ApsBoostHistorySyncSummary))) {
+            preferences.put(StringKey.ApsBoostHistorySyncSummary, "")
+            aapsLogger.info(LTag.APS, "BoostV5 history sync: history is sufficient now (days=$days, bg=$bgs, tr=$boluses), old shortfall line cleared")
+        }
     }
 
     /**
