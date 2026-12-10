@@ -4,8 +4,22 @@ Boost is an independently maintained variant of [AAPS](https://github.com/nights
 4.0.0 that adds the Boost APS plugin. It is not a release of, or supported by, the AAPS project.
 You build it yourself and you are responsible for how you use it. AGPL-3.0, as AAPS.
 
-This line is Boost 6.4.1: the V6 meal logic and the Boost high temp, with each SMB sized by the
+This line is Boost 6.4.2: the V6 meal logic and the Boost high temp, with each SMB sized by the
 Boost tiers as in Boost 6.2.0 for AAPS 3.4.2.6.
+
+6.4.2 removes the hypo-rebound cancel of the post-exercise recovery target. When exercise ends,
+Boost sets its own recovery target and doses at the reduced recovery scale until the window ends.
+The cancel ended that target when the lowest glucose of the last hour was below 100 mg/dL
+(5.6 mmol/L) and glucose was now 20 mg/dL (1.1 mmol/L) above it. That held often, also after a dip
+to 80 to 99 mg/dL that was not a low. It then took Boost to
+full doses toward the profile target. When it held in the same loop as the target was set, the
+cancel failed but Boost forgot the target was its own, so the target switched Boost off for its
+whole length. Now the recovery target and its reduced doses run to the end of the window. A target
+you cancel by hand ends as before.
+
+6.4.2 also puts Boost Bolus Cap back on a screen you can open, with Simple Mode off: Advanced
+Settings, then Boost base-engine SMB sizing. In 6.4.1 it was only on the old Boost screen, so settings search found it
+but could not open it.
 
 6.4.1 fixes faults in the lie-in failsafe and in the sleep detector. The lie-in failsafe switches
 Boost off in the morning while your step count stays below the lie-in step setting.
@@ -72,15 +86,17 @@ AAPS without Boost have both reset, so they start at 15 and 20 in the same way; 
 Boost build keep theirs. 6.3.2 also keeps the night mode BG offset correction from 6.3.1, and
 otherwise doses as 6.3.1.
 
-> This is the `boost-endurance-4.0.0` branch, Boost 6.4.0.E. It is the Boost 6.4.0 release with
+> This is the `boost-endurance-4.0.0` branch, Boost 6.4.2.E. It is the Boost 6.4.2 release with
 > changes for long, low-step endurance exercise such as cycling, rowing or paddling, all live and all
 > able only to reduce insulin, ported from the `Boost-endurance` line on AAPS 3.4. Compared with the
 > release, it adds an Endurance activity state that holds a ride together as one bout and reduces
 > the profile while it lasts, makes the post-exercise recovery window grow with the length of the
 > bout up to 12 hours, and applies that recovery after an endurance bout even when Post-Exercise
-> Recovery is switched off. It needs heart-rate integration. Nothing else differs from the release.
+> Recovery is switched off. In that case the recovery target switches Boost off, as in 6.3.3.E. Since
+> 6.4.2 a rise after a low no longer ends it, so Boost stays off until the window ends, up to 12 hours.
+> It needs heart-rate integration. Nothing else differs from the release.
 > The details are in [Boost-endurance](docs/boost-endurance.md). To build it with Boost CI, select
-> the release `4.0.0-boost-6.4.0.E`.
+> the release `4.0.0-boost-6.4.2.E`.
 
 ## Dosing changes from Boost 6.2.0
 

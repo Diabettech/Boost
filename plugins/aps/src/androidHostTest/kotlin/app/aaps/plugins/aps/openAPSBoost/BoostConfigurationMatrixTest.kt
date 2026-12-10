@@ -18,6 +18,7 @@ import app.aaps.plugins.aps.openAPSBoost.OpenAPSBoostPlugin.Companion.primerTbrA
 import app.aaps.plugins.aps.openAPSBoost.OpenAPSBoostPlugin.Companion.sleepSignals
 import app.aaps.plugins.aps.openAPSBoost.SleepStateDetector.SleepState
 import app.aaps.plugins.aps.openAPSBoost.SleepStateDetector.State
+import app.aaps.plugins.aps.openAPSBoostV5.BoostV5AutoConfigApply
 import com.google.common.truth.Truth.assertThat
 import org.junit.jupiter.api.Test
 import java.io.File
@@ -138,7 +139,7 @@ class BoostConfigurationMatrixTest {
     // ── 4. Targets: pre-meal target, a user's temp target and Boost's recovery target ──
     // Rule: the 72 mg/dL pre-meal target applies only when awake, outside the night window, with no
     // temp target and outside post-rescue. A temp target the user set is never taken for Boost's own,
-    // so it is never auto-cancelled and a high one switches Boost off as the user expects. Boost's own
+    // so a high one switches Boost off as the user expects. Boost's own
     // recovery target, inside its window, does not switch Boost off. This checks the functions; it does
     // not check that the plugin passes them the right values.
 
@@ -246,5 +247,27 @@ class BoostConfigurationMatrixTest {
             if (state.state == SleepState.SLEEPING) return startMin + c * 5
         }
         return null
+    }
+
+    // ── 7. Settings auto-config manages can be opened ──
+    // Rule: every number setting auto-config writes, and the fast-carb switch, is on a screen the user can open, so a value it kept or
+    // suggested can be changed by hand. On 10 December 2026 a user on dev could not find Boost Bolus
+    // Cap: it was only on the old Boost screen, which cannot be selected any more. Reads the V6 screen
+    // and the shared engine categories it includes, because the plugin cannot be built in a host test.
+
+    @Test fun `every number setting auto-config manages is on a screen that can be opened`() {
+        val v6 = File("src/androidMain/kotlin/app/aaps/plugins/aps/openAPSBoostV5/OpenAPSBoostV5Plugin.kt")
+        val engine = File("src/androidMain/kotlin/app/aaps/plugins/aps/openAPSBoost/OpenAPSBoostPlugin.kt")
+        // fail rather than pass with nothing read when the working directory is not the module
+        assertThat(v6.isFile && engine.isFile).isTrue()
+        // a missing marker would make substringAfter return the whole file and pass every key
+        assertThat(v6.readText()).contains("override fun getPreferenceScreenContent()")
+        assertThat(engine.readText()).contains("fun boostEngineCategories(")
+        val v6Screen = v6.readText().substringAfter("override fun getPreferenceScreenContent()").substringBefore("icon = pluginDescription.icon")
+        val engineScreen = engine.readText().substringAfter("fun boostEngineCategories(").substringBefore("\n    }\n")
+        assertThat(v6Screen).contains("boostEngineCategories(")
+        val screens = v6Screen + engineScreen
+        val managed = BoostV5AutoConfigApply.managedDoubleKeys.map { "DoubleKey.${it.name}" } + "BooleanKey.ApsBoostV5FastCarbConfirm"
+        assertThat(managed.filter { !Regex("""\b${Regex.escape(it)}\b""").containsMatchIn(screens) }).isEmpty()
     }
 }

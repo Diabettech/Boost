@@ -1,6 +1,6 @@
 # Boost advanced settings
 
-This page lists every setting under Advanced Settings in the Boost settings screen of Boost 6.4.1.E, the endurance build. It differs from 6.4.1 only in the two endurance settings under Heart Rate Integration and in the recovery window after an endurance bout.
+This page lists every setting under Advanced Settings in the Boost settings screen of Boost 6.4.2.E, the endurance build. It differs from 6.4.2 only in the two endurance settings under Heart Rate Integration and in the recovery window after an endurance bout.
 To get there, open Config Builder, tap the cog next to Boost, and choose Advanced Settings. The
 screens are listed here in the order the app shows them.
 
@@ -71,17 +71,17 @@ Recovery below). A temp target you set yourself still switches Boost off while t
 
 ## Boost base-engine SMB sizing
 
-These two settings size the base SMB (the Boost tiers). They also limit V6 outside a confirmed or
+These three settings size the base SMB (the Boost tiers). They also limit V6 outside a confirmed or
 committed meal, because there V6 never gives more than the base engine (apart from the primer and the
 velocity-budget floor).
 
 | Setting | Default | Range | What it does | Effect on dosing |
 |---|---|---|---|---|
 | Boost Insulin Required % | 50 % | 30–100 % | Share of oref's insulin need given as one SMB in Tiers 1, 2, 7 and 8. The other tiers start from it. | Higher gives larger SMBs. At 50 % an insulin need of 2 U gives a 1 U SMB before the caps; at 100 % it gives 2 U. |
+| Boost Bolus Cap | 2.5 U | 0.1–10.0 U | The largest single dose from a Boost tier. When Boost is set up, auto-config copies it from your AAPS maximum bolus, unless you have already set it to a value other than the default. | Higher allows a larger single Boost tier dose. Under Boost's own recovery target every SMB is held to this cap times the SMB Reduction Factor. |
 | Boost Scale Value | 1.0 | 0.1–3.0 | Multiplies the dose that Tiers 3, 4 and 6 start from, which is your basal rate per hour. It is also multiplied by the profile %. | Higher gives larger Tier 3, 4 and 6 doses, up to the Boost Bolus Cap. When scale times profile % reaches 3 or more, Tiers 3 and 4 stop. |
 
-Boost Bolus Cap, the largest single Boost tier dose, is not on this screen. Auto-config copies it
-from your AAPS maximum bolus. Percent scale is not on this screen either. It is on at 200 %.
+Percent scale is not on this screen. It is on at 200 %.
 
 ## Default AAPS Settings
 
@@ -167,10 +167,8 @@ Every SMB, from the Boost tiers and from V6, is held to the Boost Bolus Cap time
 Reduction Factor, rounded down to the bolus step, and a temp basal above the current basal is
 multiplied by the factor. The inactivity raise stays off. A recovery target set after an endurance bout with Post-Exercise Recovery off still switches Boost off, as in 6.3.3.E. A temp target you set yourself, or a
 recovery target still running after an app restart, switches Boost off as before. If you cancel the
-target by hand, the window and the factor carry on. If glucose rebounds after a low (lowest glucose
-in the last hour below 100 mg/dL (5.6 mmol/L) and now 20 mg/dL (1.1 mmol/L) above it), Boost cancels
-its own recovery target and ends the window; that cycle keeps the cap. V6's halving of its budget
-does not use this setting.
+target by hand, the window and the factor carry on. A low during the window does not end the target
+or the window. V6's halving of its budget does not use this setting.
 
 After an endurance bout a recovery window follows even when Enable Post-Exercise Recovery is off,
 and its target is then never below your profile target. The window is the Recovery Window Duration
