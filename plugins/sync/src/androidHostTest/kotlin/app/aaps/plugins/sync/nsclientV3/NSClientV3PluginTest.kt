@@ -704,7 +704,7 @@ internal class NSClientV3PluginTest : TestBaseWithProfile() {
     // The real NSAndroidClient clears date and utcOffset on the object it is given for an update. The CREATE that
     // follows a 404 must build the data again, or NS refuses it. These answers do the same, and answer the updates
     // with [codes] in order (the last one repeats).
-    private fun treatmentUpdatesAnswer(vararg codes: Int) {
+    private suspend fun treatmentUpdatesAnswer(vararg codes: Int) {
         var call = 0
         whenever(nsAndroidClient.updateTreatment(anyOrNull())).thenAnswer { invocation ->
             (invocation.arguments[0] as NSTreatment).apply { date = null; utcOffset = null }
