@@ -17,6 +17,10 @@ cancel failed but Boost forgot the target was its own, so the target switched Bo
 whole length. Now the recovery target and its reduced doses run to the end of the window. A target
 you cancel by hand ends as before.
 
+6.4.2 also puts Boost Bolus Cap back on a screen you can open, with Simple Mode off: Advanced
+Settings, then Boost base-engine SMB sizing. In 6.4.1 it was only on the old Boost screen, so settings search found it
+but could not open it.
+
 6.4.1 fixes faults in the lie-in failsafe and in the sleep detector. The lie-in failsafe switches
 Boost off in the morning while your step count stays below the lie-in step setting.
 

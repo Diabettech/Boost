@@ -71,17 +71,17 @@ Recovery below). A temp target you set yourself still switches Boost off while t
 
 ## Boost base-engine SMB sizing
 
-These two settings size the base SMB (the Boost tiers). They also limit V6 outside a confirmed or
+These three settings size the base SMB (the Boost tiers). They also limit V6 outside a confirmed or
 committed meal, because there V6 never gives more than the base engine (apart from the primer and the
 velocity-budget floor).
 
 | Setting | Default | Range | What it does | Effect on dosing |
 |---|---|---|---|---|
 | Boost Insulin Required % | 50 % | 30–100 % | Share of oref's insulin need given as one SMB in Tiers 1, 2, 7 and 8. The other tiers start from it. | Higher gives larger SMBs. At 50 % an insulin need of 2 U gives a 1 U SMB before the caps; at 100 % it gives 2 U. |
+| Boost Bolus Cap | 2.5 U | 0.1–10.0 U | The largest single dose from a Boost tier. When Boost is set up, auto-config copies it from your AAPS maximum bolus, unless you have already set it to a value other than the default. | Higher allows a larger single Boost tier dose. Under Boost's own recovery target every SMB is held to this cap times the SMB Reduction Factor. |
 | Boost Scale Value | 1.0 | 0.1–3.0 | Multiplies the dose that Tiers 3, 4 and 6 start from, which is your basal rate per hour. It is also multiplied by the profile %. | Higher gives larger Tier 3, 4 and 6 doses, up to the Boost Bolus Cap. When scale times profile % reaches 3 or more, Tiers 3 and 4 stop. |
 
-Boost Bolus Cap, the largest single Boost tier dose, is not on this screen. Auto-config copies it
-from your AAPS maximum bolus. Percent scale is not on this screen either. It is on at 200 %.
+Percent scale is not on this screen. It is on at 200 %.
 
 ## Default AAPS Settings
 
