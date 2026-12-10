@@ -47,7 +47,7 @@ object BoostHistorySync {
     const val MIN_TREATMENTS = 50
 
     /** Minimum spacing between looks at the database while history is short. */
-    const val CHECK_INTERVAL_MS = 15L * 60 * 1000
+    const val CHECK_INTERVAL_MS = 60L * 60 * 1000
 
     /** How often a running plugin asks whether a look is due. Reads preferences only, so an import is noticed soon. */
     const val WATCH_INTERVAL_MS = 60L * 1000
@@ -137,6 +137,14 @@ object BoostHistorySync {
         val summary: String?,
         val newState: State?
     )
+
+    /**
+     * True when the stored breadcrumb still reports a shortfall (requested, skipped, exhausted). Such a
+     * line is a snapshot: [decide] writes nothing once history is adequate unless a download was made,
+     * so without this check a line written on the first day ("days=0/7") stays on the APS screen for
+     * good, also on a phone that has had weeks of insulin data since.
+     */
+    fun showsShortfall(summary: String): Boolean = summary.isNotEmpty() && !summary.startsWith("filled:")
 
     fun isSufficient(h: History): Boolean =
         h.daysWithTdd >= MIN_DAYS_WITH_TDD && h.bgReadings >= MIN_BG_READINGS && h.treatments >= MIN_TREATMENTS
