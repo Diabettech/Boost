@@ -47,7 +47,7 @@ object BoostHistorySync {
     const val MIN_TREATMENTS = 50
 
     /** Minimum spacing between looks at the database while history is short. */
-    const val CHECK_INTERVAL_MS = 15L * 60 * 1000
+    const val CHECK_INTERVAL_MS = 60L * 60 * 1000
 
     /** How often a running plugin asks whether a look is due. Reads preferences only, so an import is noticed soon. */
     const val WATCH_INTERVAL_MS = 60L * 1000

@@ -824,7 +824,11 @@ open class OpenAPSBoostV5Plugin @Inject constructor(
     /**
      * One log line per history check, so a day that does not count can be found. A day counts only when
      * `TddCalculator` can sum it, and it cannot sum a day that has no profile for part of it. Today is
-     * never part of the 14 days. Runs only while history is short, at most every 15 minutes.
+     * never part of the 14 days. Runs only while history is short, at most once an hour.
+     *
+     * Per day: the total (`24.3U`, a day that counts if it is above 0), `no-profile` (no profile at the
+     * start of the day, so the day cannot be summed), or `none` (a profile at the start, but still no
+     * total, for example a profile that is missing later in the day).
      */
     private suspend fun logHistoryDays(now: Long, tdds: LongSparseArray<TDD>?, days: Int, bgs: Int, boluses: Int) {
         val perDay = buildString {
