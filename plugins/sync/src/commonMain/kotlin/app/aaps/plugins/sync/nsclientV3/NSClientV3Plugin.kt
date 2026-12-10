@@ -866,6 +866,13 @@ class NSClientV3Plugin(
     // single slot, because doUpload() runs all collections in one pass and several share a handler.
     // Deliberately NOT retried: 400 (deterministic bad request) and deletions (the NS SDK reports a
     // successful idempotent delete as 404, see NSAndroidClientImpl.updateXxx).
+    // Treatments, glucose values and calibrations no longer get here for a valid record: NS answers a
+    // PATCH with 404 only when no record, live or deleted, has the id (deleted: 410), so waiting does
+    // not help. They are sent as a CREATE with the same id instead (recovery). Foods still retry.
+    // A 410 (Gone) is not retried either: NS keeps a deleted document as deleted and never takes an
+    // update for it. Before, it went to the error branch, the cursor stayed, and the same PATCH was
+    // sent on every sync cycle for ever, so nothing after it in that collection was uploaded. The
+    // document is not created again: someone deleted it on NS.
     private val failedUpdateCounts = HashMap<String, Int>()
     private val maxUpdateRetries = 5
 
@@ -960,7 +967,7 @@ class NSClientV3Plugin(
         return false
     }
 
-    private suspend fun dbOperationEntries(collection: String = "entries", dataPair: DataSyncSelector.PairGlucoseValue, progress: String, operation: Operation): Boolean {
+    private suspend fun dbOperationEntries(collection: String = "entries", dataPair: DataSyncSelector.PairGlucoseValue, progress: String, operation: Operation, recovery: Boolean = false): Boolean {
         val call = when (operation) {
             Operation.CREATE -> nsAndroidClient?.let { return@let it::createSgv }
             Operation.UPDATE -> nsAndroidClient?.let { return@let it::updateSvg }
@@ -988,9 +995,15 @@ class NSClientV3Plugin(
 
                     201  -> nsClientRepository.addLog("◄ ADDED", "OK ${dataPair.value::class.simpleName}")
                     400  -> nsClientRepository.addLog("◄ FAIL", "${dataPair.value::class.simpleName} ${result.errorResponse}")
+                    410  -> nsClientRepository.addLog("◄ GONE", "${dataPair.value::class.simpleName} ${result.errorResponse}")
 
                     404  -> {
                         nsClientRepository.addLog("◄ NOT_FOUND", "${dataPair.value::class.simpleName} ${result.errorResponse}")
+                        if (recovery) return false // the POST or the check after it: hold, the next pass starts over
+                        if (operation == Operation.UPDATE && dataPair.value.isValid && !id.isNullOrEmpty()) {
+                            nsClientRepository.addLog("► RECREATE $collection", "${dataPair::class.simpleName} $id")
+                            return dbOperationEntries(collection, dataPair, progress, Operation.CREATE, recovery = true)
+                        }
                         if (!config.isEnabled(ExternalOptions.IGNORE_NS_V3_ERRORS) &&
                             retryUpdateLater(operation, id, isDeletion = !dataPair.value.isValid)
                         ) return false
@@ -1005,6 +1018,13 @@ class NSClientV3Plugin(
                     dataPair.value.ids.nightscoutId = it
                     storeDataForDb.addToNsIdGlucoseValues(dataPair.value)
                 }
+                if (recovery && operation == Operation.CREATE) when (result.response) {
+                    201, 400 -> Unit // recreated, or refused for good (logged above)
+                    // NS matched a stored record (same id, or an API v1 record by time) and, with WRITE_RESEND=acknowledge,
+                    // may not have written it. Send the change once more as an update to the id it answered with.
+                    200      -> return dbOperationEntries(collection, dataPair, progress, Operation.UPDATE, recovery = true)
+                    else     -> return false // 410, which NS never answers to a POST: not recreated, hold
+                }
                 slowDown()
                 return true
             }
@@ -1015,7 +1035,7 @@ class NSClientV3Plugin(
         return false
     }
 
-    private suspend fun dbOperationCalibrations(collection: String = "entries", dataPair: DataSyncSelector.PairCalibrationEntry, progress: String, operation: Operation): Boolean {
+    private suspend fun dbOperationCalibrations(collection: String = "entries", dataPair: DataSyncSelector.PairCalibrationEntry, progress: String, operation: Operation, recovery: Boolean = false): Boolean {
         val call = when (operation) {
             Operation.CREATE -> nsAndroidClient?.let { return@let it::createCalibration }
             Operation.UPDATE -> nsAndroidClient?.let { return@let it::updateCalibration }
@@ -1043,9 +1063,15 @@ class NSClientV3Plugin(
 
                     201  -> nsClientRepository.addLog("◄ ADDED", "OK ${dataPair.value::class.simpleName}")
                     400  -> nsClientRepository.addLog("◄ FAIL", "${dataPair.value::class.simpleName} ${result.errorResponse}")
+                    410  -> nsClientRepository.addLog("◄ GONE", "${dataPair.value::class.simpleName} ${result.errorResponse}")
 
                     404  -> {
                         nsClientRepository.addLog("◄ NOT_FOUND", "${dataPair.value::class.simpleName} ${result.errorResponse}")
+                        if (recovery) return false // the POST or the check after it: hold, the next pass starts over
+                        if (operation == Operation.UPDATE && dataPair.value.isValid && !id.isNullOrEmpty()) {
+                            nsClientRepository.addLog("► RECREATE $collection", "${dataPair::class.simpleName} $id")
+                            return dbOperationCalibrations(collection, dataPair, progress, Operation.CREATE, recovery = true)
+                        }
                         if (!config.isEnabled(ExternalOptions.IGNORE_NS_V3_ERRORS) &&
                             retryUpdateLater(operation, id, isDeletion = !dataPair.value.isValid)
                         ) return false
@@ -1059,6 +1085,13 @@ class NSClientV3Plugin(
                 result.identifier?.let {
                     dataPair.value.ids.nightscoutId = it
                     storeDataForDb.addToNsIdCalibrationEntries(dataPair.value)
+                }
+                if (recovery && operation == Operation.CREATE) when (result.response) {
+                    201, 400 -> Unit // recreated, or refused for good (logged above)
+                    // NS matched a stored record (same id, or an API v1 record by time) and, with WRITE_RESEND=acknowledge,
+                    // may not have written it. Send the change once more as an update to the id it answered with.
+                    200      -> return dbOperationCalibrations(collection, dataPair, progress, Operation.UPDATE, recovery = true)
+                    else     -> return false // 410, which NS never answers to a POST: not recreated, hold
                 }
                 slowDown()
                 return true
@@ -1098,6 +1131,7 @@ class NSClientV3Plugin(
 
                     201  -> nsClientRepository.addLog("◄ ADDED", "OK ${dataPair.value::class.simpleName}")
                     400  -> nsClientRepository.addLog("◄ FAIL", "${dataPair.value::class.simpleName} ${result.errorResponse}")
+                    410  -> nsClientRepository.addLog("◄ GONE", "${dataPair.value::class.simpleName} ${result.errorResponse}")
 
                     404  -> {
                         nsClientRepository.addLog("◄ NOT_FOUND", "${dataPair.value::class.simpleName} ${result.errorResponse}")
@@ -1125,7 +1159,7 @@ class NSClientV3Plugin(
         return false
     }
 
-    private suspend fun dbOperationTreatments(collection: String = "treatments", dataPair: DataSyncSelector.DataPair, progress: String, operation: Operation, profile: Profile?): Boolean {
+    private suspend fun dbOperationTreatments(collection: String = "treatments", dataPair: DataSyncSelector.DataPair, progress: String, operation: Operation, profile: Profile?, recovery: Boolean = false): Boolean {
         val call = when (operation) {
             Operation.CREATE -> nsAndroidClient?.let { return@let it::createTreatment }
             Operation.UPDATE -> nsAndroidClient?.let { return@let it::updateTreatment }
@@ -1174,9 +1208,15 @@ class NSClientV3Plugin(
 
                         201  -> nsClientRepository.addLog("◄ ADDED", "OK ${dataPair.value::class.simpleName}")
                         400  -> nsClientRepository.addLog("◄ FAIL", "${dataPair.value::class.simpleName} ${result.errorResponse}")
+                        410  -> nsClientRepository.addLog("◄ GONE", "${dataPair.value::class.simpleName} ${result.errorResponse}")
 
                         404  -> {
                             nsClientRepository.addLog("◄ NOT_FOUND", "${dataPair.value::class.simpleName} ${result.errorResponse}")
+                            if (recovery) return false // the POST or the check after it: hold, the next pass starts over
+                            if (operation == Operation.UPDATE && (dataPair.value as? HasIDs)?.isValid == true && !id.isNullOrEmpty()) {
+                                nsClientRepository.addLog("► RECREATE $collection", "${dataPair::class.simpleName} $id")
+                                return dbOperationTreatments(collection, dataPair, progress, Operation.CREATE, profile, recovery = true)
+                            }
                             if (!config.isEnabled(ExternalOptions.IGNORE_NS_V3_ERRORS) &&
                                 retryUpdateLater(operation, id, isDeletion = (dataPair.value as? HasIDs)?.isValid == false)
                             ) return false
@@ -1243,6 +1283,13 @@ class NSClientV3Plugin(
                                 throw IllegalArgumentException()
                             }
                         }
+                    }
+                    if (recovery && operation == Operation.CREATE) when (result.response) {
+                        201, 400 -> Unit // recreated, or refused for good (logged above)
+                        // NS matched a stored record (same id, or an API v1 record by time) and, with WRITE_RESEND=acknowledge,
+                        // may not have written it. Send the change once more as an update to the id it answered with.
+                        200      -> return dbOperationTreatments(collection, dataPair, progress, Operation.UPDATE, profile, recovery = true)
+                        else     -> return false // 410, which NS never answers to a POST: not recreated, hold
                     }
                     slowDown()
                     return true
