@@ -8,9 +8,11 @@ on:
       tagName:
         description: 'Select Boost release'
         required: true
-        default: '4.0.0-boost-6.4.1'
+        default: '4.0.0-boost-6.4.2'
         type: choice
         options:
+          - 4.0.0-boost-6.4.2
+          - 4.0.0-boost-6.4.2.E
           - 4.0.0-boost-6.4.1
           - 4.0.0-boost-6.4.1.E
           - 4.0.0-boost-6.4.0

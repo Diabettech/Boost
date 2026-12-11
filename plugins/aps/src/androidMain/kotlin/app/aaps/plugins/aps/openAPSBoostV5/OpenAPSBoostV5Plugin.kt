@@ -1656,6 +1656,7 @@ open class OpenAPSBoostV5Plugin @Inject constructor(
                         title = ApsStrings.boost_v1_smb_sizing_title,
                         items = listOf<PreferenceItem>(
                             DoubleKey.ApsBoostInsulinReqPct,
+                            DoubleKey.ApsBoostBolus,
                             DoubleKey.ApsBoostScale
                             // Percent scale is not offered: on at 200 % by default, and a value stored by 3.4 still applies.
                         )
