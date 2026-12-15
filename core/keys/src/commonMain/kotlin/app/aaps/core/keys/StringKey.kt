@@ -238,7 +238,6 @@ enum class StringKey(
     ApsBoostSleepState(key = "boost_sleep_state", defaultValue = "", title = KeysStrings.pref_title_boost_sleep_state, defaultedBySM = true),
     ApsBoostSleepHistory(key = "boost_sleep_history", defaultValue = "", title = KeysStrings.pref_title_boost_sleep_history, defaultedBySM = true),
     ApsBoostMlRingBuffer(key = "boost_ml_ring_buffer", defaultValue = "", title = KeysStrings.pref_title_boost_ml_ring_buffer, defaultedBySM = true),
-    ApsBoostTrialSeed(key = "boost_trial_seed", defaultValue = "", title = KeysStrings.pref_title_boost_trial_seed, defaultedBySM = true),
     ApsBoostMealTimeHistory(key = "boost_meal_time_history", defaultValue = "", title = KeysStrings.pref_title_boost_meal_time_history, defaultedBySM = true),
     ApsBoostDailyStepHistory(key = "boost_daily_step_history", defaultValue = "", title = KeysStrings.pref_title_boost_daily_step_history, defaultedBySM = true),
     ApsBoostIntradayStepBank(key = "boost_intraday_step_bank", defaultValue = "", title = KeysStrings.pref_title_boost_intraday_step_bank, defaultedBySM = true),

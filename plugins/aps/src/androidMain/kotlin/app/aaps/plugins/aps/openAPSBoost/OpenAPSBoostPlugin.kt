@@ -1936,24 +1936,6 @@ open class OpenAPSBoostPlugin @Inject constructor(
         // (zero-imputed) for the first ~6 cycles. No-op after the first cycle.
         determineBasalBoost.loadMlRingBufferOnce(preferences.getBoostDosing(StringKey.ApsBoostMlRingBuffer))
 
-        // ── Post-rescue TIGHT-RAMP trial arm (crossover) ──
-        // Enrolment is an explicit per-user preference; the arm is a pure function of a
-        // once-generated install seed and the LOCAL day index, so the offline analysis can
-        // reproduce every day's assignment from the seed alone. Treatment days cap the
-        // post-rescue scale at 0.60 and apply it across the whole window; control days run the
-        // shipped guard untouched. Neither arm can dose above today's behaviour.
-        val tightRampCap: Double? = if (preferences.getBoostDosing(BooleanKey.ApsBoostPostRescueTightRampTrial)) {
-            var seed = preferences.getBoostDosing(StringKey.ApsBoostTrialSeed)
-            if (seed.isEmpty()) {                       // first cycle after enrolment
-                seed = java.util.UUID.randomUUID().toString()
-                preferences.put(StringKey.ApsBoostTrialSeed, seed)
-                aapsLogger.info(LTag.APS, "Post-rescue tight-ramp trial: seed generated, enrolled")
-            }
-            val dayIndex = java.time.Instant.ofEpochMilli(now)
-                .atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
-            if (DetermineBasalBoost.tightRampArm(seed, dayIndex)) DetermineBasalBoost.TIGHT_RAMP_CAP else null
-        } else null
-
         determineBasalBoost.determine_basal(
             glucose_status = glucoseStatus,
             currenttemp = currentTemp,
@@ -1971,8 +1953,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
             recentSmbVolume60Min = recentSmbVolume60Min,
             cumulativeSmbCap60Min = cumulativeSmbCap60Min,
             recentLowBG45Min = recentLowBG45Min,
-            timeSinceLastSmbMin = timeSinceLastSmbMin,
-            postRescueTightRampCap = tightRampCap
+            timeSinceLastSmbMin = timeSinceLastSmbMin
         ).also {
             // The Nightscout record: which limit decided the SMB and what raised it. Recording only.
             val boostTrace = BoostDoseTrace()
@@ -1986,11 +1967,6 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 boostScaleRaised = (it.units ?: 0.0) > 0.0 && it.boostTier in BOOST_SCALE_TIERS && oapsProfile.boost_scale * oapsProfile.profileSwitch / 100.0 > 1.0,
                 inactive = activityResult.activityState == "INACTIVE" && activityResult.profileSwitch > 100
             )
-            // Trial arm tag, every cycle (not only when the guard fires), so the analysis can
-            // count exposure on days the guard never engaged. enrolled,arm,cap.
-            it.reason.append(
-                "prTrial=${if (preferences.getBoostDosing(BooleanKey.ApsBoostPostRescueTightRampTrial)) 1 else 0}," +
-                    "${if (tightRampCap != null) "tight" else "control"},${tightRampCap ?: 0.0}; ")
             if (recoveryTtActive) {
                 it.reason.append("recTT=1; ")
             }
@@ -3277,7 +3253,6 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 items = listOf(
                     ApsIntentKey.LinkToDocs,
                     BooleanKey.ApsAlwaysUseShortDeltas,
-                    BooleanKey.ApsBoostPostRescueTightRampTrial,
                     DoubleKey.ApsMaxDailyMultiplier,
                     DoubleKey.ApsMaxCurrentBasalMultiplier
                 )

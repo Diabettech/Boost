@@ -235,7 +235,6 @@ The first item is a link to the OpenAPS documentation on these limits.
 | Setting | Default | Range | What it does | Effect on dosing |
 |---|---|---|---|---|
 | Always use short average delta | Off | On/off | Not read by Boost in this build. | None. |
-| Post-rescue tight-ramp trial | Off | On/off | Joins a trial of the guard that runs after a low (lowest glucose in the last 45 minutes below 75 mg/dL (4.2 mmol/L)). | On, on randomly chosen days, caps doses in that window at 60 % and keeps the cap above 170 mg/dL (9.4 mmol/L). It never gives more than with it off. Leave off unless enrolled. |
 | Max daily safety multiplier | 3.0 | 1.0–10.0 | No temp basal above this many times your highest profile basal rate. | Higher allows higher temp basals. |
 | Current basal safety multiplier | 4.0 | 1.0–10.0 | No temp basal above this many times your current basal rate. | Higher allows higher temp basals. This also limits a primer given as a temp basal. |
 
