@@ -276,6 +276,35 @@ class BoostRecordTest {
         assertThat(BoostRecord.json(inputs(t))["limits"]!!.jsonObject["lgsThresholdMgdl"]).isEqualTo(JsonPrimitive(80.0))
     }
 
+    @Test fun `the suspend headline names the lowest forecast and the level, and the setting's value only when the level differs`() {
+        val t = BoostDoseTrace().apply { v1(0.0, smbAllowed = true, nightMode = false, v1Limit = "lgs_threshold" to null, boostScaleRaised = false, inactive = false) }
+        val atSetting = inputs(t, smb = 0.0, rate = 0.0, min = 30, mmol = true).copy(lgsThresholdMgdl = 81.0, suspendLevels = "4.0" to "4.5")
+        assertThat(BoostRecord.headline(atSetting))
+            .isEqualTo("Stopped insulin: Glucose now or its lowest forecast (4.0) is below the suspend level 4.5 (setting: Low glucose suspend threshold).")
+        assertThat(BoostRecord.headline(atSetting.copy(suspendLevels = "4,0" to "4,5"))).endsWith("(setting: Low glucose suspend threshold).")
+        assertThat(BoostRecord.headline(inputs(t, smb = 0.0, rate = 0.0, min = 30).copy(suspendLevels = "79" to "90")))
+            .isEqualTo("Stopped insulin: Glucose now or its lowest forecast (79) is below the suspend level 90 (setting: Low glucose suspend threshold, 80, or the level from the target).")
+        // Glucose now below the level with the forecast above it: the headline does not claim the forecast is below.
+        assertThat(BoostRecord.headline(inputs(t, smb = 0.0, rate = 0.0, min = 30).copy(suspendLevels = "85" to "80")))
+            .isEqualTo("Stopped insulin: Glucose now or its lowest forecast (85) is below the suspend level 80 (setting: Low glucose suspend threshold).")
+    }
+
+    @Test fun `a low suspend under night mode or SMB off is named as the low suspend`() {
+        for (nightMode in listOf(true, false)) {
+            val t = BoostDoseTrace().apply { v1(0.0, smbAllowed = false, nightMode = nightMode, v1Limit = "lgs_threshold" to null, boostScaleRaised = false, inactive = false) }
+            assertThat(t.limitedBy).isEqualTo("lgs_threshold")
+        }
+        val low = BoostDoseTrace().apply { v1(0.0, smbAllowed = false, nightMode = true, v1Limit = "low_suspend" to null, boostScaleRaised = false, inactive = false) }
+        assertThat(low.limitedBy).isEqualTo("low_suspend")
+        // Another V1 limit on a cycle with SMB off is still SMB off.
+        val capped = BoostDoseTrace().apply { v1(0.0, smbAllowed = false, nightMode = true, v1Limit = "max_iob" to 8.0, boostScaleRaised = false, inactive = false) }
+        assertThat(capped.limitedBy).isEqualTo("night_mode")
+    }
+
+    @Test fun `the dosing ISF is shown only when it differs from the ISF`() {
+        assertThat(BoostRecord.summary(inputs(v6Trace()).copy(dosingIsf = 36.04))).endsWith("Sensitivity: ISF 36.0 (profile 50.0)")
+    }
+
     @Test fun `each limit names the setting a user can find`() {
         // The titles as the settings screen shows them; the rate cap under the recovery target uses the reduction factor only.
         assertThat(BoostRecord.limitWords("confirmed_cap", 2.5, null, null)).isEqualTo("The meal-dose limit of 2.50 U (setting: Confirmed dose cap (U))")
@@ -342,9 +371,20 @@ class BoostRecordTest {
         assertThat(BoostRecord.carriesSettings(due = false, now = 0L, lastDueMs = 3_600_000L)).isFalse()
     }
 
-    @Test fun `V1's oref text is shown with the SMB line renamed and the dosing sensitivity to one decimal`() {
+    @Test fun `V1's oref text is shown with the SMB line renamed and without what the summary states`() {
         assertThat(BoostRecord.orefText("Dosing sensitivity: 152.95362330094756 using lowest predicted BG;COB: 0, Microbolusing 0.4U. "))
-            .isEqualTo("Dosing sensitivity: 153.0 using lowest predicted BG;COB: 0, Standard dose 0.4U. ")
+            .isEqualTo("COB: 0, Standard dose 0.4U. ")
+        // The suspend line and tag stay as written, since boost-safety-monitor's C14 rule matches them.
+        val suspended = "Dosing sensitivity: 60.0 weighted on predicted BG due to delta;COB: 0, minGuardBG 4.0 (UAM), " +
+            "IOBpredBG 4.0; minGuardBG 4.0 (UAM) < 4.5${DetermineBasalBoost.LOW_SUSPEND_TAG}"
+        assertThat(BoostRecord.orefText(suspended))
+            .isEqualTo("COB: 0, minGuardBG 4.0 (UAM), IOBpredBG 4.0; minGuardBG 4.0 (UAM) < 4.5${DetermineBasalBoost.LOW_SUSPEND_TAG}")
+    }
+
+    @Test fun `the suspend numbers are read as V1 wrote them, decimal comma included`() {
+        assertThat(BoostRecord.suspendLevels("IOBpredBG 4.0; minGuardBG 4.0 (UAM) < 4.5${DetermineBasalBoost.LOW_SUSPEND_TAG}")).isEqualTo("4.0" to "4.5")
+        assertThat(BoostRecord.suspendLevels("minGuardBG 4,1 (IOB) < 4,4${DetermineBasalBoost.LOW_SUSPEND_TAG}")).isEqualTo("4,1" to "4,4")
+        assertThat(BoostRecord.suspendLevels("minPredBG 70, minGuardBG 85 (IOB), IOBpredBG 90; Eventual BG 75 < 100. ${DetermineBasalBoost.LOW_SUSPEND_TAG}")).isNull()
     }
 
     @Test fun `V1's SMB line is renamed and the dosing ISF is read from it`() {

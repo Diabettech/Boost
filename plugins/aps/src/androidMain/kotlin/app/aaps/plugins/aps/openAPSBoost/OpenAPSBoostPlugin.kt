@@ -57,6 +57,7 @@ import app.aaps.core.interfaces.utils.Round
 import app.aaps.core.keys.BooleanKey
 import app.aaps.core.keys.DoubleKey
 import app.aaps.core.keys.IntKey
+import app.aaps.core.keys.LongNonKey
 import app.aaps.core.keys.StringKey
 import app.aaps.core.keys.UnitDoubleKey
 import app.aaps.core.keys.interfaces.Preferences
@@ -1235,13 +1236,14 @@ open class OpenAPSBoostPlugin @Inject constructor(
         // It starts at the configured end (6.4.1). Starting at the learned end left the configured end to the
         // learned end unprotected whenever the detector was falsely AWAKE, with Boost on at zero steps.
         val lieInEndOfNightMs = sleepEvalCached?.inputs?.nightEndMin?.let { m -> midnight + m * 60_000L } ?: nightEndMs
+        val lastGenuineWakeMs = preferences.get(LongNonKey.ApsBoostLastGenuineWakeMs)
         val lieIn = StepFeed.lieIn(
             stepsAvailable, now, nightEndMs, lieInEndOfNightMs, sleepInMillis, recentSteps60Min, sleepInSteps,
             listOf(StepFeed.StepCount(now, phoneSteps15Min, phoneSteps60Min)) +
                 listOfNotNull(watchRow?.let { StepFeed.StepCount(it.timestamp, it.steps15min, it.steps60min) }),
             lastGenuineWakeMs
         )
-        lastGenuineWakeMs = lieIn.lastWakeMs
+        if (lieIn.lastWakeMs != lastGenuineWakeMs) preferences.put(LongNonKey.ApsBoostLastGenuineWakeMs, lieIn.lastWakeMs)
         val sleepInActive = lieIn.active
         val autoBySleepActive = preferences.get(BooleanKey.ApsBoostNightModeAutoBySleep)
         val nightModeEnabled = preferences.getBoostDosing(BooleanKey.ApsBoostNightModeEnabled)
@@ -1260,7 +1262,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
             debug.append("\nInactivity SUPPRESSED by sleep (60m steps $recentSteps60Min < $inactivitySteps; " +
                 "nightWindow=$inNightWindow sleepIn=$sleepInActive detector=${sleepStateCached.state}) → profile held at 100%")
         }
-        if (boostActive && StepFeed.lieInFailsafeEngages(sleepInActive, nightModeEnabled, autoBySleepActive, detectorSleeping, lieIn.genuineWake)) {
+        if (boostActive && StepFeed.lieInFailsafeEngages(sleepInActive, nightModeEnabled, autoBySleepActive, detectorSleeping)) {
             boostActive = false
             closedBy = "lie_in"
             disableReason = "Sleep-in failsafe (60m steps $recentSteps60Min < threshold $sleepInSteps, within ${sleepInHours}h of night end; auto-by-sleep=$autoBySleepActive detector=${sleepStateCached.state})"
@@ -2648,6 +2650,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
                     settingsHash = settingsHash,
                     settings = settings.takeIf { sendSettings },
                     lgsThresholdMgdl = oapsProfile.lgsThreshold?.toDouble(),
+                    suspendLevels = BoostRecord.suspendLevels(v1Reason),
                 )
                 // Nightscout shows the reason, so it carries the summary and V1's oref text; Boost's review tokens go in debug.
                 it.reason = StringBuilder(BoostRecord.summary(inputs) + BoostRecord.SEPARATOR + BoostRecord.orefText(v1Reason.substring(0, v1ReasonEnd)))
@@ -2760,9 +2763,6 @@ open class OpenAPSBoostPlugin @Inject constructor(
     )
 
     @Volatile private var sleepEvalCached: SleepEval? = null
-    // When the detector last confirmed a wake on steps or HR + steps. In memory only: after a restart
-    // the lie-in failsafe applies again until steps clear it, the conservative direction.
-    @Volatile private var lastGenuineWakeMs: Long = 0L
     private val GENUINE_STEP_WAKES = setOf("steps", "hr_steps", "pw_steps", "pw_hr_steps")
     // mlMealLikely from the previous cycle: the sleep evaluation now runs before this cycle's is
     // computed. It gates sleep ENTRY only (< 0.30), so a five-minute-old value is enough.
@@ -2872,7 +2872,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
             val prevSleepState = sleepStateCached.state
             sleepStateCached = sleepResult.newState
             if (sleepResult.wakeReason == "boundary") lastSleepBoundaryExitMs = now
-            if (sleepResult.wakeReason in GENUINE_STEP_WAKES) lastGenuineWakeMs = now
+            if (sleepResult.wakeReason in GENUINE_STEP_WAKES) preferences.put(LongNonKey.ApsBoostLastGenuineWakeMs, now)
             if (sleepResult.transitioned) {
                 preferences.put(StringKey.ApsBoostSleepState, sleepResult.newState.serialize())
                 aapsLogger.debug(LTag.APS, "Sleep state transitioned → ${sleepResult.newState.state} (${sleepResult.debug})")

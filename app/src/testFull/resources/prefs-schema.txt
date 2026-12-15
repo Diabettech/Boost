@@ -147,6 +147,7 @@ boost_inactivity_steps|IntKey|true
 boost_insulin_req_pct|DoubleKey|true
 boost_intraday_step_bank|StringKey|true
 boost_last_engine_mode|StringKey|true
+boost_last_genuine_wake_ms|LongNonKey|false
 boost_last_use_tdd|StringKey|true
 boost_max_iob|DoubleKey|true
 boost_meal_time_history|StringKey|true

@@ -84,7 +84,9 @@ internal object StepFeed {
      *
      * Three independent exclusions, because no one of them covers every user:
      *
-     * @param sleepInActive  the morning lie-in window, [sleepInActive]
+     * @param sleepInActive  the morning lie-in, [LieIn.active]. Since 6.4.3 a wake ends it for the morning,
+     *                       so a person who gets up and goes back to bed after night end is no longer
+     *                       covered by this exclusion; the detector cannot start a sleep after the learned night end.
      * @param asleep         the sleep detector reports SLEEPING or PRE_SLEEP. Covers sleep OUTSIDE
      *                       the configured window — shift work, naps, a late night — but needs the
      *                       detector to be producing a state, which it does on roughly two thirds of
@@ -131,14 +133,21 @@ internal object StepFeed {
     fun lieInWindow(configuredEndMs: Long, learnedEndMs: Long, sleepInMs: Long): LongRange =
         if (sleepInMs <= 0) LongRange.EMPTY else minOf(configuredEndMs, learnedEndMs) until learnedEndMs + sleepInMs
 
-    /** The lie-in failsafe's state for one cycle. [lastWakeMs] is what the caller keeps for the next cycle. */
-    data class LieIn(val active: Boolean, val lastWakeMs: Long, val genuineWake: Boolean)
+    /** The lie-in's state for one cycle. [lastWakeMs] is what the caller keeps for the next cycle. */
+    data class LieIn(val active: Boolean, val lastWakeMs: Long)
 
     /**
      * The whole lie-in decision for one cycle, so a morning can be tested end to end. The window is
-     * [lieInWindow]; [active] is [sleepInActive] in it. Steps that clear it ([lieInClearedBySteps]) set
-     * [LieIn.lastWakeMs] to now. [LieIn.genuineWake] is true when the last wake, from steps or from the
-     * detector, falls on or after the learned end less the schedule tolerance, so the failsafe stands down.
+     * [lieInWindow]. The first steps that clear it ([lieInClearedBySteps]) set [LieIn.lastWakeMs] to now;
+     * later steps do not move it, so the caller stores it once a morning. A last wake, from those steps
+     * or from the detector on steps or HR + steps, that falls on or after the learned end less the
+     * schedule tolerance ends the lie-in for the rest of the morning, also when the person goes back to
+     * bed. Without one, [LieIn.active] is [sleepInActive].
+     *
+     * Since 6.4.3 the wake ends it for every reader of [LieIn.active]: the Boost gate, night mode and the
+     * inactivity hold. In 6.4.1 and 6.4.2 it ended it for the gate only, so night-mode SMB rules came back
+     * when the 60-min steps fell under the setting, hours after the person got up. A resume burst alone
+     * is not a wake here: a burst with no steps is the false-AWAKE the lie-in exists for.
      */
     fun lieIn(
         stepsAvailable: Boolean, nowMs: Long, configuredEndMs: Long, learnedEndMs: Long, sleepInMs: Long,
@@ -146,11 +155,11 @@ internal object StepFeed {
     ): LieIn {
         val w = lieInWindow(configuredEndMs, learnedEndMs, sleepInMs)
         val len = w.last + 1 - w.first
-        val wake = if (lieInClearedBySteps(stepsAvailable, nowMs, w.first, len, sleepInSteps, counts)) nowMs else lastWakeMs
+        val wakeFromMs = learnedEndMs - SleepStateDetector.SLEEP_SCHEDULE_TOLERANCE_MIN * 60_000L
+        val wake = if (lastWakeMs < wakeFromMs && lieInClearedBySteps(stepsAvailable, nowMs, w.first, len, sleepInSteps, counts)) nowMs else lastWakeMs
         return LieIn(
-            active = sleepInActive(stepsAvailable, nowMs, w.first, len, recentSteps60Min, sleepInSteps),
-            lastWakeMs = wake,
-            genuineWake = wake >= learnedEndMs - SleepStateDetector.SLEEP_SCHEDULE_TOLERANCE_MIN * 60_000L
+            active = wake < wakeFromMs && sleepInActive(stepsAvailable, nowMs, w.first, len, recentSteps60Min, sleepInSteps),
+            lastWakeMs = wake
         )
     }
 
@@ -196,12 +205,7 @@ internal object StepFeed {
         sleepInActive: Boolean,
         nightModeEnabled: Boolean,
         autoBySleepActive: Boolean,
-        detectorSleeping: Boolean,
-        // the detector has confirmed a wake on steps or HR + steps this morning. A detected
-        // wake ends the lie-in; without this the failsafe kept Boost off after a genuine HR + steps
-        // wake until the 60-min steps reached the lie-in threshold. A resume burst alone does not
-        // count: a burst with no steps is the false-AWAKE this failsafe exists for.
-        genuineWakeThisMorning: Boolean = false
+        detectorSleeping: Boolean
     ): Boolean =
-        sleepInActive && !genuineWakeThisMorning && !(nightModeEnabled && autoBySleepActive && detectorSleeping)
+        sleepInActive && !(nightModeEnabled && autoBySleepActive && detectorSleeping)
 }
