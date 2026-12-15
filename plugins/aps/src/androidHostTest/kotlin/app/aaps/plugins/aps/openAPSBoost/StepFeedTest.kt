@@ -232,10 +232,10 @@ class StepFeedTest {
     }
 
     @Test fun `a lie-in morning end to end`() {
-        // The field log of December 2026: night end 07:00, learned 08:30, 4 h lie-in, threshold 30. Phone
-        // steps per 5 min: 69, 7, 48, 14 counted from 10:33, then none. Detector falsely AWAKE, auto-by-sleep on.
+        // Night end 07:00, learned 08:30, 4 h lie-in, threshold 30. Invented phone steps per 5 min: 80, 10,
+        // 40, 20 counted from 10:03, then none. Detector falsely AWAKE, auto-by-sleep on.
         val min = 60_000L
-        val bins = mapOf(633 to 69, 638 to 7, 643 to 48, 648 to 14)   // minute of day the 5 min ends -> steps
+        val bins = mapOf(603 to 80, 608 to 10, 613 to 40, 618 to 20)   // minute of day the 5 min ends -> steps
         fun steps(nowMin: Int, span: Int) = bins.filterKeys { it in (nowMin - span + 1)..nowMin }.values.sum()
         var lastWake = 0L
         val boostOff = mutableMapOf<Int, Boolean>()
@@ -255,14 +255,14 @@ class StepFeedTest {
         assertThat(boostOff[6 * 60 + 58]).isFalse()                    // the clock night window covers this
         assertThat(boostOff[7 * 60 + 3]).isTrue()                      // 6.4.0 left Boost on until 08:30
         assertThat(boostOff[8 * 60 + 28]).isTrue()
-        assertThat(boostOff[10 * 60 + 28]).isTrue()
-        assertThat(boostOff[10 * 60 + 33]).isFalse()                   // 69 steps clear it
-        assertThat(boostOff[11 * 60 + 43]).isFalse()                   // 60-min steps 14: 6.4.0 switched Boost off again here
-        assertThat(boostOff.filterKeys { it >= 10 * 60 + 33 }.values.none { it }).isTrue()
-        assertThat(lieInOn[10 * 60 + 28]).isTrue()
-        assertThat(lieInOn[11 * 60 + 43]).isFalse()                    // 6.4.1 put night-mode SMB rules back on here
-        assertThat(lieInOn.filterKeys { it >= 10 * 60 + 33 }.values.none { it }).isTrue()
-        assertThat(lastWake).isEqualTo((10 * 60 + 33) * min)           // the first clearing; later steps do not move it
+        assertThat(boostOff[9 * 60 + 58]).isTrue()
+        assertThat(boostOff[10 * 60 + 3]).isFalse()                    // 80 steps clear it
+        assertThat(boostOff[11 * 60 + 13]).isFalse()                   // 60-min steps 20: 6.4.0 switched Boost off again here
+        assertThat(boostOff.filterKeys { it >= 10 * 60 + 3 }.values.none { it }).isTrue()
+        assertThat(lieInOn[9 * 60 + 58]).isTrue()
+        assertThat(lieInOn[11 * 60 + 13]).isFalse()                    // 6.4.1 put night-mode SMB rules back on here
+        assertThat(lieInOn.filterKeys { it >= 10 * 60 + 3 }.values.none { it }).isTrue()
+        assertThat(lastWake).isEqualTo((10 * 60 + 3) * min)            // the first clearing; later steps do not move it
     }
 
     @Test fun `only steps taken inside the lie-in window clear it`() {

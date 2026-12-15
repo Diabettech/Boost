@@ -125,8 +125,8 @@ class PrimerTest {
     }
 
     @Test fun `a slowing rise does not open the primer`() {
-        // Delta 10.0 under shortAvgDelta 10.7: the rise is slowing. Before 6.4.3 the primer opened here.
-        assertThat(primerAt(shortAvgDelta = 10.7, deltaAccl = -6.5, delta = 10.0)).isEqualTo(0.0)
+        // Delta 8.0 under shortAvgDelta 9.0: the rise is slowing. Before 6.4.3 the primer opened here.
+        assertThat(primerAt(shortAvgDelta = 9.0, deltaAccl = -5.0, delta = 8.0)).isEqualTo(0.0)
         // Boundary: delta equal to shortAvgDelta is not slowing.
         assertThat(primerAt(shortAvgDelta = 6.0, deltaAccl = 0.0, delta = 6.0)).isGreaterThan(0.0)
         assertThat(primerAt(shortAvgDelta = 6.01, deltaAccl = -0.2, delta = 6.0)).isEqualTo(0.0)

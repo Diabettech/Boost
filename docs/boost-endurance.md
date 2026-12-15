@@ -1,6 +1,6 @@
 # Boost-endurance: long rides and other low-step endurance exercise
 
-This branch, `boost-endurance-4.0.0`, is the Boost 6.3.0 release for AAPS 4.0 with three changes
+This branch, `boost-endurance-4.0.0`, is the Boost 6.4.4 release for AAPS 4.0 with three changes
 to how Boost handles long aerobic efforts that produce few steps, such as cycling, rowing or
 paddling. It is the AAPS 4.0 port of the `Boost-endurance` line on AAPS 3.4 and behaves the same.
 All three changes are live. Each can only reduce insulin. They need heart-rate integration

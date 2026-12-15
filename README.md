@@ -4,8 +4,15 @@ Boost is an independently maintained variant of [AAPS](https://github.com/nights
 4.0.0 that adds the Boost APS plugin. It is not a release of, or supported by, the AAPS project.
 You build it yourself and you are responsible for how you use it. AGPL-3.0, as AAPS.
 
-This line is Boost 6.4.3: the V6 meal logic and the Boost high temp, with each SMB sized by the
+This line is Boost 6.4.4: the V6 meal logic and the Boost high temp, with each SMB sized by the
 Boost tiers as in Boost 6.2.0 for AAPS 3.4.2.6.
+
+6.4.4 keeps the inactivity raise off for the whole post-exercise recovery window. The raise puts
+the profile at 130% after an hour with few steps. Before, only Boost's own recovery target kept it
+off, so if you cancelled the target by hand, the window went on reducing SMBs while an hour of
+sitting could raise the profile. It is now also off in the cycle an exercise bout ends. This gives
+less insulin than 6.4.3 whenever Boost is on in the window without its own target, for example after
+you cancel it or with a temp target of your own.
 
 6.4.3 ends the morning lie-in when you get up, for everything that reads it. In 6.4.1 and 6.4.2
 getting up kept the lie-in failsafe from switching Boost off again, but the lie-in itself came back
@@ -112,7 +119,7 @@ AAPS without Boost have both reset, so they start at 15 and 20 in the same way; 
 Boost build keep theirs. 6.3.2 also keeps the night mode BG offset correction from 6.3.1, and
 otherwise doses as 6.3.1.
 
-> This is the `boost-endurance-4.0.0` branch, Boost 6.4.3.E. It is the Boost 6.4.3 release with
+> This is the `boost-endurance-4.0.0` branch, Boost 6.4.4.E. It is the Boost 6.4.4 release with
 > changes for long, low-step endurance exercise such as cycling, rowing or paddling, all live and all
 > able only to reduce insulin, ported from the `Boost-endurance` line on AAPS 3.4. Compared with the
 > release, it adds an Endurance activity state that holds a ride together as one bout and reduces
@@ -120,9 +127,11 @@ otherwise doses as 6.3.1.
 > bout up to 12 hours, and applies that recovery after an endurance bout even when Post-Exercise
 > Recovery is switched off. In that case the recovery target switches Boost off, as in 6.3.3.E. Since
 > 6.4.2 a rise after a low no longer ends it, so Boost stays off until the window ends, up to 12 hours.
+> Since 6.4.4.E the inactivity raise stays off for the whole of that window, also when "Allow Boost
+> with High Temp Targets" is on or the target is cancelled, and in the cycle the ride ends.
 > It needs heart-rate integration. Nothing else differs from the release.
 > The details are in [Boost-endurance](docs/boost-endurance.md). To build it with Boost CI, select
-> the release `4.0.0-boost-6.4.3.E`.
+> the release `4.0.0-boost-6.4.4.E`.
 
 ## Dosing changes from Boost 6.2.0
 

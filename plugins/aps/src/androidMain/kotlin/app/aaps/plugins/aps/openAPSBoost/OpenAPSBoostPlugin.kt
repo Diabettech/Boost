@@ -449,6 +449,21 @@ open class OpenAPSBoostPlugin @Inject constructor(
             boostRecoveryTtActive: Boolean,
         ): Boolean = tempTargetSet && !allowBoostWithHighTt && targetBg > normalTargetMgdl && !boostRecoveryTtActive
 
+        /**
+         * Whether the 130% inactivity raise may apply. It adds insulin, so it needs Boost on, and it stays
+         * closed under Boost's own recovery target and for the whole recovery window. Before 6.4.4 only the
+         * target closed it, so after the target was cancelled by hand the raise could apply while the window
+         * still reduced SMBs. A window an endurance bout opened with Post-Exercise Recovery off has a target
+         * that is not Boost's own, so there the target closed nothing when "Allow Boost with High Temp
+         * Targets" was on. [recovery] is the last cycle's state, so a bout that was running last cycle also
+         * closes the raise, which covers the cycle the bout ends in, before its window is open.
+         */
+        internal fun inactivityRaiseGateOpen(
+            boostActive: Boolean, boostRecoveryTt: Boolean, recoveryEnabled: Boolean, recovery: RecoveryWindowState, nowMs: Long,
+        ): Boolean = boostActive && !boostRecoveryTt &&
+            !(nowMs < recovery.windowEndMs && (recoveryEnabled || recovery.fromEndurance)) &&
+            !(recovery.wasExerciseActive && (recoveryEnabled || recovery.sawEndurance))
+
         /** V1's tiers that multiply by the Boost scale. */
         internal val BOOST_SCALE_TIERS = setOf("UAM_BOOST", "UAM_HIGH_BOOST", "ACCELERATION")
 
@@ -1297,8 +1312,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
         // insulin, still needs the gate open.
         val classification = classifyBoostActivity(
             BoostActivityInputs(
-                // The 130% inactivity raise stays closed under Boost's recovery target.
-                raiseGateOpen = boostActive && !boostRecoveryTt,
+                raiseGateOpen = inactivityRaiseGateOpen(boostActive, boostRecoveryTt, postExerciseRecoveryEnabled, recovery, now),
                 isActive = (activitySteps5 > 0 && recentSteps5Min > activitySteps5)
                     || (activitySteps15 > 0 && recentSteps15Min > activitySteps15)
                     || (activitySteps30 > 0 && recentSteps30Min > activitySteps30)

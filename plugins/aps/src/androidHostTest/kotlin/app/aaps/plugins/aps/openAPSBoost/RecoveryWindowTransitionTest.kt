@@ -265,6 +265,31 @@ class RecoveryWindowTransitionTest {
         assertThat(e.targetBg).isEqualTo(150.0)
     }
 
+    @Test fun `the inactivity raise stays closed for the whole endurance window with recovery off`() {
+        val ride = RecoveryWindowState().run(30, 180, "ENDURANCE", enduranceSinceMin = 0, recoveryEnabled = false)
+        // The cycle the ride ends in reads the state from before its window opened.
+        assertThat(OpenAPSBoostPlugin.inactivityRaiseGateOpen(true, false, false, ride, 180 * min)).isFalse()
+        val w = ride.at(180, "normal", recoveryEnabled = false).state
+        // Boost on and no recovery target of its own: "Allow Boost with High Temp Targets" on, or the target cancelled.
+        assertThat(OpenAPSBoostPlugin.inactivityRaiseGateOpen(true, false, false, w, 181 * min)).isFalse()
+        assertThat(OpenAPSBoostPlugin.inactivityRaiseGateOpen(true, false, false, w, w.windowEndMs - 1)).isFalse()
+        assertThat(OpenAPSBoostPlugin.inactivityRaiseGateOpen(true, false, false, w, w.windowEndMs)).isTrue()
+        assertThat(OpenAPSBoostPlugin.inactivityRaiseGateOpen(false, false, false, RecoveryWindowState(), 0L)).isFalse()
+    }
+
+    @Test fun `the inactivity raise stays closed for the whole recovery window with the target cancelled`() {
+        val walk = RecoveryWindowState().run(0, 30, "ACTIVE").at(30, "normal").state
+        assertThat(OpenAPSBoostPlugin.inactivityRaiseGateOpen(true, true, true, walk, 31 * min)).isFalse()
+        assertThat(OpenAPSBoostPlugin.inactivityRaiseGateOpen(true, false, true, walk, 31 * min)).isFalse()
+        assertThat(OpenAPSBoostPlugin.inactivityRaiseGateOpen(true, false, true, walk, walk.windowEndMs)).isTrue()
+        // With recovery switched off an ordinary window no longer applies.
+        assertThat(OpenAPSBoostPlugin.inactivityRaiseGateOpen(true, false, false, walk, 31 * min)).isTrue()
+        // The cycle a bout ends in reads the state from before its window opened; the bout closes the raise.
+        val lifting = RecoveryWindowState().run(0, 30, "RESISTANCE")
+        assertThat(OpenAPSBoostPlugin.inactivityRaiseGateOpen(true, false, true, lifting, 30 * min)).isFalse()
+        assertThat(OpenAPSBoostPlugin.inactivityRaiseGateOpen(true, false, false, lifting, 30 * min)).isTrue()
+    }
+
     // ── Pre-meal ──
 
     @Test fun `pre-meal is suppressed by ordinary exercise and by recovery, and runs otherwise`() {

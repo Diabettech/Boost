@@ -1,6 +1,6 @@
 # Boost advanced settings
 
-This page lists every setting under Advanced Settings in the Boost settings screen of Boost 6.4.3.E, the endurance build. It differs from 6.4.3 only in the two endurance settings under Heart Rate Integration and in the recovery window after an endurance bout.
+This page lists every setting under Advanced Settings in the Boost settings screen of Boost 6.4.4.E, the endurance build. It differs from 6.4.4 only in the two endurance settings under Heart Rate Integration and in the recovery window after an endurance bout.
 To get there, open Config Builder, tap the cog next to Boost, and choose Advanced Settings. The
 screens are listed here in the order the app shows them.
 
@@ -166,7 +166,8 @@ the DynISF normal target, and SMBs stay allowed while Boost is on. With "Enable 
 target" off there are therefore none in the night window; with it on, night SMBs still run, at the cap.
 Every SMB, from the Boost tiers and from V6, is held to the Boost Bolus Cap times the SMB
 Reduction Factor, rounded down to the bolus step, and a temp basal above the current basal is
-multiplied by the factor. The inactivity raise stays off. A recovery target set after an endurance bout with Post-Exercise Recovery off still switches Boost off, as in 6.3.3.E. A temp target you set yourself, or a
+multiplied by the factor. The inactivity raise stays off for the whole window, also when you cancel
+the target by hand. A recovery target set after an endurance bout with Post-Exercise Recovery off still switches Boost off, as in 6.3.3.E. A temp target you set yourself, or a
 recovery target still running after an app restart, switches Boost off as before. If you cancel the
 target by hand, the window and the factor carry on. A low during the window does not end the target
 or the window. V6's halving of its budget does not use this setting.
@@ -175,7 +176,8 @@ After an endurance bout a recovery window follows even when Enable Post-Exercise
 and its target is then never below your profile target. The window is the Recovery Window Duration
 times the bout length in hours, between 1 and 4 times, and at most 12 hours, so a ride of four hours
 or more gets 8 hours at the defaults. A later bout that ends inside an open window can lengthen it
-but not shorten it, and the stronger reduction applies.
+but not shorten it, and the stronger reduction applies. The inactivity raise stays off for the whole window, also
+when "Allow Boost with High Temp Targets" is on or you cancel the target by hand.
 
 ## Night Mode
 
