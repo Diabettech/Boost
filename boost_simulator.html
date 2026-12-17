@@ -34,23 +34,6 @@ header {
 header h1 { font-size: 1.1rem; font-weight: 700; color: #fff; }
 header h1 span { color: #6ee7b7; }
 header p { font-size: 0.8rem; color: #64748b; margin-top: 2px; }
-.tab-bar {
-  margin-left: auto;
-  display: flex;
-  gap: 4px;
-}
-.tab {
-  padding: 6px 14px;
-  border-radius: 6px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid transparent;
-  color: #64748b;
-  transition: all 0.15s;
-}
-.tab.active { background: #0f1117; border-color: #334155; color: #e2e8f0; }
-.tab:hover:not(.active) { background: #1e293b; }
 
 /* ── Left panel ─── */
 .sidebar {
@@ -204,7 +187,6 @@ input:checked + .toggle-slider::before { transform: translateX(16px); background
   font-weight: 600;
 }
 .badge-v1 { background: #1d3461; color: #60a5fa; border: 1px solid #1d4ed8; }
-.badge-v2 { background: #2d1b69; color: #a78bfa; border: 1px solid #7c3aed; }
 .badge-live { background: #064e3b; color: #34d399; border: 1px solid #059669; }
 
 /* ── ISF Summary row ─── */
@@ -224,7 +206,6 @@ input:checked + .toggle-slider::before { transform: translateX(16px); background
 .isf-cell-value { font-size: 1.4rem; font-weight: 700; line-height: 1; }
 .isf-cell-unit { font-size: 0.65rem; color: #475569; margin-top: 3px; }
 .val-v1 { color: #60a5fa; }
-.val-v2 { color: #a78bfa; }
 .val-profile { color: #94a3b8; }
 .val-smb { color: #6ee7b7; }
 .val-warning { color: #f87171; }
@@ -324,10 +305,6 @@ canvas {
 .pill-gray  { background: #1e293b; color: #64748b; border: 1px solid #334155; }
 
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-
-/* ── Tab pages ─── */
-.tab-page { display: none; flex-direction: column; gap: 16px; }
-.tab-page.active { display: flex; }
 
 /* ── BG scenario row ─── */
 .scenario-row {
@@ -471,7 +448,7 @@ canvas {
 <header>
   <div>
     <h1>Boost <span>Settings Simulator</span></h1>
-    <p>Experimental research tool — not medical advice. Illustrative maths only, not a body simulation.</p>
+    <p>Boost 6.4.4. Experimental research tool, not medical advice. Illustrative maths only, not a body simulation.</p>
     <div class="unit-toggle">
       <span class="unit-toggle-label">Display units</span>
       <button class="unit-btn active" id="unit-btn-mgdl" onclick="setUnit('mgdl')">mg/dL</button>
@@ -484,30 +461,12 @@ canvas {
     <button onclick="refreshNsData()">Refresh</button>
     <button onclick="disconnectNs()" style="color:#f87171">Disconnect</button>
   </div>
-  <div class="tab-bar">
-    <div class="tab active" id="tabbtn-v1" onclick="switchTab('v1')">Boost V1</div>
-    <div class="tab" id="tabbtn-v6" onclick="switchTab('v6')">Boost V6</div>
-  </div>
 </header>
 
 <!-- ════════════════════════════════════════════════════════ -->
 <!-- SIDEBAR — inputs                                         -->
 <!-- ════════════════════════════════════════════════════════ -->
 <div class="sidebar">
-
-  <!-- Boost version -->
-  <div class="section">
-    <div class="section-body">
-      <div class="ctrl">
-        <div class="ctrl-label" style="margin-bottom:6px"><span class="ctrl-name">Boost version</span></div>
-        <select id="s-simVersion" onchange="update()" style="width:100%; padding:7px 9px; background:#0f1117; color:#e2e8f0; border:1px solid #334155; border-radius:7px; font-size:0.82rem;">
-          <option value="6.3.2" selected>Boost 6.3.2 (AAPS 4.0.0)</option>
-          <option value="6.2.0">Boost 6.2.0 (AAPS 3.4.2.6)</option>
-        </select>
-        <div class="ctrl-hints"><span>dosing rules follow the chosen release</span></div>
-      </div>
-    </div>
-  </div>
 
   <!-- Patient / insulin -->
   <div class="section">
@@ -609,7 +568,7 @@ canvas {
         <div class="ctrl-label"><span class="ctrl-name">BG Velocity</span><span class="ctrl-val" id="v-velocity">100%</span></div>
         <input type="range" id="s-velocity" min="0" max="100" step="1" value="100" oninput="update()">
         <div class="ctrl-hints"><span>0% (flat)</span><span>100% (BG-reactive)</span></div>
-        <div class="ctrl-hints"><span>V1 formula — V6 inherits the resulting ISF; V2 fixed at 100%</span></div>
+        <div class="ctrl-hints"><span>Sets how far ISF follows BG; V6 inherits the resulting ISF</span></div>
       </div>
       <div class="ctrl">
         <div class="ctrl-label"><span class="ctrl-name">TDD Adjustment Factor</span><span class="ctrl-val" id="v-tddAdj">100%</span></div>
@@ -628,10 +587,10 @@ canvas {
     </div>
   </div>
 
-  <!-- SMB Controls (V1 tab only) -->
-  <div class="section sec-v1">
+  <!-- Base tier SMB controls -->
+  <div class="section">
     <div class="section-header" onclick="toggleSection(this)">
-      <span>💉 SMB Controls (V1)</span>
+      <span>💉 Base tier SMB sizing</span>
       <span class="chevron">▾</span>
     </div>
     <div class="section-body">
@@ -651,41 +610,33 @@ canvas {
         <div class="ctrl-hints"><span>30% (cautious)</span><span>100% (full)</span></div>
       </div>
       <div class="ctrl">
-        <div class="ctrl-label"><span class="ctrl-name">maxSMBBasalMinutes</span><span class="ctrl-val" id="v-smbMin">30 min</span></div>
-        <input type="range" id="s-smbMin" min="15" max="120" step="5" value="30" oninput="update()">
+        <div class="ctrl-label"><span class="ctrl-name">maxSMBBasalMinutes</span><span class="ctrl-val" id="v-smbMin">15 min</span></div>
+        <input type="range" id="s-smbMin" min="15" max="120" step="5" value="15" oninput="update()">
         <div class="ctrl-hints"><span>15 min (IOB ≤ -0.2)</span><span>120 min</span></div>
-        <div class="ctrl-hints v63-note" id="note-smbMin" style="display:none"><span>Boost 6.3.2 sets this to 15 min the first time it runs. You can change it after that.</span></div>
+        <div class="ctrl-hints"><span>Boost sets this to 15 min the first time it runs. You can change it after that.</span></div>
       </div>
       <div class="ctrl">
-        <div class="ctrl-label"><span class="ctrl-name">maxUAMSMBBasalMinutes</span><span class="ctrl-val" id="v-uamSmbMin">15 min</span></div>
-        <input type="range" id="s-uamSmbMin" min="15" max="120" step="5" value="15" oninput="update()">
+        <div class="ctrl-label"><span class="ctrl-name">maxUAMSMBBasalMinutes</span><span class="ctrl-val" id="v-uamSmbMin">20 min</span></div>
+        <input type="range" id="s-uamSmbMin" min="15" max="120" step="5" value="20" oninput="update()">
         <div class="ctrl-hints"><span>15 min (IOB &gt; -0.2)</span><span>120 min</span></div>
-        <div class="ctrl-hints v63-note" id="note-uamSmbMin" style="display:none"><span>Boost 6.3.2 sets this to 20 min the first time it runs. You can change it after that.</span></div>
+        <div class="ctrl-hints"><span>Boost sets this to 20 min the first time it runs. You can change it after that.</span></div>
       </div>
-      <div class="toggle-row" style="margin-top:4px">
-        <span class="toggle-label">Enable Percent Scaling</span>
-        <label class="toggle"><input type="checkbox" id="t-percentScale" onchange="update()"><div class="toggle-slider"></div></label>
-      </div>
-      <div class="ctrl" style="margin-top:8px">
-        <div class="ctrl-label"><span class="ctrl-name">Percent Scale Factor</span><span class="ctrl-val" id="v-percentScale">200%</span></div>
-        <input type="range" id="s-percentScale" min="50" max="500" step="10" value="200" oninput="update()">
-        <div class="ctrl-hints"><span>50%</span><span>500% (BG 108–180 amplifier)</span></div>
-        <div class="ctrl-hints v63-note" id="note-percentScale" style="display:none"><span>Boost 6.3.2 has no setting for this. Percent scale is on at 200%, so the simulator uses that.</span></div>
-      </div>
+      <div class="ctrl-hints" style="margin-top:8px"><span>Boost 6.4.4 has no percent scale setting. Percent scale is on at 200%, so the simulator uses that.</span></div>
     </div>
   </div>
 
-  <!-- Boost V6 Engine (V6 tab only) -->
-  <div class="section sec-v6">
+  <!-- Boost V6 meal engine -->
+  <div class="section">
     <div class="section-header" onclick="toggleSection(this)">
       <span>🤖 Boost V6 Engine</span>
       <span class="chevron">▾</span>
     </div>
     <div class="section-body">
       <p style="font-size:0.7rem; color:#64748b; line-height:1.5; margin-bottom:10px;">
-        V6 keeps V1's ISF and replaces the 8-tier SMB with a meal state-machine:
-        <b style="color:#cbd5e1">dose = budget × multiplier(state)</b>.
-        In the app these settings are auto-seeded from your own 14-day history on first activation.
+        In 6.4.4 the base tiers size the SMB and V6 decides what is given, from the same ISF:
+        <b style="color:#cbd5e1">dose = budget × multiplier(state)</b>. Outside a meal state V6 is
+        held to the base tier dose, so these settings change the dose mainly during a meal.
+        In the app they are auto-seeded from your own 14-day history on first activation.
       </p>
       <div class="ctrl">
         <div class="ctrl-label"><span class="ctrl-name">Aggression</span><span class="ctrl-val" id="v-v6Aggression">1.0</span></div>
@@ -709,13 +660,13 @@ canvas {
       </div>
       <div class="ctrl">
         <div class="ctrl-label"><span class="ctrl-name">Committed cap</span><span class="ctrl-val" id="v-committedCap">0.5 U</span></div>
-        <input type="range" id="s-committedCap" min="0" max="2.5" step="0.05" value="0.5" oninput="update()">
-        <div class="ctrl-hints"><span>0 U</span><span>2.5 U — per-cycle COMMITTED hold cap</span></div>
+        <input type="range" id="s-committedCap" min="0" max="5" step="0.05" value="0.5" oninput="update()">
+        <div class="ctrl-hints"><span>0 U</span><span>5.0 U, per-cycle COMMITTED hold cap</span></div>
       </div>
       <div class="ctrl">
         <div class="ctrl-label"><span class="ctrl-name">Early primer ceiling</span><span class="ctrl-val" id="v-primerCapU">0.00 U</span></div>
-        <input type="range" id="s-primerCapU" min="0" max="1" step="0.05" value="0" oninput="update()">
-        <div class="ctrl-hints"><span>0 U (off)</span><span>1.0 U — ApsBoostV5PrimerCapU, auto-config derived</span></div>
+        <input type="range" id="s-primerCapU" min="0" max="2.5" step="0.05" value="0" oninput="update()">
+        <div class="ctrl-hints"><span>0 U (off)</span><span>2.5 U (ApsBoostV5PrimerCapU, auto-config derived)</span></div>
         <div class="ctrl-hints" id="note-primerCapU"><span></span></div>
       </div>
       <div class="toggle-row" style="margin-top:4px">
@@ -745,9 +696,15 @@ canvas {
         <label class="toggle"><input type="checkbox" id="t-mlNull3" onchange="update()"><div class="toggle-slider"></div></label>
       </div>
       <div class="toggle-row" style="margin-top:4px">
-        <span class="toggle-label">In post-exercise window (×0.5)</span>
+        <span class="toggle-label">In the post-exercise recovery window</span>
         <label class="toggle"><input type="checkbox" id="t-postExercise" onchange="update()"><div class="toggle-slider"></div></label>
       </div>
+      <div class="ctrl-hints" style="line-height:1.4"><span>While the window is open the V6 budget is halved, the Bolus Cap and the Boost Scale are
+        multiplied by the SMB Reduction Factor, and the 130% inactivity raise is held back, even if
+        you cancelled Boost's recovery target. The factor here is 0.5, the setting's default. The app
+        multiplies the setting by the kind of exercise (0.8 vigorous aerobic, 1.2 resistance, 1.4
+        light aerobic) and keeps the result between 0.1 and 1.0, which the simulator does not model,
+        nor the recovery target itself or the temp basal under it.</span></div>
       <div class="ctrl" style="margin-top:8px">
         <div class="ctrl-label" style="margin-bottom:6px"><span class="ctrl-name">Prior meal state (snapshot)</span></div>
         <select id="s-v6PriorState" onchange="update()" style="width:100%; padding:7px 9px; background:#0f1117; color:#e2e8f0; border:1px solid #334155; border-radius:7px; font-size:0.82rem;">
@@ -878,8 +835,8 @@ canvas {
         <button class="scenario-btn" onclick="applyScenario('exercise')">Exercise (active + high TT)</button>
         <button class="scenario-btn" onclick="applyScenario('sedentary')">Sedentary / inactive</button>
         <button class="scenario-btn" onclick="applyScenario('nightSleep')">Night Mode near target</button>
-        <button class="scenario-btn" onclick="applyScenario('v6FastCarb')">V6 fast-carb (CONFIRMED)</button>
-        <button class="scenario-btn" onclick="applyScenario('v6SlowMeal')">V6 slow meal (OBSERVING)</button>
+        <button class="scenario-btn" onclick="applyScenario('v6FastCarb')">Fast carbs (CONFIRMED)</button>
+        <button class="scenario-btn" onclick="applyScenario('v6SlowMeal')">Slow meal (OBSERVING)</button>
       </div>
     </div>
   </div>
@@ -892,10 +849,7 @@ canvas {
 <!-- ════════════════════════════════════════════════════════ -->
 <div class="main">
 
-  <!-- ── Boost V1 tab ── -->
-  <div class="tab-page active" id="tab-v1">
-
-    <!-- Status row -->
+  <!-- Status row -->
     <div id="status-row" class="status-row"></div>
 
     <!-- ISF summary -->
@@ -912,16 +866,10 @@ canvas {
           <div class="change-neutral" id="out-profIsf-note">your baseline</div>
         </div>
         <div class="isf-cell">
-          <div class="isf-cell-label">Boost V1 at BG</div>
+          <div class="isf-cell-label">Boost ISF at BG</div>
           <div class="isf-cell-value val-v1" id="out-v1Isf">—</div>
           <div class="isf-cell-unit isf-unit-label">mg/dL per U</div>
           <div id="out-v1-change" class="change-neutral">—</div>
-        </div>
-        <div class="isf-cell">
-          <div class="isf-cell-label">Boost V2 at BG</div>
-          <div class="isf-cell-value val-v2" id="out-v2Isf">—</div>
-          <div class="isf-cell-unit isf-unit-label">mg/dL per U</div>
-          <div id="out-v2-change" class="change-neutral">—</div>
         </div>
         <div class="isf-cell">
           <div class="isf-cell-label">insulinDivisor</div>
@@ -1028,17 +976,14 @@ canvas {
     <div class="card">
       <div class="card-title">
         ISF vs Blood Glucose — Current Settings
-        <span class="badge badge-v1">V1</span>
-        <span class="badge badge-v2">V2</span>
       </div>
       <p style="font-size:0.75rem; color:#64748b; margin-bottom:12px;">
-        Lower ISF = more insulin per <span class="unit-inline">mg/dL</span> of BG error. Both curves assume current TDD and normal target setting.
+        Lower ISF = more insulin per <span class="unit-inline">mg/dL</span> of BG error. The curve assumes current TDD and normal target setting.
         The vertical line marks your current BG.
       </p>
       <canvas id="isfChart"></canvas>
       <div style="display:flex; gap:16px; margin-top:10px; font-size:0.75rem; justify-content:center;">
-        <span style="color:#60a5fa;">── V1 ISF at BG</span>
-        <span style="color:#a78bfa;">── V2 ISF at BG</span>
+        <span style="color:#60a5fa;">── Boost ISF at BG</span>
         <span style="color:#94a3b8; opacity:0.5">── Profile ISF</span>
       </div>
     </div>
@@ -1050,8 +995,7 @@ canvas {
       </p>
       <canvas id="ratioChart"></canvas>
       <div style="display:flex; gap:16px; margin-top:10px; font-size:0.75rem; justify-content:center;">
-        <span style="color:#60a5fa;">── V1 ratio</span>
-        <span style="color:#a78bfa;">── V2 ratio</span>
+        <span style="color:#60a5fa;">── Boost ISF ratio</span>
         <span style="color:#6ee7b7; opacity:0.7">── 1.0 (= profile)</span>
       </div>
     </div>
@@ -1068,32 +1012,6 @@ canvas {
       <div class="card-title">How Settings Affect Max SMB</div>
       <div id="out-smb-sensitivity" style="font-size:0.8rem; color:#94a3b8; line-height:1.9;">—</div>
     </div>
-    <!-- ── V1 BG projection ── -->
-    <div class="card">
-      <div class="card-title" style="display:flex; align-items:center; justify-content:space-between;">
-        <span>V1 BG Projection — Last 30 min + Next 60 min</span>
-        <span id="proj-data-source-v1" style="font-size:0.72rem; color:#64748b; font-weight:400;"></span>
-      </div>
-      <p style="font-size:0.75rem; color:#64748b; margin-bottom:12px; line-height:1.5;">
-        <span style="color:#94a3b8; font-weight:600;">—— Grey</span>: trend only (no SMBs) &nbsp;·&nbsp;
-        <span style="color:#10b981; font-weight:600;">—— Green</span>: with V1 tier SMBs &nbsp;·&nbsp;
-        <span style="color:#a78bfa; font-weight:600;">▲</span> V1 SMB
-      </p>
-      <canvas id="projChartV1" style="width:100%; height:320px;"></canvas>
-      <p style="font-size:0.72rem; color:#64748b; margin-top:10px; font-style:italic;">
-        Illustrative trend arithmetic, not a body simulation — compare doses and states, don't trust the BG numbers.
-      </p>
-    </div>
-    <div class="card">
-      <div class="card-title">Projected V1 SMB Delivery</div>
-      <div id="proj-smb-log-v1" style="font-size:0.78rem; color:#94a3b8; line-height:1.9;">—</div>
-    </div>
-
-  </div><!-- /tab-v1 -->
-
-  <!-- ── Boost V6 tab ── -->
-  <div class="tab-page" id="tab-v6">
-
     <!-- V6 status row -->
     <div id="v6-status-row" class="status-row"></div>
 
@@ -1126,7 +1044,7 @@ canvas {
     <!-- V6 dose breakdown -->
     <div class="card">
       <div class="card-title">
-        V6 Dose Breakdown
+        Dose Breakdown
         <span class="badge badge-live">LIVE</span>
       </div>
       <div style="display:flex; align-items:baseline; gap:8px; margin-bottom:10px;">
@@ -1134,37 +1052,38 @@ canvas {
         <span style="font-size:0.85rem; color:#64748b;">U SMB this cycle</span>
       </div>
       <div style="margin-bottom:12px; padding:8px 14px; background:rgba(96,165,250,0.06); border:1px solid #1d4ed8; border-radius:8px; font-size:0.76rem; color:#93c5fd;" id="out-v6-v1ref">
-        V1 would deliver: — U
+        Base tier dose: — U
       </div>
       <div style="padding:10px 14px; background:#0f1117; border:1px solid #2d3748; border-radius:8px; font-size:0.74rem; color:#94a3b8; line-height:1.7;" id="out-v6-breakdown">—</div>
     </div>
 
-    <!-- V6 BG projection -->
+    <!-- BG projection -->
     <div class="card">
       <div class="card-title" style="display:flex; align-items:center; justify-content:space-between;">
-        <span>V6 BG Projection — Last 30 min + Next 60 min</span>
-        <span id="proj-data-source-v6" style="font-size:0.72rem; color:#64748b; font-weight:400;"></span>
+        <span>BG Projection — Last 30 min + Next 60 min</span>
+        <span id="proj-data-source" style="font-size:0.72rem; color:#64748b; font-weight:400;"></span>
       </div>
       <p style="font-size:0.75rem; color:#64748b; margin-bottom:12px; line-height:1.5;">
         <span style="color:#94a3b8; font-weight:600;">—— Grey</span>: trend only (no SMBs) &nbsp;·&nbsp;
-        <span style="color:#fbbf24; font-weight:600;">—— Amber</span>: with V6 engine SMBs &nbsp;·&nbsp;
-        <span style="color:#fbbf24; font-weight:600;">▼</span> V6 SMB (state-machine chained cycle-by-cycle)
+        <span style="color:#fbbf24; font-weight:600;">—— Amber</span>: with Boost 6.4.4 SMBs &nbsp;·&nbsp;
+        <span style="color:#fbbf24; font-weight:600;">▼</span> SMB, with the meal state chained cycle by cycle
       </p>
-      <canvas id="projChartV6" style="width:100%; height:320px;"></canvas>
+      <canvas id="projChart" style="width:100%; height:320px;"></canvas>
       <p style="font-size:0.72rem; color:#64748b; margin-top:10px; font-style:italic;">
         Illustrative trend arithmetic, not a body simulation — compare doses and states, don't trust the BG numbers.
       </p>
     </div>
     <div class="card">
-      <div class="card-title">Projected V6 SMB Delivery</div>
-      <div id="proj-smb-log-v6" style="font-size:0.78rem; color:#94a3b8; line-height:1.9;">—</div>
+      <div class="card-title">Projected SMB Delivery</div>
+      <div id="proj-smb-log" style="font-size:0.78rem; color:#94a3b8; line-height:1.9;">—</div>
     </div>
-
-  </div><!-- /tab-v6 -->
 
 </div><!-- /main -->
 </div><!-- /app -->
 
+
+<!-- The dosing engine. Shared with the Boost analyser, so it holds no page markup and reads no DOM. -->
+<script src="boost_engine.js"></script>
 
 <script>
 // ════════════════════════════════════════════════════════════
@@ -1317,798 +1236,6 @@ function setUnit(unit) {
   update();
 }
 
-// Core math — mirrors Boost plugin Kotlin exactly
-// ════════════════════════════════════════════════════════════
-
-function calcInsulinDivisor(peak) {
-  // From OpenAPSBoostPlugin.kt line 594
-  return peak < 60 ? (90 - peak) + 30 : (90 - peak) + 40;
-}
-
-function capBg(bg, cap) {
-  return bg > cap ? cap + (bg - cap) / 3.0 : bg;
-}
-
-// ISF at normalTarget using V1 formula (1800/TDD·ln)
-function calcSensNormalTargetV1(tdd, normalTarget, divisor) {
-  if (tdd <= 0) return null;
-  const logTerm = Math.log(normalTarget / divisor + 1);
-  if (logTerm <= 0) return null;
-  return 1800.0 / (tdd * logTerm);
-}
-
-// ISF at normalTarget using V2 formula (2300/ln·TDD²·0.02) — Chris Wilson
-function calcSensNormalTargetV2(tdd, normalTarget, divisor) {
-  if (tdd <= 0) return null;
-  const logTerm = Math.log(normalTarget / divisor + 1);
-  if (logTerm <= 0) return null;
-  return 2300.0 / (logTerm * tdd * tdd * 0.02);
-}
-
-// ISF at a given BG using getIsfByProfile (DetermineBasalBoost.kt line 60-68)
-// sensNT = sensNormalTarget (already computed by V1 or V2)
-// velocity: 0-1 (V2 is always 1.0)
-function calcIsfAtBg(bg, sensNT, normalTarget, divisor, velocity, bgCap) {
-  let bgAdj = capBg(bg, bgCap);
-  bgAdj = Math.max(bgAdj, 1);
-  const sensBG = Math.log(bgAdj / divisor + 1);
-  if (sensBG <= 0) return sensNT;
-  const scaler = Math.log(normalTarget / divisor + 1) / sensBG;
-  return sensNT * (1 - (1 - scaler) * velocity);
-}
-
-// ════════════════════════════════════════════════════════════
-// Boost V6 engine (faithful JS port of openAPSBoostV5)
-// ────────────────────────────────────────────────────────────
-// V6 is a pure SMB-OVERRIDE on top of V1. It does NOT recompute
-// ISF/sensitivity — it consumes V1's insulinReq (baseInsulinReq,
-// which already carries DynISF + TDD + autosens) and replaces the
-// 8-tier SMB with: finalDose = aggression_budget × action_multiplier(state)
-// → velocity-scale → state-cap → ordered safety gates.
-// Ports: DetermineBasalBoostV5 / MealSignalScore / MealHypothesis /
-//        AggressionBudget / MealActionMultiplier / SafetyGates.
-// ════════════════════════════════════════════════════════════
-const V6 = {
-  // ── MealSignalScore.kt weights (sum 1.07) ──
-  W_DELTA: 0.30, W_DELTA_ACCL: 0.16, W_ML: 0.20, W_NOT_LOW: 0.12,
-  W_MEAL_TOD: 0.10, W_NOT_EX: 0.04, W_SUSTAINED: 0.15,
-  ML_RENORM_FACTOR: 1.07 / (1.07 - 0.20), // ≈1.2299 — weights sum to 1.07 not 1.0 (2026-07-06 parity fix; matches Kotlin/Trio)
-  ML_RENORM_AFTER_CYCLES: 3,             // renorm only after ≥3 consecutive null-ML cycles
-  NOT_LOW_FLOOR: 0.4,                    // notRecentlyLow floor (continuous term, MealSignalScore.kt:183-186)
-  // ── MealHypothesis.kt thresholds ──
-  ENTER_OBSERVING: 0.44, CONFIRM_SCORE: 0.55, CONFIRM_OFFSET: 30.0,
-  CONFIRM_MIN_AGE: 2, FALLBACK_IDLE_SCORE: 0.36, FALLBACK_IDLE_AGE: 2,
-  RECOVER_DECEL: -5.0, RECOVER_IDLE_SCORE: 0.18,
-  RECOVER_REENGAGE_ACCL: 10.0, RECOVER_REENGAGE_DELTA: 3.0,
-  RECOVER_REENGAGE_OFFSET: 20.0, RECOVER_REENGAGE_MIN_AGE: 1,
-  // 6.3.0 only (MealHypothesis.kt RECOVERING_ENTRY_MAX_DELTA / RECOVERING_REENGAGE_RISE_DELTA)
-  RECOVER_ENTRY_MAX_DELTA: 3.0, RECOVER_REENGAGE_RISE_DELTA: 8.0,
-  // fast-carb fast-path (2026-06-16) + post-hypo rescue guard (2026-07-02)
-  // 2026-07-03 retune: Δ 8→6, accl 15→10, score 0.60→0.65 (replay sweep: +21 meals ~9 min earlier, false fires 39%→32%)
-  FC_DELTA: 6.0, FC_ACCL: 10.0, FC_SCORE: 0.65, FC_MIN_RECENT_LOW: 80.0,
-  // 2026-07-02 confirm dose-adequacy gate (DetermineBasalBoostV5.kt:166-169, MealHypothesis.kt:109)
-  CONFIRM_FLOOR_FRAC_OF_CONFIRMED_CAP: 0.8,
-  // 2026-07-06 pin: the committedCap term of the confirm floor is capped at the factory 0.5 so a
-  // user-raised Committed cap can't tighten the confirm gate (MealHypothesis.kt:140,151-155).
-  CONFIRM_FLOOR_COMMITTED_TERM_MAX: 0.5,
-  // ── MealActionMultiplier.kt ──
-  ACTION: { IDLE: 1.0, OBSERVING: 0.3, CONFIRMED: 1.8, COMMITTED: 1.0, RECOVERING: 0.4 },
-  // ── AggressionBudget.kt ──
-  BUDGET_FLOOR: 0.30, ML_HYPO_THRESHOLD: 0.30, ML_HYPO_FLOOR: 0.50, POST_EX_SCALE: 0.50,
-  // ── DetermineBasalBoostV5.kt dose calibration ──
-  VEL_RISE_HI: 50.0, VEL_RISE_LO: 25.0, VEL_FLOOR: 0.40,
-  // Kotlin constant DEFAULTS (MAX_CONFIRMED_COMMIT_DOSE_U / MAX_COMMITTED_DOSE_U); the RUNTIME
-  // caps are the user prefs DoubleKey.ApsBoostV5ConfirmedCapU (default 2.5, 0–7.5) and
-  // ApsBoostV5CommittedCapU (default 0.5, 0–2.5) — surfaced as sliders in this simulator.
-  DEFAULT_CAP_CONFIRMED: 1.0, DEFAULT_CAP_COMMITTED: 0.25,
-  // Early primer (DetermineBasalBoostV5 PRIMER_* constants, sizing as reworked 2026-07-30).
-  PRIMER_ACCEL_THRESHOLD: 10.0,      // 6.2.0 trigger: deltaAccl above this
-  PRIMER_RISE_SHORT_AVG_MIN: 3.0,    // 6.3.0 trigger: shortAvgDelta at or above this
-  PRIMER_MIN_RECENT_LOW_MGDL: 80.0,  // no low below this in the recent window
-  PRIMER_DELTA_MIN: 3.0,             // delta floor for the gate
-  PRIMER_DELTA_RAMP_LO: 1.5, PRIMER_DELTA_FULL: 8.0,   // fRise ramp
-  PRIMER_BG_LO: 90.0, PRIMER_BG_LO_SPAN: 20.0,         // fBg lower shoulder
-  PRIMER_BG_CEIL: 220.0, PRIMER_BG_FADE: 40.0,         // fBg upper fade
-  // ── SafetyGates.kt ──
-  IOB_T0: 0.50, IOB_T1: 0.70, IOB_T2: 0.85,
-  IOB_S1: 0.85, IOB_S2: 0.60, IOB_S3: 0.40,
-  DECEL_FULL: -15.0, DECEL_FLOOR: 0.30, DECEL_VEL_FALLBACK: 8.0,
-  MAX_DELTA_RATIO: 0.30,           // maxDelta > 0.30 × bg hard-disables (SafetyGates.kt:121-123)
-  DEFAULT_LGS_THRESHOLD: 80.0,     // minGuard threshold = lgsThreshold (default 80)
-  SPIKE_CAP_MULT: 2.5,
-};
-
-function clamp01(x) { return Math.max(0, Math.min(1, x)); }
-function clipNorm(v, lo, hi) { return hi <= lo ? 0 : Math.max(0, Math.min(1, (v - lo) / (hi - lo))); }
-
-// Phase 1.a — meal_signal_score (MealSignalScore.kt)
-// Returns { score, renorm, terms }. ML weight is dropped + renormalized ONLY after ≥3
-// consecutive null-ML cycles (mlNullStreak); a briefly-null model contributes 0 at full weights.
-function v6MealScore(m) {
-  const deltaTerm    = clipNorm(m.delta, 0, 20.0);
-  const deltaAcclTerm= clipNorm(m.deltaAccl, 0, 30.0);
-  // Continuous notRecentlyLow: max(0.4, clipNormalize(recentLowBg, 70, 100))
-  const notLowTerm   = Math.max(V6.NOT_LOW_FLOOR, clipNorm(m.recentLowBg, 70.0, 100.0));
-  const todTerm      = v6MealTimeOfDay(m.hour);
-  const notExTerm    = m.exercising ? 0.0 : 1.0;
-  const sustainedTerm= clipNorm(m.cumRise30, 20.0, 60.0);
-  const mlNull = (m.mlMealLikely == null);
-  const renorm = mlNull && (m.mlNullStreak || 0) >= V6.ML_RENORM_AFTER_CYCLES;
-  // 6-feature partial sum (everything except ML)
-  const partial = V6.W_DELTA*deltaTerm + V6.W_DELTA_ACCL*deltaAcclTerm
-    + V6.W_NOT_LOW*notLowTerm + V6.W_MEAL_TOD*todTerm
-    + V6.W_NOT_EX*notExTerm + V6.W_SUSTAINED*sustainedTerm;
-  const raw = renorm
-    ? V6.ML_RENORM_FACTOR * partial                       // drop ML, rescale the rest
-    : partial + V6.W_ML * (mlNull ? 0.0 : m.mlMealLikely); // null-but-<3-cycles: term = 0, no rescale
-  return {
-    score: clamp01(raw), renorm,
-    terms: { deltaTerm, deltaAcclTerm, notLowTerm, todTerm, notExTerm, sustainedTerm },
-  };
-}
-
-// Gaussian meal-time-of-day bumps at 08:00, 13:00, 19:00 (width 2h — MealSignalScore.kt:195-205)
-function v6MealTimeOfDay(hour) {
-  const peaks = [8, 13, 19], sigma = 2.0;
-  let best = 0;
-  peaks.forEach(p => {
-    const g = Math.exp(-Math.pow(hour - p, 2) / (2 * sigma * sigma));
-    if (g > best) best = g;
-  });
-  return best;
-}
-
-// deltaDeclining helper (MealHypothesis.kt:315-322): strict monotonic decline over the window.
-// The plugin feeds [longAvgDelta, shortAvgDelta, delta] as its 3-point history.
-function v6DeltaDeclining(history) {
-  if (!history || history.length < 3) return false;
-  const tail = history.slice(-3);
-  for (let i = 0; i < tail.length - 1; i++) {
-    if (tail[i] <= tail[i + 1]) return false;
-  }
-  return true;
-}
-
-// Phase 1.b — state machine step (MealHypothesis.kt step()). st carries hysteresis:
-// { state, age, maxScore, maxOffset, committed }.
-// NOTE age semantics match Kotlin: all age gates check the PRE-increment age (age enters a state
-// at 0 and increments on each non-transition cycle), so OBSERVING→CONFIRMED is first possible on
-// the 4th OBSERVING cycle (age ≥ 2 seen on the cycle after the 2nd increment).
-function v6MealStep(st, m) {
-  const score = m.score;
-  const offset = m.eventualBgOffset;  // eventualBg − targetBg (signed)
-  // fast-carb fast-path: pref toggle AND post-hypo rescue guard (recentLowBg ≥ 80) AND awake,
-  // not exercising, sharp + accelerating + score-corroborated rise.
-  const fcEnabled = m.fastCarbConfirmEnabled && m.recentLowBg >= V6.FC_MIN_RECENT_LOW;
-  const fastPath = fcEnabled && !m.asleep && !m.exercising
-    && m.delta >= V6.FC_DELTA && m.deltaAccl >= V6.FC_ACCL && score >= V6.FC_SCORE;
-  // confirmDoseAdequate: 2026-07-02 dose-adequacy gate, computed by the caller (v6Decide).
-  // Defaults true (fast path and legacy callers unaffected).
-  const doseAdequate = m.confirmDoseAdequate !== false;
-
-  switch (st.state) {
-    case 'IDLE':
-      if (fastPath) return { state:'CONFIRMED', age:0, maxScore:0, maxOffset:0, committed:true };
-      if (score >= V6.ENTER_OBSERVING) return { state:'OBSERVING', age:0, maxScore:score, maxOffset:offset, committed:false, prevScore:score };
-      return { state:'IDLE', age:st.age + 1, maxScore:0, maxOffset:0, committed:false };
-    case 'OBSERVING': {
-      const newMaxScore = Math.max(st.maxScore, score);
-      const newMaxOffset = Math.max(st.maxOffset, offset);
-      // 2026-07-03 sustained-score early-confirm (MealHypothesis.kt:237-239): the age gate opens one
-      // cycle early when the CURRENT score is ≥ CONFIRM_SCORE and it was also ≥ CONFIRM_SCORE on the
-      // previous cycle (scoreReadyStreak) — a sustained-ready score, not a transient peak.
-      const scoreReadyStreak = st.prevScore != null && st.prevScore >= V6.CONFIRM_SCORE;
-      const ageEligible = st.age >= V6.CONFIRM_MIN_AGE
-        || (st.age >= V6.CONFIRM_MIN_AGE - 1 && score >= V6.CONFIRM_SCORE && scoreReadyStreak);
-      const confirmEligible = ageEligible
-        && newMaxScore >= V6.CONFIRM_SCORE
-        && newMaxOffset >= V6.CONFIRM_OFFSET
-        && doseAdequate
-        && !st.committed;
-      if (fastPath && !st.committed) return { state:'CONFIRMED', age:0, maxScore:0, maxOffset:0, committed:true };
-      if (confirmEligible) return { state:'CONFIRMED', age:0, maxScore:0, maxOffset:0, committed:true };
-      if (score < V6.FALLBACK_IDLE_SCORE && st.age >= V6.FALLBACK_IDLE_AGE)
-        return { state:'IDLE', age:0, maxScore:0, maxOffset:0, committed:false };
-      return { state:'OBSERVING', age:st.age + 1, maxScore:newMaxScore, maxOffset:newMaxOffset, committed:st.committed, prevScore:score };
-    }
-    case 'CONFIRMED':
-      // CONFIRMED_TO_COMMITTED_AGE = 0 → true single-cycle commit (Fix 6)
-      return { state:'COMMITTED', age:0, maxScore:0, maxOffset:0, committed:true };
-    case 'COMMITTED': {
-      // BOTH required: delta_accl < −5 AND delta strictly declining over 2 cycles.
-      // 6.3.0 also needs delta below 3, so a rise that only slows stays COMMITTED.
-      const backOff = m.deltaAccl < V6.RECOVER_DECEL && m.deltaDeclining
-        && (!m.v63 || m.delta < V6.RECOVER_ENTRY_MAX_DELTA);
-      if (backOff) return { state:'RECOVERING', age:0, maxScore:0, maxOffset:0, committed:true };
-      return { state:'COMMITTED', age:st.age + 1, maxScore:0, maxOffset:0, committed:true };
-    }
-    case 'RECOVERING': {
-      // 6.3.0 also re-engages on a fast rise (delta > 8) without acceleration.
-      const reEngage = st.age >= V6.RECOVER_REENGAGE_MIN_AGE
-        && offset > V6.RECOVER_REENGAGE_OFFSET
-        && ((m.deltaAccl > V6.RECOVER_REENGAGE_ACCL && m.delta > V6.RECOVER_REENGAGE_DELTA)
-          || (m.v63 && m.delta > V6.RECOVER_REENGAGE_RISE_DELTA));
-      if (reEngage) return { state:'COMMITTED', age:0, maxScore:0, maxOffset:0, committed:true };
-      if (m.delta < 0 || score < V6.RECOVER_IDLE_SCORE)
-        return { state:'IDLE', age:0, maxScore:0, maxOffset:0, committed:false };
-      return { state:'RECOVERING', age:st.age + 1, maxScore:0, maxOffset:0, committed:true };
-    }
-  }
-  return { ...st };
-}
-
-// Phase 1.c — aggression budget (AggressionBudget.kt)
-function v6MlHypoScale(mlHypoRisk, hypoCautionKnob) {
-  if (mlHypoRisk == null || mlHypoRisk <= V6.ML_HYPO_THRESHOLD) return 1.0;
-  const span = 1.0 - V6.ML_HYPO_THRESHOLD;          // 0.70
-  const knob = Math.max(1.0, hypoCautionKnob);      // [1,2]
-  const reduction = Math.min(1.0, Math.max(0.0, (mlHypoRisk - V6.ML_HYPO_THRESHOLD) / span * knob));
-  const floor = V6.ML_HYPO_FLOOR / knob;            // 0.50 @1.0 → 0.25 @2.0
-  return Math.max(floor, 1.0 - reduction);
-}
-function v6Budget(baseInsulinReq, mlHypoRisk, inPostEx, knobs) {
-  const mlScale  = v6MlHypoScale(mlHypoRisk, knobs.hypoCaution);
-  const postEx   = inPostEx ? V6.POST_EX_SCALE : 1.0;
-  const sens     = Math.max(0.8, Math.min(1.2, knobs.sensitivity));
-  const modified = baseInsulinReq * mlScale * postEx * sens;
-  // 6.3.0 divides the floor by Hypo Caution (AggressionBudget.kt floorBudget).
-  const floorFrac = knobs.v63 ? V6.BUDGET_FLOOR / Math.max(1.0, knobs.hypoCaution) : V6.BUDGET_FLOOR;
-  return { budget: Math.max(floorFrac * baseInsulinReq, modified), mlScale, postEx, sens, floorFrac };
-}
-
-// Phase 2 — action multiplier (aggression knob scales only CONFIRMED)
-function v6ActionMult(state, aggKnob) {
-  const base = V6.ACTION[state];
-  return state === 'CONFIRMED' ? base * aggKnob : base;
-}
-
-// Phase 2.5 — velocity-scaled dose factor
-function v6VelocityFactor(cumRise30) {
-  if (cumRise30 >= V6.VEL_RISE_HI) return 1.0;
-  if (cumRise30 <= V6.VEL_RISE_LO) return V6.VEL_FLOOR;
-  const frac = (cumRise30 - V6.VEL_RISE_LO) / (V6.VEL_RISE_HI - V6.VEL_RISE_LO);
-  return V6.VEL_FLOOR + (1.0 - V6.VEL_FLOOR) * frac;
-}
-// State-specific dose caps. Runtime caps come from the user prefs / sliders
-// (confirmedCapU default 2.5, committedCapU default 0.5) — NOT the Kotlin constant defaults.
-// 6.3.0 caps RECOVERING at the committed cap as well.
-function v6StateCap(state, dose, confirmedCapU, committedCapU, v63) {
-  if (state === 'CONFIRMED') return Math.min(dose, confirmedCapU);
-  if (state === 'COMMITTED' || (v63 && state === 'RECOVERING')) return Math.min(dose, committedCapU);
-  return dose;
-}
-
-// Phase 3 — ordered safety gates (SafetyGates.kt applyPhase3, order load-bearing).
-// NOTE: sleep is NOT a Phase-3 gate — it's handled at the override site (v6Override), where the
-// result falls back to V1's base SMB, not 0.
-function v6Gates(dose, m) {
-  const gates = [];
-  // ── HARD gates (short-circuit to 0) ──
-  if (!m.microBolusAllowed)
-    return { dose: 0, hard: 'enable_smb_pre_checks (SMBs not allowed)', gates };
-  const lgs = m.lgsThreshold != null ? m.lgsThreshold : V6.DEFAULT_LGS_THRESHOLD;
-  if (m.minGuardBg < lgs)
-    return { dose: 0, hard: `minGuardBG ${Math.round(m.minGuardBg)} < lgsThreshold ${Math.round(lgs)}`, gates };
-  if (m.maxDelta > V6.MAX_DELTA_RATIO * m.bg)
-    return { dose: 0, hard: `maxDelta ${m.maxDelta.toFixed(1)} > 0.30×BG ${(V6.MAX_DELTA_RATIO * m.bg).toFixed(1)}`, gates };
-  // ── IOB headroom clamp: dose = min(dose, maxIob − iob) (SafetyGates.kt:125-131) ──
-  let d = dose;
-  const headroom = Math.max(0, m.maxIob - m.iob);
-  let maxIobClamped = false;
-  if (d > headroom) {
-    d = headroom; maxIobClamped = true;
-    gates.push(`maxIOB headroom clamp → ${headroom.toFixed(2)}U`);
-  }
-  // ── SOFT gates (ordered, multiplicative) — iobHeadroomBrake FIRST ──
-  const frac = m.maxIob > 0 ? m.iob / m.maxIob : 0;
-  const iobBrake = frac < V6.IOB_T0 ? 1.0 : frac < V6.IOB_T1 ? V6.IOB_S1 : frac < V6.IOB_T2 ? V6.IOB_S2 : V6.IOB_S3;
-  if (iobBrake < 1.0) { gates.push(`IOB-headroom brake ×${iobBrake.toFixed(2)}`); d *= iobBrake; }
-  // postActionRiskCheck runs here in Kotlin (wired live via riskAtProjectedIob, OpenAPSBoostV5Plugin
-  // :407-412) but with the v12 risk model it effectively never fires — the projected-risk delta
-  // never exceeds the +0.15 trigger at SMB-scale IOB changes — so the simulator omits it.
-  // deceleration brake (V1-anchored ease-off)
-  let decel = 1.0;
-  if (!(m.delta > V6.DECEL_VEL_FALLBACK || m.deltaAccl >= 0)) {
-    const a = Math.max(V6.DECEL_FULL, m.deltaAccl);
-    decel = V6.DECEL_FLOOR + (a - V6.DECEL_FULL) / (0 - V6.DECEL_FULL) * (1 - V6.DECEL_FLOOR);
-    decel = Math.max(V6.DECEL_FLOOR, Math.min(1.0, decel));
-    gates.push(`decel-brake ×${decel.toFixed(2)}`); d *= decel;
-  }
-  // sensor-quality
-  if (m.flatBGs) { gates.push('sensor-quality ×0.70'); d *= 0.7; }
-  // ── FINAL clamp: pump rounding → spike cap → floor ──
-  d = Math.floor(d / 0.05 + 1e-9) * 0.05;
-  const spikeCap = V6.SPIKE_CAP_MULT * m.baseInsulinReq;
-  let spikeCapped = false;
-  if (d > spikeCap) { d = spikeCap; spikeCapped = true; gates.push(`spike-cap ${spikeCap.toFixed(2)}U`); }
-  d = Math.max(0, d);
-  return { dose: d, hard: null, gates, iobBrake, decel, spikeCapped, maxIobClamped };
-}
-
-// Top-level V6 decision. baseInsulinReq = V1's insulinReq (same starting point as the tiers).
-// prevState = MealHypothesisState; returns the new state so the projection can chain cycles.
-// knobs = { aggression, hypoCaution, sensitivity, confirmedCap, committedCap }.
-// Mirrors DetermineBasalBoostV5.decide(): budget is hoisted BEFORE the state step so the
-// OBSERVING→CONFIRMED dose-adequacy gate can size the prospective (velocity-scaled) commit-shot.
-function v6Decide(baseInsulinReq, m, prevState, knobs) {
-  const confirmedCap = knobs.confirmedCap != null ? knobs.confirmedCap : V6.DEFAULT_CAP_CONFIRMED;
-  const committedCap = knobs.committedCap != null ? knobs.committedCap : V6.DEFAULT_CAP_COMMITTED;
-  const scoreRes = v6MealScore(m);
-  const score = scoreRes.score;
-  const bud = v6Budget(baseInsulinReq, m.mlHypoRisk, m.inPostEx, knobs);
-  const velFactor = v6VelocityFactor(m.cumRise30);
-  // 2026-07-02 confirm dose-adequacy gate: the DELIVERED shot (incl. velocity scaling) must beat
-  // min(committedCapU, 0.8 × confirmedCapU) or the per-session confirm token isn't spent.
-  const prospectiveShot = bud.budget * v6ActionMult('CONFIRMED', knobs.aggression) * velFactor;
-  const confirmFloor = Math.min(Math.min(committedCap, V6.CONFIRM_FLOOR_COMMITTED_TERM_MAX), V6.CONFIRM_FLOOR_FRAC_OF_CONFIRMED_CAP * confirmedCap);
-  const confirmDoseAdequate = prospectiveShot > confirmFloor;
-  const deltaDeclining = m.deltaDeclining != null ? m.deltaDeclining : v6DeltaDeclining(m.deltaHistory);
-  const stepIn = { ...m, score, confirmDoseAdequate, deltaDeclining };
-  const newState = v6MealStep(prevState, stepIn);
-  const st = newState.state;
-  const actionMult = v6ActionMult(st, knobs.aggression);
-  const rawDose = bud.budget * actionMult;
-  const velScaled = rawDose * velFactor;
-  const capped = v6StateCap(st, velScaled, confirmedCap, committedCap, knobs.v63);
-  const stateCapped = capped < velScaled - 1e-9;
-  const gated = v6Gates(capped, m);
-  // ===== Early primer (DetermineBasalBoostV5.primerSizing) =====
-  // Computed once the state is known and applied after the dose is finalised. Fires once per meal
-  // session, so the simulator exposes "already primed this session" rather than holding session
-  // state. primerCapU is a ceiling, scaled down by rise, BG, IOB headroom and the ML hypo damper.
-  // The netting of primer insulin off a later commit-shot is not modelled.
-  const primerCap = knobs.primerCapU || 0;
-  let primerBolusU = 0, primerReason = null;
-  if (primerCap <= 0) {
-    primerReason = 'off (cap 0)';
-  } else if (st !== 'OBSERVING') {
-    primerReason = `state ${st} (primer fires in OBSERVING only)`;
-  } else if (m.primerAlreadyApplied) {
-    primerReason = 'already primed this session';
-  } else if (knobs.v63 && newState.committed) {
-    primerReason = 'a meal was already committed this session';
-  } else if (!(m.delta >= V6.PRIMER_DELTA_MIN)) {
-    primerReason = `delta ${m.delta.toFixed(1)} below ${V6.PRIMER_DELTA_MIN}`;
-  } else if (knobs.v63 && !(m.shortAvgDelta >= V6.PRIMER_RISE_SHORT_AVG_MIN)) {
-    primerReason = `short avg delta ${m.shortAvgDelta.toFixed(1)} below ${V6.PRIMER_RISE_SHORT_AVG_MIN}`;
-  } else if (!knobs.v63 && !(m.deltaAccl > V6.PRIMER_ACCEL_THRESHOLD)) {
-    primerReason = `accel ${m.deltaAccl.toFixed(1)} ≤ ${V6.PRIMER_ACCEL_THRESHOLD}`;
-  } else if (m.recentLowBg < V6.PRIMER_MIN_RECENT_LOW_MGDL) {
-    primerReason = `recent low ${Math.round(m.recentLowBg)} < ${V6.PRIMER_MIN_RECENT_LOW_MGDL}`;
-  } else if (m.asleep) {
-    primerReason = 'asleep';
-  } else if (m.exercising) {
-    primerReason = 'exercising';
-  } else if (m.recentLowBg < 75) {
-    primerReason = 'post-rescue window';
-  } else if (gated.hard) {
-    primerReason = 'a hard gate fired';
-  } else {
-    const fRise = clamp01((m.delta - V6.PRIMER_DELTA_RAMP_LO) / (V6.PRIMER_DELTA_FULL - V6.PRIMER_DELTA_RAMP_LO));
-    const fBg = clamp01((m.bg - V6.PRIMER_BG_LO) / V6.PRIMER_BG_LO_SPAN) * clamp01((V6.PRIMER_BG_CEIL - m.bg) / V6.PRIMER_BG_FADE);
-    const fIob = m.maxIob > 0 ? clamp01(1 - m.iob / m.maxIob) : 0;
-    const fMl = clamp01(bud.mlScale);
-    const target = primerCap * fRise * fBg * fIob * fMl;
-    let amt = Math.min(target, Math.max(0, m.maxIob - m.iob));
-    if (m.roundSmbTo > 0) amt = Math.floor(amt / m.roundSmbTo + 1e-9) * m.roundSmbTo;
-    amt = Math.min(amt, target);
-    const why = `ceiling ${primerCap.toFixed(2)}U × rise ${fRise.toFixed(2)} × BG ${fBg.toFixed(2)} × IOB ${fIob.toFixed(2)} × ML ${fMl.toFixed(2)}`;
-    if (amt > 0) { primerBolusU = amt; primerReason = why; }
-    else primerReason = `sized to 0 (${why})`;
-  }
-  const doseWithPrimer = Math.min(gated.dose + primerBolusU, Math.max(0, m.maxIob - m.iob));
-  return {
-    primerBolusU, primerReason, doseBeforePrimer: gated.dose,
-    state: st, prevState: prevState.state, score, scoreTerms: scoreRes.terms, renorm: scoreRes.renorm,
-    budget: bud.budget, floorFrac: bud.floorFrac, mlScale: bud.mlScale, postEx: bud.postEx, sens: bud.sens,
-    actionMult, rawDose, velFactor, velScaled, capped, stateCapped, confirmedCap, committedCap,
-    prospectiveShot, confirmFloor, confirmDoseAdequate,
-    finalDose: doseWithPrimer, hard: gated.hard, gates: gated.gates,
-    spikeCapped: gated.spikeCapped, maxIobClamped: gated.maxIobClamped,
-    eventualBgOffset: m.eventualBgOffset, newStateObj: newState,
-  };
-}
-
-function v6FreshState() { return { state: 'IDLE', age: 0, maxScore: 0, maxOffset: 0, committed: false }; }
-
-// ── Override site (OpenAPSBoostPlugin.kt:1289-1321) ─────────────────────────
-// The shipped V6 is an SMB OVERRIDE on top of V1: V1 computes its own SMB first (v1WouldDose)
-// and V6 replaces it only when allowed. Consequences modelled here:
-//  • asleep / boost-inactive → the override is SKIPPED and V1's base SMB is delivered (NOT 0 U);
-//  • rolling-60-min cumulative SMB cap reached → 0 U this cycle (cap 0 = disabled);
-//  • non-meal-state cap (2026-07-02): unless state is CONFIRMED or COMMITTED, the V6 dose is
-//    clamped to V1's would-dose — V6 may only OUT-dose V1 when it holds a meal hypothesis;
-//  • post-rescue meal-state cap (2026-07-04): inside the post-rescue window the meal-state
-//    exemption is suppressed — CONFIRMED/COMMITTED are ALSO clamped to V1's would-dose, which
-//    V1's aligned tier guard (same 75 mg/dL threshold) has already hypo-restrained. NOTE: the
-//    app computes the window from a 45-min rolling BG minimum (recentLowBG45Min); the sim only
-//    has the 60-min "Lowest BG" slider, so we model it as recentLowBg < 75 — an approximation
-//    in the conservative direction (a low 45-60 min ago keeps the sim's cap on slightly longer).
-function v6Override(v6dec, v1WouldDose, opts) {
-  opts = opts || {};
-  if (opts.asleep) {
-    return { dose: v1WouldDose, mode: 'sleep', overridden: false, nonMealCapped: false, postRescueCapped: false,
-             note: `V6 override suppressed (sleep/night engaged) — V1 base SMB ${v1WouldDose.toFixed(2)}U delivered` };
-  }
-  if (opts.boostInactive) {
-    return { dose: v1WouldDose, mode: 'boost-inactive', overridden: false, nonMealCapped: false, postRescueCapped: false,
-             note: `V6 override skipped (Boost inactive) — V1 base SMB ${v1WouldDose.toFixed(2)}U retained` };
-  }
-  if (opts.cumSmbCap > 0 && (opts.recentSmbVolume60Min || 0) >= opts.cumSmbCap) {
-    return { dose: 0, mode: 'cum-cap', overridden: true, nonMealCapped: false, postRescueCapped: false,
-             note: `V6 suppressed — cumulative 60-min SMB cap reached (${(opts.recentSmbVolume60Min || 0).toFixed(2)}U ≥ ${opts.cumSmbCap.toFixed(2)}U)` };
-  }
-  const inMealState = v6dec.state === 'CONFIRMED' || v6dec.state === 'COMMITTED';
-  const inPostRescueWindow = opts.recentLowBg != null && opts.recentLowBg < 75;
-  // A bolus primer is exempt from the non-meal cap; only the dose it was added to is held to V1's
-  // (OpenAPSBoostPlugin inMealState with primerBolusU > 0, DetermineBasalBoostV5.primerNonMealBound).
-  // The primer never fires in the post-rescue window, so V1 + primer is the bound there as well.
-  const primerU = v6dec.primerBolusU || 0;
-  let dose = (inMealState && !inPostRescueWindow) ? v6dec.finalDose : Math.min(v6dec.finalDose, v1WouldDose + primerU);
-  const capped = dose < v6dec.finalDose - 1e-9;
-  const postRescueCapped = capped && inMealState;
-  const nonMealCapped = capped && !inMealState;
-  // Composed rebound guard (late July 2026, DetermineBasalBoost): inside the post-rescue window the
-  // fallback-tier SMB is scaled DOWN by BG — ~30% below 120 mg/dL, ramping back to full by 170 — to
-  // close the confirm-crash (a modest rebound after a low being over-treated, then crashing again).
-  // It only ever removes insulin. Applied after the cap, so it composes with the restraint above.
-  let reboundScale = 1.0;
-  if (inPostRescueWindow && opts.bg != null && opts.bg < 170 && dose > 0) {
-    reboundScale = opts.bg < 120 ? 0.30 : 0.30 + 0.70 * (opts.bg - 120) / 50;
-    dose = Math.floor(dose * reboundScale / 0.05 + 1e-9) * 0.05;
-  }
-  const reboundScaled = reboundScale < 1.0 - 1e-9;
-  return { dose, mode: 'override', overridden: true, inMealState, inPostRescueWindow, nonMealCapped, postRescueCapped, reboundScaled, reboundScale,
-           note: reboundScaled ? `post-rescue rebound guard: SMB scaled ×${reboundScale.toFixed(2)} (BG ${opts.bg.toFixed(0)}, recent low ${opts.recentLowBg.toFixed(0)}) → ${dose.toFixed(2)}U`
-               : postRescueCapped ? `post-rescue capped from ${v6dec.finalDose.toFixed(2)}U to V1's ${v1WouldDose.toFixed(2)}U (recent low ${opts.recentLowBg.toFixed(0)})`
-               : nonMealCapped   ? `non-meal-capped from ${v6dec.finalDose.toFixed(2)}U to V1's would-dose ${v1WouldDose.toFixed(2)}U (state ${v6dec.state})` : null };
-}
-
-// Build the per-cycle V6 measurement bundle from sim inputs + a calcAll result.
-function v6Measurement(inp, r, opts) {
-  opts = opts || {};
-  const bg          = opts.bg          != null ? opts.bg          : inp.bg;
-  const eventualBG  = opts.eventualBG  != null ? opts.eventualBG  : r.eventualBG;
-  const delta       = opts.delta       != null ? opts.delta       : inp.delta;
-  const shortAvg    = opts.shortAvgDelta != null ? opts.shortAvgDelta : inp.shortAvgDelta;
-  // cumRise30 derived from shortAvgDelta × 6 (OpenAPSBoostV5Plugin.kt:356), clamped ≥ 0
-  const cumRise30   = opts.cumRise30   != null ? opts.cumRise30   : Math.max(0, shortAvg * 6);
-  const baseInsReq  = opts.baseInsulinReq != null ? opts.baseInsulinReq : r.insulinReqV1;
-  const v63 = isV63(inp);
-  return {
-    bg,
-    delta,
-    shortAvgDelta: shortAvg,
-    deltaAccl: opts.deltaAccl != null ? opts.deltaAccl : r.delta_accl,
-    // maxDelta from the plugin: 6.2.0 |delta|; 6.3.0 max(|delta|, shortAvg, longAvg) (SafetyGates.kt v5MaxDelta)
-    maxDelta: opts.maxDelta != null ? opts.maxDelta
-      : v63 ? Math.max(Math.abs(delta), shortAvg, inp.longAvgDelta) : Math.abs(delta),
-    v63,
-    roundSmbTo: 0.05,   // pump bolus step, as the gates' rounding assumes
-    // signed eventualBg − targetBg (MealHypothesis peak-tracks the raw offset)
-    eventualBgOffset: opts.eventualBgOffset != null ? opts.eventualBgOffset : (eventualBG - inp.target),
-    cumRise30,
-    // 3-point delta history [longAvg, shortAvg, delta] for deltaDeclining, as the plugin feeds it
-    deltaHistory: opts.deltaHistory != null ? opts.deltaHistory : [inp.longAvgDelta, shortAvg, delta],
-    deltaDeclining: opts.deltaDeclining,
-    mlMealLikely: inp.noMl ? null : inp.mlMealLikely,
-    mlNullStreak: inp.noMl ? (inp.mlNull3 ? V6.ML_RENORM_AFTER_CYCLES : 1) : 0,
-    mlHypoRisk: inp.mlHypoRisk,
-    recentLowBg: inp.recentLowBg,
-    fastCarbConfirmEnabled: inp.fastCarbConfirm,
-    primerAlreadyApplied: inp.primerUsed,
-    hour: new Date().getHours(),
-    exercising: inp.activityState === 'active',
-    inPostEx: inp.postExercise,
-    asleep: inp.nightMode && inp.nightActive,
-    microBolusAllowed: !r.boostDisabledScale,
-    iob: opts.iob != null ? opts.iob : inp.iob,
-    maxIob: inp.maxIob,   // represents min(boostMaxIob, aapsMaxIob) — OpenAPSBoostV5Plugin.kt:401
-    minGuardBg: Math.min(bg, eventualBG),
-    lgsThreshold: V6.DEFAULT_LGS_THRESHOLD,
-    flatBGs: false,
-    baseInsulinReq: baseInsReq,
-  };
-}
-function v6Knobs(inp) {
-  return {
-    aggression: inp.v6Aggression, hypoCaution: inp.v6HypoCaution, sensitivity: inp.v6Sensitivity,
-    confirmedCap: inp.confirmedCap, committedCap: inp.committedCap,
-    primerCapU: inp.primerCapU,
-    v63: isV63(inp),
-  };
-}
-// Boost 6.3 (AAPS 4.0.0) rules apply unless the inputs ask for 6.2.0 (AAPS 3.4.2.6).
-function isV63(inp) { return inp.simVersion !== '6.2.0'; }
-
-function fmt(v, dp=1) {
-  if (v == null || isNaN(v)) return '—';
-  return v.toFixed(dp);
-}
-
-function calcAll(inp) {
-  const divisor = calcInsulinDivisor(inp.peak);
-
-  // ── Profile % from activity state ─────────────────────────
-  let profilePct;
-  switch (inp.activityState) {
-    case 'active':   profilePct = inp.activityPct;   break;
-    case 'inactive': profilePct = inp.inactivityPct; break;
-    default:         profilePct = 100;               break;
-  }
-  const profileScale = profilePct / 100.0;
-  // globalScale mirrors OpenAPSBoostPlugin.kt line 256: 100.0 / profilePercent
-  const globalScale  = 100.0 / profilePct;
-  const effectiveBasal = inp.basal * profileScale;
-
-  // ── TDD & ISF at normal target ────────────────────────────
-  const adjustedTdd = inp.tdd * inp.tddAdj;
-  const scaledProfileIsf = inp.profIsf * profileScale;
-
-  let sensNTV1, sensNTV2;
-  if (inp.useTdd && adjustedTdd > 0) {
-    sensNTV1 = calcSensNormalTargetV1(adjustedTdd, inp.normTarget, divisor);
-    sensNTV2 = calcSensNormalTargetV2(adjustedTdd, inp.normTarget, divisor);
-  } else {
-    sensNTV1 = scaledProfileIsf;
-    sensNTV2 = scaledProfileIsf;
-  }
-
-  // Apply globalScale (profile %) — mirrors plugin line 310: sensNormalTarget *= globalScale
-  if (sensNTV1 != null) sensNTV1 *= globalScale;
-  if (sensNTV2 != null) sensNTV2 *= globalScale;
-
-  // ── TDD Sensitivity Adjustment ────────────────────────────
-  // mirrors plugin lines 313-316: sensNormalTarget /= ratio  (ratio = 24H/7D)
-  if (inp.adjustSens && inp.sensRatio > 0) {
-    const ratio = Math.max(0.7, Math.min(1.3, inp.sensRatio));
-    if (sensNTV1) sensNTV1 /= ratio;
-    if (sensNTV2) sensNTV2 /= ratio;
-  }
-
-  // ── Temp target ISF adjustment ────────────────────────────
-  // mirrors plugin lines 331-340
-  const halfBasalTarget = 160; // SMBDefaults.half_basal_exercise_target
-  let ttRatioApplied = 1.0;
-  if (inp.tempTarget) {
-    const tt = inp.tempTargetBg;
-    const c  = halfBasalTarget - inp.normTarget;
-    const doAdjust = (inp.highTtSens && tt > inp.normTarget) ||
-                     (inp.lowTtSens  && tt < inp.normTarget);
-    if (doAdjust && c !== 0) {
-      const denom = c + tt - inp.normTarget;
-      if (denom !== 0 && c * denom > 0) {
-        ttRatioApplied = Math.max(0.7, Math.min(1.3, c / denom));
-        if (sensNTV1) sensNTV1 /= ttRatioApplied;
-        if (sensNTV2) sensNTV2 /= ttRatioApplied;
-      }
-    }
-  }
-
-  // ── ISF at current BG ─────────────────────────────────────
-  const bgCapped = capBg(inp.bg, inp.bgCap);
-  const isfV1 = (sensNTV1 != null)
-    ? calcIsfAtBg(inp.bg, sensNTV1, inp.normTarget, divisor, inp.velocity, inp.bgCap)
-    : scaledProfileIsf;
-  const isfV2 = (sensNTV2 != null)
-    ? calcIsfAtBg(inp.bg, sensNTV2, inp.normTarget, divisor, 1.0, inp.bgCap)
-    : scaledProfileIsf;
-
-  // ── SMB max bolus (Tier 8 / IOB-branch selection) ────────
-  // mirrors DetermineBasalBoost.kt lines 1035-1041
-  const smbMinToUse = (inp.iob > -0.2) ? inp.uamSmbMin : inp.smbMin;
-  const maxBasalBolus = effectiveBasal * smbMinToUse / 60.0;  // used ONLY by Tier 8
-
-  // ── insulinReq ────────────────────────────────────────────
-  const insulinReqV1 = Math.max(0, (inp.bg - inp.target) / isfV1);
-
-  // ── Percent scaling divisors ──────────────────────────────
-  // mirrors DetermineBasalBoost.kt lines 1049-1068
-  const baseReqDivisor = 1.0 / inp.insulinReqPct;  // insulinReqPCT in Kotlin
-  // scale_pct: always computed; falls back to baseReqDivisor if percent scale disabled
-  const scale_pct = inp.percentScale
-    ? 100.0 / (inp.percentScaleVal * profileScale)
-    : baseReqDivisor;
-  let scaledDivisor = baseReqDivisor;  // insulinDivisor in Kotlin
-  if (inp.percentScale) {
-    scaledDivisor = inp.bg < 108
-      ? scale_pct
-      : baseReqDivisor - ((Math.abs(inp.bg - 180) / 72) * (baseReqDivisor - scale_pct));
-  }
-
-  // ── Night mode suppression ────────────────────────────────
-  const nightSuppressed = inp.nightMode && inp.nightActive &&
-    (inp.bg < (inp.target + inp.nightOffset)) &&
-    !(inp.nightModeCob && inp.cob > 0);
-
-  // ── Derived dynamics (for tier decision tree) ─────────────
-  // mirrors DetermineBasalBoost.kt — denominator floored at 2.0 to prevent near-zero amplification
-  const delta_accl = Math.abs(inp.shortAvgDelta) > 0.001
-    ? Math.round(100 * (inp.delta - inp.shortAvgDelta) / Math.max(Math.abs(inp.shortAvgDelta), 2.0) * 100) / 100
-    : 0;
-  const uamBoost1 = Math.abs(inp.shortAvgDelta) > 0.001 ? inp.delta / inp.shortAvgDelta : 0;
-  const uamBoost2 = Math.abs(inp.longAvgDelta) > 0.001 ? Math.abs(inp.delta / inp.longAvgDelta) : 0;
-  // Simplified eventualBG: 30-min trend projection using longAvgDelta (6 × 5-min intervals)
-  const eventualBG = inp.bg + inp.longAvgDelta * 6;
-  // Graduated fast-carb rebound detection (mirrors DetermineBasalBoost.kt:1342-1398)
-  const lowTriggered = inp.recentLowBg < 100;                 // recentLowBG < 100 (60-min low)
-  const reversalScore = (inp.longAvgDelta < 0 && inp.delta > 0)
-    ? inp.delta * Math.abs(inp.longAvgDelta) : 0;
-  const fastCarbConditions = (lowTriggered || reversalScore > 30)
-    && inp.cob === 0 && delta_accl > 25;
-  let fastCarbScale = 1.0;
-  let fastCarbRebound = false;
-  if (fastCarbConditions && inp.bg < 170) {
-    // Overrides (Layer D + v4.4.3 Fix D): genuine-spike escapes release the damping
-    const velocityOverride = inp.delta > 10;
-    const eventualBgOverride = eventualBG > inp.target + 100 && inp.recentLowBg >= 75;
-    if ((velocityOverride || eventualBgOverride) && inp.bg > inp.target + 20) {
-      fastCarbScale = 1.0;
-      fastCarbRebound = false;
-    } else {
-      fastCarbScale = inp.bg < 120 ? 0.3 : 0.3 + 0.7 * (inp.bg - 120) / 50;
-      fastCarbRebound = true;
-    }
-  }
-  // v4.4.4 Fix A v2: post-rescue tier block — blocks T3/T4/T5 while the 45-min rolling-min BG
-  // is < 75 (DetermineBasalBoost.kt:1434-1437). The sim's single "lowest BG in last 60 min"
-  // input stands in for the 45-min window.
-  const inPostRescueWindow = inp.recentLowBg < 75;
-
-  // boost_scale = profile.boost_scale × (profileSwitch/100)
-  const boost_scale = inp.scale * profileScale;
-
-  // ── Blocking conditions ───────────────────────────────────
-  const ioBlock          = inp.iob > inp.maxIob;
-  const boostDisabledScale = inp.scale >= 3.0;
-
-  // ── 8-tier SMB decision tree ──────────────────────────────
-  // Mirrors DetermineBasalBoost.kt lines 1133-1240
-  // Caps: Tiers 1-7 → bolusMax (boost_max); Tier 8 → maxBasalBolus AND bolusMax
-  const R = 20; // roundSMBTo = 1/bolus_increment (0.05 U)
-  const boostActive = !boostDisabledScale;
-  const boostMaxIOB = inp.maxIob;
-  let tier = 'BLOCKED', microBolus = 0;
-
-  if (!ioBlock && !boostDisabledScale && !nightSuppressed) {
-    // Tier 1: Primary COB (< 25 min since carbs)
-    if (boostActive && inp.cob > 0 && inp.lastCarbAge < 25) {
-      tier = 'T1_COB_PRIMARY';
-      microBolus = Math.floor(Math.min(insulinReqV1 / baseReqDivisor, insulinReqV1) * R) / R;
-    }
-    // Tier 2: Secondary COB (< 40 min, delta > 5)
-    else if (boostActive && inp.cob > 0 && inp.lastCarbAge < 40 && inp.delta > 5) {
-      tier = 'T2_COB_SECONDARY';
-      const cobBoostMax = Math.max((inp.cob / inp.cr) / baseReqDivisor, inp.bolusMax);
-      microBolus = Math.floor(Math.min(insulinReqV1 / baseReqDivisor, cobBoostMax) * R) / R;
-    }
-    // Tier 3: UAM Boost (strong acceleration) — blocked in the post-rescue window
-    else if (!inPostRescueWindow && inp.delta >= 5 && inp.shortAvgDelta >= 3
-        && uamBoost1 > 1.2 && uamBoost2 > 2
-        && boostActive && inp.iob < boostMaxIOB && boost_scale < 3
-        && eventualBG > inp.target && inp.bg > 80 && insulinReqV1 > 0) {
-      tier = 'T3_UAM_BOOST';
-      let boostInsReq = Math.min(boost_scale * effectiveBasal, inp.bolusMax);
-      if (boostInsReq > boostMaxIOB - inp.iob) boostInsReq = boostMaxIOB - inp.iob;
-      const t3div = delta_accl > 1 ? scaledDivisor : baseReqDivisor;
-      if (boostInsReq < insulinReqV1 / t3div) {
-        microBolus = Math.floor(Math.min(insulinReqV1 / t3div, inp.bolusMax) * R) / R;
-      } else {
-        microBolus = Math.floor(Math.min(boostInsReq, inp.bolusMax) * R) / R;
-      }
-      if (fastCarbRebound) microBolus = Math.floor(microBolus * fastCarbScale * R) / R;
-    }
-    // Tier 4: UAM High Boost (BG > 180, accelerating OR sustained velocity delta > 8)
-    // — blocked in the post-rescue window (DetermineBasalBoost.kt:1505)
-    else if (!inPostRescueWindow && (delta_accl > 5 || inp.delta > 8) && inp.bg > 180
-        && boostActive && inp.iob < boostMaxIOB
-        && boost_scale < 3 && eventualBG > inp.target && inp.bg > 80 && insulinReqV1 > 0) {
-      tier = 'T4_UAM_HIGH_BOOST';
-      let boostInsReq = Math.min(boost_scale * effectiveBasal, inp.bolusMax);
-      if (boostInsReq > boostMaxIOB - inp.iob) boostInsReq = boostMaxIOB - inp.iob;
-      if (boostInsReq < insulinReqV1 / baseReqDivisor) {
-        boostInsReq = Math.min(boostInsReq + 0.5 * (insulinReqV1 / baseReqDivisor), insulinReqV1 / baseReqDivisor);
-        microBolus = Math.floor(Math.min(boostInsReq / baseReqDivisor, inp.bolusMax) * R) / R;
-      } else {
-        microBolus = Math.floor(Math.min(boostInsReq, inp.bolusMax) * R) / R;
-      }
-    }
-    // Tier 5: Percent Scale (BG 110-180, delta > 3, any acceleration)
-    // — blocked in the post-rescue window (DetermineBasalBoost.kt:1526)
-    else if (!inPostRescueWindow && inp.bg > 110 && inp.bg < 181 && inp.delta > 3
-        && delta_accl > 0 && eventualBG > inp.target && inp.iob < boostMaxIOB && boostActive) {
-      tier = 'T5_PERCENT_SCALE';
-      let insReq = insulinReqV1;
-      if (insReq > boostMaxIOB - inp.iob) insReq = boostMaxIOB - inp.iob;
-      let div5 = scaledDivisor;
-      if (insReq < 0) {
-        div5 = baseReqDivisor - ((Math.abs(inp.bg - 180) / 72) * (baseReqDivisor - 2 * scale_pct));
-        insReq = effectiveBasal;
-      }
-      microBolus = Math.floor(Math.min(insReq / div5, inp.bolusMax) * R) / R;
-      if (fastCarbRebound) microBolus = Math.floor(microBolus * fastCarbScale * R) / R;
-    }
-    // Tier 6: Acceleration Bolus (delta_accl > 25, delta > 4, BG > 110)
-    else if (delta_accl > 25 && inp.delta > 4 && inp.bg > 110
-        && inp.iob < boostMaxIOB && boostActive && eventualBG > inp.target) {
-      tier = 'T6_ACCELERATION';
-      let boostInsReq = Math.min(boost_scale * effectiveBasal, inp.bolusMax);
-      if (boostInsReq > boostMaxIOB - inp.iob) boostInsReq = boostMaxIOB - inp.iob;
-      const div6 = baseReqDivisor - ((Math.abs(inp.bg - 180) / 72) * (baseReqDivisor - 2 * scale_pct));
-      microBolus = Math.floor(Math.min(boostInsReq / div6, inp.bolusMax) * R) / R;
-      if (fastCarbRebound) microBolus = Math.floor(microBolus * fastCarbScale * R) / R;
-    }
-    // Tier 7: Enhanced oref1 (mild rise, slight acceleration)
-    else if (boostActive && inp.delta > 0 && delta_accl >= 0.5) {
-      tier = 'T7_ENHANCED_OREF1';
-      let insReq = insulinReqV1;
-      if (insReq > boostMaxIOB - inp.iob) insReq = boostMaxIOB - inp.iob;
-      microBolus = Math.floor(Math.min(insReq / baseReqDivisor, inp.bolusMax) * R) / R;
-    }
-    // Tier 8: Regular oref1 (fallback) — only tier that uses maxBasalBolus cap
-    else {
-      tier = 'T8_REGULAR_OREF1';
-      microBolus = Math.floor(Math.min(insulinReqV1 / baseReqDivisor, maxBasalBolus) * R) / R;
-    }
-
-    // Spike override: when BG > 180, delta > 5, and insulinReq vastly exceeds
-    // the basal-derived cap, raise the SMB ceiling to boost_max
-    if (boostActive && inp.bg > 180 && inp.delta > 5 && insulinReqV1 > 3 * maxBasalBolus
-        && microBolus >= maxBasalBolus - 0.05 && inp.iob < boostMaxIOB) {
-      const spikeOverrideCap = Math.min(inp.bolusMax, boostMaxIOB - inp.iob);
-      const overrideBolus = Math.floor(Math.min(insulinReqV1 / baseReqDivisor, spikeOverrideCap) * R) / R;
-      if (overrideBolus > microBolus) microBolus = overrideBolus;
-    }
-  }
-
-  const rawMicroBolus = microBolus; // kept for compatibility with existing UI code
-  // For percent-scale comparison panel: before/after using bolusMax cap only
-  const rawMicroBolusUnscaled = Math.max(0, Math.min(insulinReqV1 / baseReqDivisor, inp.bolusMax));
-
-  const aggScore = computeAggScore(inp, isfV1, inp.profIsf, maxBasalBolus, profilePct, nightSuppressed);
-
-  return {
-    divisor, adjustedTdd, profilePct, effectiveBasal, globalScale,
-    scaledProfileIsf, sensNTV1, sensNTV2,
-    isfV1, isfV2, bgCapped,
-    smbMinToUse, maxBasalBolus,
-    insulinReqV1, scaledDivisor, baseReqDivisor, scale_pct, rawMicroBolus, rawMicroBolusUnscaled, microBolus,
-    ioBlock, boostDisabledScale, nightSuppressed,
-    ttRatioApplied,
-    delta_accl, uamBoost1, uamBoost2, eventualBG, fastCarbRebound, fastCarbScale, inPostRescueWindow, tier,
-    boost_scale,
-    aggScore,
-  };
-}
-
-function computeAggScore(inp, isfV1, profIsf, maxBasalBolus, profilePct, nightSuppressed) {
-  let score = 0.5;
-  const isfRatio = profIsf / Math.max(isfV1, 1);
-  score += (isfRatio - 1) * 0.15;
-  score += (inp.scale - 1.0) * 0.12;
-  score += (inp.insulinReqPct - 0.5) * 0.2;
-  const iobHead = inp.maxIob > 0 ? (inp.maxIob - inp.iob) / inp.maxIob : 0;
-  score += (iobHead - 0.5) * 0.1;
-  score += (inp.bolusMax - 2.5) / 15.0 * 0.1;
-  score += (inp.uamSmbMin - 30) / 90.0 * 0.08;
-  score += (inp.velocity - 0.5) * 0.05;
-  score += (profilePct - 100) / 100 * 0.1;
-  if (nightSuppressed) score -= 0.15;
-  return Math.max(0.02, Math.min(0.98, score));
-}
-
-// Aggregate pure-engine surface. Everything above this line is DOM-free; the node test
-// harness loads this script block directly and asserts against ENGINE.
-const ENGINE = {
-  calcInsulinDivisor, capBg,
-  calcSensNormalTargetV1, calcSensNormalTargetV2, calcIsfAtBg,
-  V6, clamp01, clipNorm,
-  v6MealScore, v6MealTimeOfDay, v6DeltaDeclining, v6MealStep, v6MlHypoScale, v6Budget,
-  v6ActionMult, v6VelocityFactor, v6StateCap, v6Gates, v6Decide, v6FreshState, v6Override,
-  v6Measurement, v6Knobs, isV63,
-  fmt, calcAll, computeAggScore,
-};
-if (typeof module !== 'undefined' && module.exports) module.exports = ENGINE;
 </script>
 
 <script>
@@ -2123,9 +1250,9 @@ function getInputs() {
   const gbg = id => getBgSliderMgdl(id.replace(/^s-/, ''));
   const gb = id => g(id).checked;
   const gs = id => g(id).value;
-  const v63 = gs('s-simVersion') === '6.3.2';
-  return {
-    simVersion:    gs('s-simVersion'),
+  // applyPostExerciseRecovery carries the recovery window's reduction into the Bolus Cap and the
+  // Boost Scale, so every reading below this point is the value the engine actually uses.
+  return BoostEngine.applyPostExerciseRecovery({
     // Patient / insulin
     tdd:           gf('s-tdd'),
     profIsf:       gbg('s-profIsf'),
@@ -2150,12 +1277,12 @@ function getInputs() {
     maxIob:        gf('s-maxIob'),
     bolusMax:      gf('s-bolusMax'),
     insulinReqPct: gf('s-insulinReqPct') / 100,
-    // 6.3.2 only sets these to 15 and 20 where nothing is stored (BoostV5AutoConfigApply.seedSmbBasalMinutes), so the value used is the one set
+    // Boost only sets these to 15 and 20 where nothing is stored (BoostV5AutoConfigApply.seedSmbBasalMinutes), so the value used is the one set
     smbMin:        gf('s-smbMin'),
     uamSmbMin:     gf('s-uamSmbMin'),
-    // 6.3.0 has no percent scale setting: the default, on at 200%, applies
-    percentScale:    v63 ? true : gb('t-percentScale'),
-    percentScaleVal: v63 ? 200 : gf('s-percentScale'),      // raw value (e.g. 200), matches Kotlin formula
+    // 6.4.4 has no percent scale setting: the default, on at 200%, applies
+    percentScale:    true,
+    percentScaleVal: 200,      // raw value, matches the Kotlin formula
     // Activity
     activityState: gs('s-activityState'),
     activityPct:   gf('s-activityPct'),
@@ -2190,7 +1317,7 @@ function getInputs() {
     mlNull3:       gb('t-mlNull3'),
     v6PriorState:  gs('s-v6PriorState'),
     postExercise:  gb('t-postExercise'),
-  };
+  });
 }
 
 // ════════════════════════════════════════════════════════════
@@ -2216,21 +1343,12 @@ function update() {
   sl('recentLowBg',' '+dispUnit()); sl('cumSmbCap',' U');
   sl('confirmedCap',' U'); sl('committedCap',' U');
   sl('primerCapU',' U');
-  sl('percentScale','%');
   sl('activityPct','%'); sl('inactivityPct','%');
   sl('nightOffset',' '+dispUnit()); sl('cob',' g');
   sl('tempTargetBg',' '+dispUnit());
-  // Version-specific controls: 6.3 fixes percent scale.
-  const v63 = document.getElementById('s-simVersion').value === '6.3.2';
-  document.querySelectorAll('.v63-note').forEach(e => { e.style.display = v63 ? '' : 'none'; });
-  document.getElementById('t-percentScale').disabled = v63;
-  document.getElementById('s-percentScale').disabled = v63;
-  if (v63) {
-    document.getElementById('v-percentScale').textContent = '200% (fixed)';
-  }
-  document.querySelector('#note-primerCapU span').textContent = v63
-    ? `Opens on a short average rise of ${rateText(3)} or more, and not after a meal was committed.`
-    : 'Opens on acceleration above 10%.';
+  document.querySelector('#note-primerCapU span').textContent =
+    `Opens on a short average rise of ${rateText(3)} or more that is not slowing, and not after a `
+    + 'meal was committed.';
 
   const inp = getInputs();
   const r = calcAll(inp);
@@ -2238,6 +1356,7 @@ function update() {
   // Status pills
   const pills = [];
   if (r.boostDisabledScale) pills.push({text:'Boost DISABLED (scale ≥ 3)', cls:'pill-red'});
+  else if (!r.boostActive)   pills.push({text:'Boost gate closed (night or sleep)', cls:'pill-yellow'});
   else                       pills.push({text:'Boost ACTIVE', cls:'pill-green'});
   if (r.ioBlock)       pills.push({text:`IOB ${fmt(inp.iob,1)}U > maxIOB ${fmt(inp.maxIob,1)}U — SMBs blocked`, cls:'pill-red'});
   if (r.nightSuppressed) pills.push({text:`Night Mode suppressing SMBs (BG ${fmtBG(inp.bg)} < target+${fmtBG(inp.nightOffset)})`, cls:'pill-yellow'});
@@ -2246,6 +1365,10 @@ function update() {
   if (!inp.useTdd)     pills.push({text:'TDD ISF disabled — using profile ISF', cls:'pill-yellow'});
   if (inp.scale >= 2.5) pills.push({text:'Scale approaching disable threshold (≥3)', cls:'pill-yellow'});
   if (r.profilePct !== 100) pills.push({text:`Profile at ${r.profilePct}% (${inp.activityState})`, cls:'pill-gray'});
+  if (inp.postExercise) {
+    pills.push({text:`Post-exercise recovery window: Bolus Cap ${fmt(inp.bolusMax,2)} U and Boost Scale `
+      + `${fmt(inp.scale,2)} (×${V6.RECOVERY_SMB_SCALE}), V6 budget halved, no inactivity raise`, cls:'pill-yellow'});
+  }
   if (inp.tempTarget && r.ttRatioApplied !== 1.0) pills.push({text:`TT ISF ratio: ${fmt(r.ttRatioApplied,2)} (TT=${fmtBG(inp.tempTargetBg)})`, cls:'pill-gray'});
   if (r.smbMinToUse === inp.uamSmbMin) pills.push({text:`UAM SMB minutes (${inp.uamSmbMin}m, IOB > -0.2)`, cls:'pill-gray'});
   const tierLabels = {
@@ -2277,15 +1400,11 @@ function update() {
   // ISF cells
   document.getElementById('out-profIsf').textContent = fmtISF(inp.profIsf);
   document.getElementById('out-v1Isf').textContent = fmtISF(r.isfV1);
-  document.getElementById('out-v2Isf').textContent = fmtISF(r.isfV2);
   document.getElementById('out-divisor').textContent = r.divisor;
   document.getElementById('out-divisor-note').textContent = `peak ${inp.peak}m → ÷${r.divisor}`;
 
   const v1Pct = ((r.isfV1 - inp.profIsf) / inp.profIsf * 100).toFixed(1);
-  const v2Pct = ((r.isfV2 - inp.profIsf) / inp.profIsf * 100).toFixed(1);
-
   const changeEl1 = document.getElementById('out-v1-change');
-  const changeEl2 = document.getElementById('out-v2-change');
 
   function setChange(el, pct) {
     const n = parseFloat(pct);
@@ -2294,7 +1413,6 @@ function update() {
     else { el.className='change-neutral'; el.textContent=`≈ profile ISF`; }
   }
   setChange(changeEl1, v1Pct);
-  setChange(changeEl2, v2Pct);
 
   // ISF breakdown text
   let breakdown = '';
@@ -2309,10 +1427,8 @@ function update() {
     breakdown += `Adjusted TDD: ${fmt(r.adjustedTdd,1)} U (${inp.tdd} × ${(inp.tddAdj*100).toFixed(0)}%)\n`;
     breakdown += `insulinDivisor: ${r.divisor} (peak ${inp.peak}min)\n`;
     const rawV1 = calcSensNormalTargetV1(r.adjustedTdd, inp.normTarget, r.divisor);
-    const rawV2 = calcSensNormalTargetV2(r.adjustedTdd, inp.normTarget, r.divisor);
-    breakdown += `V1 raw sensNT: 1800÷(${fmt(r.adjustedTdd,1)}×ln(${fmt(inp.normTarget,0)}÷${r.divisor}+1)) = ${fmt(rawV1,1)}\n`;
-    breakdown += `V2 raw sensNT: 2300÷(ln(${fmt(inp.normTarget,0)}÷${r.divisor}+1)×${fmt(r.adjustedTdd,1)}²×0.02) = ${fmt(rawV2,1)}\n`;
-    breakdown += `After globalScale ×${fmt(r.globalScale,3)}: V1=${fmt(rawV1!=null?rawV1*r.globalScale:null,1)} V2=${fmt(rawV2!=null?rawV2*r.globalScale:null,1)}\n`;
+    breakdown += `raw sensNT: 1800÷(${fmt(r.adjustedTdd,1)}×ln(${fmt(inp.normTarget,0)}÷${r.divisor}+1)) = ${fmt(rawV1,1)}\n`;
+    breakdown += `After globalScale ×${fmt(r.globalScale,3)}: ${fmt(rawV1!=null?rawV1*r.globalScale:null,1)}\n`;
   } else {
     breakdown += `TDD ISF disabled → using scaledProfileISF ${fmt(r.scaledProfileIsf,1)} mg/dL per U\n`;
   }
@@ -2320,9 +1436,8 @@ function update() {
   if (inp.tempTarget && r.ttRatioApplied !== 1.0) breakdown += `TT adjustment: ratio=${fmt(r.ttRatioApplied,3)} (TT=${fmt(inp.tempTargetBg,0)} vs normTarget=${fmt(inp.normTarget,0)})\n`;
   if (r.bgCapped < inp.bg) breakdown += `BG ${fmt(inp.bg,0)} > cap ${fmt(inp.bgCap,0)} → capped to ${fmt(r.bgCapped,1)}\n`;
   const scaler1 = Math.log(inp.normTarget/r.divisor+1) / Math.log(Math.max(r.bgCapped,1)/r.divisor+1);
-  breakdown += `scaler at BG ${fmt(inp.bg,0)}: ${fmt(scaler1,3)} | V1 velocity: ${(inp.velocity*100).toFixed(0)}%\n`;
-  breakdown += `V1 ISF: ${fmt(r.sensNTV1,1)} × (1-(1-${fmt(scaler1,3)})×${fmt(inp.velocity,2)}) = ${fmt(r.isfV1,1)}\n`;
-  breakdown += `V2 ISF: ${fmt(r.sensNTV2,1)} × ${fmt(scaler1,3)} = ${fmt(r.isfV2,1)} (velocity always 1.0)`;
+  breakdown += `scaler at BG ${fmt(inp.bg,0)}: ${fmt(scaler1,3)} | velocity: ${(inp.velocity*100).toFixed(0)}%\n`;
+  breakdown += `Boost ISF: ${fmt(r.sensNTV1,1)} × (1-(1-${fmt(scaler1,3)})×${fmt(inp.velocity,2)}) = ${fmt(r.isfV1,1)}`;
   document.getElementById('out-isf-breakdown').textContent = breakdown;
 
   // SMB cells
@@ -2339,7 +1454,7 @@ function update() {
     'T5_PERCENT_SCALE': { label:'Tier 5 — Percent Scale',      why:'BG 110–180, delta >3, any acceleration (δ_accl >0)',  color:'#a78bfa', bg:'rgba(167,139,250,0.08)', border:'#a78bfa' },
     'T6_ACCELERATION':  { label:'Tier 6 — Acceleration Bolus', why:'Rapid acceleration: δ_accl >25%, delta >4',         color:'#f59e0b', bg:'rgba(245,158,11,0.08)', border:'#f59e0b' },
     'T7_ENHANCED_OREF1':{ label:'Tier 7 — Enhanced oref1',     why:'Mild rise: delta >0, δ_accl ≥0.5%',                color:'#6ee7b7', bg:'rgba(110,231,183,0.06)', border:'#334155' },
-    'T8_REGULAR_OREF1': { label:'Tier 8 — Regular oref1',      why:'Fallback: flat/falling BG or no boost conditions met',color:'#64748b', bg:'rgba(100,116,139,0.06)', border:'#334155' },
+    'T8_REGULAR_OREF1': { label:'Tier 8 — Regular oref1',      why: r.boostActive ? 'Fallback: flat/falling BG or no boost conditions met' : 'Boost gate closed (night or sleep), so only the base dose is given',color:'#64748b', bg:'rgba(100,116,139,0.06)', border:'#334155' },
     'BLOCKED':          { label:'SMBs Blocked',                 why: r.boostDisabledScale ? 'Boost scale ≥ 3.0' : r.ioBlock ? `IOB ${fmt(inp.iob,1)}U > maxIOB ${inp.maxIob}U` : 'Night mode active', color:'#ef4444', bg:'rgba(239,68,68,0.08)', border:'#ef4444' },
   };
   const tm = tierMeta[r.tier] || { label: r.tier, why:'', color:'#64748b', bg:'#1e293b', border:'#334155' };
@@ -2451,9 +1566,9 @@ function update() {
 
   // Reason string
   let reason = `BG ${fmtBG(inp.bg)} | delta ${inp.delta > 0 ? '+' : ''}${fmtDelta(inp.delta)} | target ${fmtBG(inp.target)} | IOB ${fmt(inp.iob,1)}/${inp.maxIob}\n`;
-  reason += `V1 ISF ${fmtISF(r.isfV1)} | V2 ISF ${fmtISF(r.isfV2)} | profile ISF ${fmtISF(inp.profIsf)}\n`;
+  reason += `Boost ISF ${fmtISF(r.isfV1)} | profile ISF ${fmtISF(inp.profIsf)}\n`;
   reason += `Max basal bolus (${inp.smbMin}min): ${fmt(r.maxBasalBolus,2)} U | bolusMax: ${inp.bolusMax} U\n`;
-  reason += r.boostDisabledScale ? `BOOST DISABLED (scale ≥ 3.0)\n` : `Boost ACTIVE (scale ${inp.scale})\n`;
+  reason += r.boostDisabledScale ? `BOOST DISABLED (scale ≥ 3.0)\n` : !r.boostActive ? `Boost gate closed (night or sleep)\n` : `Boost ACTIVE (scale ${inp.scale})\n`;
   reason += r.ioBlock ? `SMBs BLOCKED — IOB above maxIOB\n` : `SMBs eligible\n`;
   reason += `Estimated microbolus: ${fmt(r.microBolus,2)} U`;
   document.getElementById('out-reason').textContent = reason;
@@ -2471,11 +1586,6 @@ function update() {
     ``,
     `Changing <b>Max IOB</b> from ${inp.maxIob} U to ${(inp.maxIob+2).toFixed(1)} U: `,
     `  IOB headroom increases; ${inp.iob > inp.maxIob ? 'would unblock SMBs' : 'already unblocked'}`,
-    ``,
-    `<b>V2 vs V1</b> at current settings: `,
-    `  V1 ISF = ${fmtISF(r.isfV1)} | V2 ISF = ${fmtISF(r.isfV2)} → `,
-    `  ${r.isfV2 < r.isfV1 ? 'V2 is MORE aggressive (lower ISF) at this TDD/BG' : 'V2 is less aggressive (higher ISF) at this TDD/BG'}`,
-    `  (V2 ISF scales with TDD² — much more sensitive to TDD changes)`,
   ];
   document.getElementById('out-smb-sensitivity').innerHTML = lines.join('<br>');
 
@@ -2492,19 +1602,14 @@ function update() {
 }
 
 const V6_STATE_META = {
-  IDLE:       { label: 'IDLE',       why: 'baseline — oref pass-through (1.0×, capped at V1 would-dose)', color: '#64748b' },
-  OBSERVING:  { label: 'OBSERVING',  why: 'test dose while a rise is watched (0.3×, capped at V1 would-dose)', color: '#f59e0b' },
-  CONFIRMED:  { label: 'CONFIRMED',  why: 'meal confirmed — catch-up dose (1.8× × Aggression, Confirmed cap)', color: '#10b981' },
-  COMMITTED:  { label: 'COMMITTED',  why: 'sustained dosing at baseline (1.0×, Committed cap per cycle)', color: '#a78bfa' },
-  RECOVERING: { label: 'RECOVERING', why: 'backing off as IOB bites (0.4×, capped at V1 would-dose)', color: '#38bdf8' },
-};
-// Boost 6.3.0 descriptions where the rule changed.
-const V6_STATE_WHY_63 = {
-  COMMITTED:  () => `sustained dosing at baseline (1.0×, Committed cap per cycle). Backs off only once the rise is below ${rateText(3)}`,
-  RECOVERING: () => `backing off as IOB bites (0.4×, Committed cap, and capped at V1 would-dose). Returns to COMMITTED on a rise above ${rateText(8)}`,
+  IDLE:       { label: 'IDLE',       why: () => 'baseline, an oref pass-through (1.0×, held to the base tier dose)', color: '#64748b' },
+  OBSERVING:  { label: 'OBSERVING',  why: () => 'test dose while a rise is watched (0.3×, held to the base tier dose)', color: '#f59e0b' },
+  CONFIRMED:  { label: 'CONFIRMED',  why: () => 'meal confirmed, a catch-up dose (1.8× × Aggression, Confirmed cap)', color: '#10b981' },
+  COMMITTED:  { label: 'COMMITTED',  why: () => `sustained dosing at baseline (1.0×, Committed cap per cycle). Backs off only once the rise is below ${rateText(3)}`, color: '#a78bfa' },
+  RECOVERING: { label: 'RECOVERING', why: () => `backing off as IOB bites (0.4×, Committed cap, and held to the base tier dose). Returns to COMMITTED on a rise above ${rateText(8)}`, color: '#38bdf8' },
 };
 
-// Render the Boost V6 tab: state machine, gates, dose breakdown + V1 reference line.
+// Render the meal state machine, the gates and the dose breakdown, with the base tier dose.
 function renderV6Tab(inp, r) {
   const prior = v6FreshState();
   prior.state = inp.v6PriorState;
@@ -2515,8 +1620,8 @@ function renderV6Tab(inp, r) {
   if (inp.v6PriorState === 'RECOVERING') { prior.committed = true; prior.age = V6.RECOVER_REENGAGE_MIN_AGE; }
   const m = v6Measurement(inp, r);
   const v6 = v6Decide(r.insulinReqV1, m, prior, v6Knobs(inp));
-  const v1WouldDose = r.tier === 'BLOCKED' ? 0 : r.microBolus;
-  const ov = v6Override(v6, v1WouldDose, {
+  const baseDose = r.tier === 'BLOCKED' ? 0 : r.microBolus;
+  const ov = v6Override(v6, baseDose, {
     asleep: m.asleep, boostInactive: false,
     cumSmbCap: inp.cumSmbCap, recentSmbVolume60Min: 0,
     recentLowBg: inp.recentLowBg, bg: m.bg,
@@ -2524,11 +1629,11 @@ function renderV6Tab(inp, r) {
 
   // Status pills
   const pills = [];
-  const sm = V6_STATE_META[v6.state] || { label: v6.state, why: '', color: '#94a3b8' };
+  const sm = V6_STATE_META[v6.state] || { label: v6.state, why: () => '', color: '#94a3b8' };
   pills.push({ text: `State: ${v6.state}${v6.prevState !== v6.state ? ' ← ' + v6.prevState : ''}`, cls: 'pill-green' });
   pills.push({ text: `score ${fmt(v6.score, 3)}`, cls: v6.score >= V6.ENTER_OBSERVING ? 'pill-yellow' : 'pill-gray' });
   pills.push({ text: `budget ${fmt(v6.budget, 3)} U`, cls: 'pill-gray' });
-  if (m.asleep) pills.push({ text: 'Sleep engaged — V6 override suppressed, V1 base SMB delivered', cls: 'pill-yellow' });
+  if (m.asleep) pills.push({ text: 'Sleep engaged, so V6 is suppressed and the base tier SMB is delivered', cls: 'pill-yellow' });
   if (v6.hard) pills.push({ text: `HARD GATE: ${v6.hard}`, cls: 'pill-red' });
   if (v6.gates.length) pills.push({ text: v6.gates.join(' · '), cls: 'pill-yellow' });
   if (ov.nonMealCapped) pills.push({ text: `non-meal-capped from ${fmt(v6.finalDose, 2)} U`, cls: 'pill-yellow' });
@@ -2545,7 +1650,7 @@ function renderV6Tab(inp, r) {
   document.getElementById('out-v6-state-name').style.color = sm.color;
   document.getElementById('out-v6-state-name').textContent =
     `${sm.label}${v6.prevState !== v6.state ? ' (from ' + v6.prevState + ')' : ''}`;
-  document.getElementById('out-v6-state-why').textContent = (m.v63 && V6_STATE_WHY_63[v6.state]) ? V6_STATE_WHY_63[v6.state]() : sm.why;
+  document.getElementById('out-v6-state-why').textContent = sm.why();
   document.getElementById('out-v6-score').textContent = fmt(v6.score, 3);
   document.getElementById('out-v6-score').style.color = sm.color;
 
@@ -2570,14 +1675,14 @@ function renderV6Tab(inp, r) {
     cg.textContent = `Confirm BLOCKED by dose-adequacy gate: shot ${fmt(v6.prospectiveShot,2)}U ≤ floor ${fmt(v6.confirmFloor,2)}U (a commit-shot smaller than one COMMITTED hold isn't worth the per-session token). ${shotTxt}. Fast-carb fast-path is exempt.`;
   }
 
-  // Dose + V1 reference
+  // Dose + the base tier dose it is measured against
   document.getElementById('out-v6-dose').textContent = fmt(ov.dose, 2);
   document.getElementById('out-v6-v1ref').innerHTML =
-    `V1 would deliver: <b>${fmt(v1WouldDose, 2)} U</b> <span style="color:#64748b">(reference only — the shipped V6 engine consumes this: non-meal states are capped at it, and sleep/Boost-inactive cycles fall back to it)</span>`;
+    `Base tier dose (${r.tier}): <b>${fmt(baseDose, 2)} U</b> <span style="color:#64748b">(part of 6.4.4: outside a meal state V6 is held to it, sleeping and Boost-off cycles deliver it, and it bounds the primer)</span>`;
 
   // Breakdown
-  let bd = `base insulinReq (from V1 ISF stack) = ${fmt(r.insulinReqV1,3)} U\n`;
-  bd += `budget = max(${m.v63 && v6.floorFrac !== V6.BUDGET_FLOOR ? `${V6.BUDGET_FLOOR}/HypoCaution ${fmt(inp.v6HypoCaution,2)}` : V6.BUDGET_FLOOR}×base, base × mlHypo ${fmt(v6.mlScale,2)} × postEx ${fmt(v6.postEx,2)} × sens ${fmt(v6.sens,2)}) = ${fmt(v6.budget,3)} U\n`;
+  let bd = `base insulinReq (from the Boost ISF stack) = ${fmt(r.insulinReqV1,3)} U\n`;
+  bd += `budget = max(${v6.floorFrac !== V6.BUDGET_FLOOR ? `${V6.BUDGET_FLOOR}/HypoCaution ${fmt(inp.v6HypoCaution,2)}` : V6.BUDGET_FLOOR}×base, base × mlHypo ${fmt(v6.mlScale,2)} × postEx ${fmt(v6.postEx,2)} × sens ${fmt(v6.sens,2)}) = ${fmt(v6.budget,3)} U\n`;
   bd += `dose = budget × multiplier(${v6.state}) ${fmt(v6.actionMult,2)} = ${fmt(v6.rawDose,3)} U\n`;
   bd += `× velocity ${fmt(v6.velFactor,2)} (cumRise30 ${fmt(m.cumRise30,0)}) = ${fmt(v6.velScaled,3)} U → state-cap ${fmt(v6.capped,3)} U${v6.stateCapped ? ` (${v6.state === 'CONFIRMED' ? 'Confirmed' : 'Committed'} cap ${fmt(v6.state==='CONFIRMED'?inp.confirmedCap:inp.committedCap,2)}U bound)` : ''}\n`;
   // The primer is applied after the dose is finalised, so it is reported after the cap line
@@ -2589,7 +1694,7 @@ function renderV6Tab(inp, r) {
   else bd += `gates: ${v6.gates.length ? v6.gates.join(', ') : 'none'} → engine dose ${fmt(v6.finalDose,2)} U${v6.spikeCapped ? ' (spike-capped)' : ''}\n`;
   if (ov.mode === 'sleep' || ov.mode === 'boost-inactive' || ov.mode === 'cum-cap') bd += `override site: ${ov.note}`;
   else if (ov.nonMealCapped) bd += `override site: ${ov.note}`;
-  else bd += `override site: V6 drives the SMB (state ${v6.state}${ov.inMealState ? ', meal state — no non-meal cap' : `, non-meal cap min(V6, V1=${fmt(v1WouldDose,2)}U) not binding`})`;
+  else bd += `override site: V6 drives the SMB (state ${v6.state}${ov.inMealState ? ', a meal state, so no non-meal cap' : `, non-meal cap min(V6, base ${fmt(baseDose,2)}U) not binding`})`;
   document.getElementById('out-v6-breakdown').textContent = bd;
 }
 
@@ -2601,9 +1706,8 @@ function drawCharts(inp, r) {
   drawRatioChart(inp, r);
   drawSmbChart(inp, r);
   const proj = computeProjection(inp, r);
-  drawProjChart('projChartV1', inp, proj, 'v1');
-  drawProjChart('projChartV6', inp, proj, 'v6');
-  renderProjLogs(inp, r, proj);
+  drawProjChart('projChart', inp, proj);
+  renderProjLog(inp, proj);
 }
 
 function setupCanvas(id) {
@@ -2632,19 +1736,15 @@ function drawIsfChart(inp, r) {
   const adjustedTdd = r.adjustedTdd;
 
   // Generate curves
-  const bgs = [], v1s = [], v2s = [];
+  const bgs = [], v1s = [];
   for (let bg = bgRange[0]; bg <= bgRange[1]; bg += 2) {
     bgs.push(bg);
-    if (inp.useTdd && r.sensNTV1 != null) {
-      v1s.push(calcIsfAtBg(bg, r.sensNTV1, inp.normTarget, divisor, inp.velocity, inp.bgCap));
-      v2s.push(calcIsfAtBg(bg, r.sensNTV2, inp.normTarget, divisor, 1.0, inp.bgCap));
-    } else {
-      v1s.push(inp.profIsf);
-      v2s.push(inp.profIsf);
-    }
+    v1s.push(inp.useTdd && r.sensNTV1 != null
+      ? calcIsfAtBg(bg, r.sensNTV1, inp.normTarget, divisor, inp.velocity, inp.bgCap)
+      : inp.profIsf);
   }
 
-  const allVals = [...v1s, ...v2s, inp.profIsf];
+  const allVals = [...v1s, inp.profIsf];
   const minY = Math.max(0, Math.min(...allVals) * 0.85);
   const maxY = Math.max(...allVals) * 1.1;
 
@@ -2672,18 +1772,11 @@ function drawIsfChart(inp, r) {
   ctx.beginPath(); ctx.moveTo(xS(bgRange[0]), yS(inp.profIsf)); ctx.lineTo(xS(bgRange[1]), yS(inp.profIsf)); ctx.stroke();
   ctx.setLineDash([]);
 
-  // V1 curve
+  // Boost ISF curve
   ctx.strokeStyle = '#3b82f6';
   ctx.lineWidth = 2;
   ctx.beginPath();
   bgs.forEach((bg, i) => { i===0 ? ctx.moveTo(xS(bg),yS(v1s[i])) : ctx.lineTo(xS(bg),yS(v1s[i])); });
-  ctx.stroke();
-
-  // V2 curve
-  ctx.strokeStyle = '#8b5cf6';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  bgs.forEach((bg, i) => { i===0 ? ctx.moveTo(xS(bg),yS(v2s[i])) : ctx.lineTo(xS(bg),yS(v2s[i])); });
   ctx.stroke();
 
   // BG cap marker
@@ -2732,16 +1825,14 @@ function drawRatioChart(inp, r) {
   const bgRange = [40, 350];
   const divisor = r.divisor;
 
-  const bgs = [], v1r = [], v2r = [];
+  const bgs = [], v1r = [];
   for (let bg = bgRange[0]; bg <= bgRange[1]; bg += 2) {
     bgs.push(bg);
     const isfV1 = inp.useTdd && r.sensNTV1 ? calcIsfAtBg(bg, r.sensNTV1, inp.normTarget, divisor, inp.velocity, inp.bgCap) : inp.profIsf;
-    const isfV2 = inp.useTdd && r.sensNTV2 ? calcIsfAtBg(bg, r.sensNTV2, inp.normTarget, divisor, 1.0, inp.bgCap) : inp.profIsf;
     v1r.push(isfV1 / inp.profIsf);
-    v2r.push(isfV2 / inp.profIsf);
   }
 
-  const allVals = [...v1r, ...v2r, 1.0];
+  const allVals = [...v1r, 1.0];
   const minY = Math.max(0, Math.min(...allVals) * 0.9);
   const maxY = Math.max(...allVals, 1.5) * 1.05;
 
@@ -2773,16 +1864,10 @@ function drawRatioChart(inp, r) {
   ctx.beginPath(); ctx.moveTo(pad.l, yS(1.0)); ctx.lineTo(W-pad.r, yS(1.0)); ctx.stroke();
   ctx.setLineDash([]);
 
-  // V1 ratio
+  // Boost ISF ratio
   ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2;
   ctx.beginPath();
   bgs.forEach((bg,i) => { i===0 ? ctx.moveTo(xS(bg),yS(v1r[i])) : ctx.lineTo(xS(bg),yS(v1r[i])); });
-  ctx.stroke();
-
-  // V2 ratio
-  ctx.strokeStyle = '#8b5cf6'; ctx.lineWidth = 2;
-  ctx.beginPath();
-  bgs.forEach((bg,i) => { i===0 ? ctx.moveTo(xS(bg),yS(v2r[i])) : ctx.lineTo(xS(bg),yS(v2r[i])); });
   ctx.stroke();
 
   // Current BG
@@ -2933,8 +2018,7 @@ const DEFAULTS = {
   target:100, iob:0.5, peak:55,
   useTdd:true, normTarget:99, bgCap:210, velocity:100, tddAdj:100,
   adjustSens:false, sensRatio:1.0,
-  scale:1.0, maxIob:1.0, bolusMax:2.5, insulinReqPct:50, smbMin:30, uamSmbMin:15,
-  percentScale:false, percentScaleVal:200,
+  scale:1.0, maxIob:1.0, bolusMax:2.5, insulinReqPct:50, smbMin:15, uamSmbMin:20,
   activityState:'normal', activityPct:80, inactivityPct:130,
   nightMode:false, nightActive:false, nightOffset:27,
   cob:0, lastCarbAge:60, cr:10, recentLowBg:120, cumSmbCap:10, nightModeCob:false,
@@ -2945,19 +2029,19 @@ const DEFAULTS = {
 };
 const scenarios = {
   default:      { ...DEFAULTS },
-  conservative: { ...DEFAULTS, velocity:50, scale:0.7, maxIob:0.5, bolusMax:1.0, insulinReqPct:35, smbMin:20, uamSmbMin:15 },
+  conservative: { ...DEFAULTS, velocity:50, scale:0.7, maxIob:0.5, bolusMax:1.0, insulinReqPct:35, smbMin:15, uamSmbMin:15 },
   aggressive:   { ...DEFAULTS, bg:160, delta:4, shortAvgDelta:3.5, longAvgDelta:2.5, iob:0.2, normTarget:90, bgCap:180, tddAdj:110, scale:1.5, maxIob:3.0, bolusMax:4.0, insulinReqPct:80, smbMin:60, uamSmbMin:30 },
   highTdd:      { ...DEFAULTS, tdd:60, profIsf:30, basal:1.5, bg:150, delta:3, shortAvgDelta:2.5, longAvgDelta:2.0, iob:0.5, maxIob:2.0, bolusMax:3.0, uamSmbMin:20 },
   lowTdd:       { ...DEFAULTS, tdd:20, profIsf:80, basal:0.5, bg:130, delta:1, shortAvgDelta:0.8, longAvgDelta:0.5, iob:0.1, maxIob:0.5, bolusMax:1.5 },
   // risingMeal: COB present <25min triggers T1; delta=8 with matching avgs triggers T3 once COB window passes
-  risingMeal:   { ...DEFAULTS, bg:165, delta:8, shortAvgDelta:6.0, longAvgDelta:4.0, iob:0.3, percentScale:true, percentScaleVal:200, cob:30, lastCarbAge:20, cr:10 },
+  risingMeal:   { ...DEFAULTS, bg:165, delta:8, shortAvgDelta:6.0, longAvgDelta:4.0, iob:0.3, cob:30, lastCarbAge:20, cr:10 },
   highBgFlat:   { ...DEFAULTS, bg:240, delta:0, shortAvgDelta:0, longAvgDelta:-0.5, iob:1.5, maxIob:3.0 },
   exercise:     { ...DEFAULTS, activityState:'active', activityPct:80, tempTarget:true, tempTargetBg:160, highTtSens:true },
   sedentary:    { ...DEFAULTS, activityState:'inactive', inactivityPct:130 },
   nightSleep:   { ...DEFAULTS, bg:105, delta:0, shortAvgDelta:0, longAvgDelta:0, iob:0.2, nightMode:true, nightActive:true, nightOffset:27 },
-  // V6 fast-carb: sharp accelerating rise + high ML → fast-path straight to CONFIRMED (1.8× catch-up)
+  // Fast carbs: sharp accelerating rise + high ML → fast-path straight to CONFIRMED (1.8× catch-up)
   v6FastCarb:   { ...DEFAULTS, bg:150, delta:10, shortAvgDelta:5, longAvgDelta:3.5, iob:0.3, mlMealLikely:80, mlHypoRisk:0, v6PriorState:'OBSERVING' },
-  // V6 slow meal: gentle rise — V6 sits in OBSERVING (0.3× test dose) where V1 tiers would already fire
+  // Slow meal: gentle rise — V6 sits in OBSERVING and gives a 0.3× test dose, held to the base dose
   v6SlowMeal:   { ...DEFAULTS, bg:135, delta:3, shortAvgDelta:2.5, longAvgDelta:2, iob:0.4, mlMealLikely:45, mlHypoRisk:0, v6PriorState:'IDLE' },
 };
 
@@ -3049,26 +2133,24 @@ function computeProjection(inp, r) {
   const STEP = 5;   // minutes per step
   const STEPS = 13; // 0..60 min ahead
   const noBoostBGs = [inp.bg];
-  const withBoostBGs = [inp.bg];
   const withV6BGs = [inp.bg];
-  const smbEvents = []; // {t, units, bg} — V1 tiers
-  const v6Events = [];  // {t, units, bg, state, mode, nonMealCapped} — V6 via the override site
-  let v1CapHit = false, v6CapHit = false;
+  const v6Events = [];  // {t, units, bg, state, mode, nonMealCapped} — the dose 6.4.4 delivers
+  let v6CapHit = false;
 
   // Seed with current IOB as a "bolus delivered peak minutes ago" proxy
   // so it decays correctly going forward
   const pendingNone  = inp.iob > 0 ? [{ deliveredAt: -peak, units: inp.iob }] : [];
-  const pendingBoost = inp.iob > 0 ? [{ deliveredAt: -peak, units: inp.iob }] : [];
   const pendingV6    = inp.iob > 0 ? [{ deliveredAt: -peak, units: inp.iob }] : [];
-  // V6 chains its meal state-machine cycle-by-cycle (this is what a snapshot can't show).
-  let v6st = v6FreshState(); v6st.state = inp.v6PriorState;
+  // The meal state machine is chained cycle-by-cycle (this is what a snapshot can't show).
+  let v6st = BoostEngine.freshState(); v6st.state = inp.v6PriorState;
   if (inp.v6PriorState === 'OBSERVING') v6st.age = V6.CONFIRM_MIN_AGE;
   if (inp.v6PriorState === 'CONFIRMED' || inp.v6PriorState === 'COMMITTED' || inp.v6PriorState === 'RECOVERING') v6st.committed = true;
-  const v6Knb = v6Knobs(inp);
+  // The projection runs forward from now, so every cycle keeps the current hour, as the page's
+  // single-cycle view does. step requires it rather than reading the clock itself.
+  const nowHour = new Date().getHours();
   let prevTrendRate = inp.longAvgDelta;  // mg/dL per 5-min, for deltaAccl
   const chainDeltas = [inp.longAvgDelta, inp.shortAvgDelta, inp.delta]; // for deltaDeclining
-  const asleep = inp.nightMode && inp.nightActive;
-  // Rolling 60-min delivered-SMB volume — the cumulative cap both engines enforce (0 = disabled)
+  // Rolling 60-min delivered-SMB volume — what the cumulative cap counts (0 = disabled)
   const vol60 = (events, t) => events.filter(e => e.t > t - 60 && e.units > 0).reduce((s, e) => s + e.units, 0);
 
   for (let i = 1; i < STEPS; i++) {
@@ -3083,27 +2165,7 @@ function computeProjection(inp, r) {
     const bgNone = Math.max(40, noBoostBGs[i-1] + trend - iobEffNone);
     noBoostBGs.push(bgNone);
 
-    // ── V1 tiers projection ──
-    const iobEffBoost = bgEffect(t - STEP, t) * iobRemaining(pendingBoost, t - STEP);
-    let bgWith = Math.max(40, withBoostBGs[i-1] + trend - iobEffBoost);
-
-    // Would Boost fire? Use current tier/microbolus logic scaled by insulinReq ratio.
-    const iobNow = iobRemaining(pendingBoost, t);
-    const v1CapReached = inp.cumSmbCap > 0 && vol60(smbEvents, t) >= inp.cumSmbCap;
-    if (v1CapReached) v1CapHit = true;
-    if (!r.ioBlock && !r.boostDisabledScale && !r.nightSuppressed && !v1CapReached &&
-        bgWith > inp.target && iobNow < inp.maxIob && r.microBolus > 0) {
-      const scaledReq = Math.max(0, (bgWith - inp.target) / r.isfV1);
-      const scaleFactor = r.insulinReqV1 > 0 ? Math.min(1, scaledReq / r.insulinReqV1) : 0;
-      const smb = Math.floor(r.microBolus * scaleFactor * 20) / 20;
-      if (smb >= 0.05) {
-        pendingBoost.push({ deliveredAt: t, units: smb });
-        smbEvents.push({ t, units: smb, bg: bgWith });
-      }
-    }
-    withBoostBGs.push(bgWith);
-
-    // ── V6 engine projection (parallel state-machine + override site) ──
+    // ── Boost 6.4.4 projection (meal state machine + override site) ──
     const iobEffV6 = bgEffect(t - STEP, t) * iobRemaining(pendingV6, t - STEP);
     let bgV6 = Math.max(40, withV6BGs[i-1] + trend - iobEffV6);
     const iobV6Now = iobRemaining(pendingV6, t);
@@ -3113,52 +2175,48 @@ function computeProjection(inp, r) {
     const v6Base = Math.max(0, (bgV6 - inp.target) / r.isfV1);
     const v6CumRise = Math.max(0, bgV6 - withV6BGs[Math.max(0, i - 6)]);
     chainDeltas.push(cycleDelta);
-    const mV6 = v6Measurement(inp, r, {
-      bg: bgV6, eventualBG: bgV6 + trend * 6, baseInsulinReq: v6Base, iob: iobV6Now,
-      cumRise30: v6CumRise, delta: cycleDelta, shortAvgDelta: prevTrendRate,
-      deltaAccl: cycleAccl, eventualBgOffset: (bgV6 + trend * 6) - inp.target,
-      deltaHistory: chainDeltas.slice(-3),
-    });
-    const v6dec = v6Decide(v6Base, mV6, v6st, v6Knb);
-    v6st = v6dec.newStateObj;
-    // V1's would-dose at this chain's BG (scaled like the V1 chain) — feeds the non-meal cap
-    // and the sleep fallback at the override site (OpenAPSBoostPlugin.kt:1296-1321).
-    let v1WouldHere = 0;
+    // The base tier dose at this chain's BG, scaled by how much of the snapshot's insulinReq is
+    // still called for. It feeds the non-meal cap and the sleep fallback at the override site
+    // (OpenAPSBoostPlugin.kt:1296-1321).
+    let baseHere = 0;
     if (!r.ioBlock && !r.boostDisabledScale && !r.nightSuppressed &&
         bgV6 > inp.target && iobV6Now < inp.maxIob && r.microBolus > 0) {
       const sf = r.insulinReqV1 > 0 ? Math.min(1, v6Base / r.insulinReqV1) : 0;
-      v1WouldHere = Math.floor(r.microBolus * sf * 20) / 20;
+      baseHere = Math.floor(r.microBolus * sf * 20) / 20;
     }
-    const ov = v6Override(v6dec, v1WouldHere, {
-      asleep, boostInactive: false,
-      cumSmbCap: inp.cumSmbCap, recentSmbVolume60Min: vol60(v6Events, t),
-      recentLowBg: inp.recentLowBg, bg: bgV6,
-    });
-    if (ov.mode === 'cum-cap') v6CapHit = true;
-    if (ov.dose >= 0.05) {
-      pendingV6.push({ deliveredAt: t, units: ov.dose });
-      v6Events.push({ t, units: ov.dose, bg: bgV6, state: v6dec.state, mode: ov.mode, nonMealCapped: ov.nonMealCapped });
+    const out = BoostEngine.step(v6st, {
+      calc: r, hour: nowHour, bg: bgV6, eventualBG: bgV6 + trend * 6, baseInsulinReq: v6Base, baseDose: baseHere,
+      iob: iobV6Now, cumRise30: v6CumRise, delta: cycleDelta, shortAvgDelta: prevTrendRate,
+      deltaAccl: cycleAccl, eventualBgOffset: (bgV6 + trend * 6) - inp.target,
+      deltaHistory: chainDeltas.slice(-3), recentSmbVolume60Min: vol60(v6Events, t),
+    }, inp);
+    v6st = out.state;
+    const dose = out.decision.dose;
+    if (out.decision.mode === 'cum-cap') v6CapHit = true;
+    if (dose >= 0.05) {
+      pendingV6.push({ deliveredAt: t, units: dose });
+      v6Events.push({ t, units: dose, bg: bgV6, state: out.decision.state,
+                      mode: out.decision.mode, limit: out.decision.limit });
     }
     prevTrendRate = cycleDelta;
     withV6BGs.push(bgV6);
   }
 
-  return { hist, source, noBoostBGs, v1BGs: withBoostBGs, v6BGs: withV6BGs,
-           v1Events: smbEvents, v6Events, v1CapHit, v6CapHit, STEP };
+  return { hist, source, noBoostBGs, bgs: withV6BGs, events: v6Events, capHit: v6CapHit, STEP };
 }
 
-// Draw one engine's projection chart. mode = 'v1' (green line) or 'v6' (amber line).
-function drawProjChart(canvasId, inp, proj, mode) {
+// Draw the projection chart.
+function drawProjChart(canvasId, inp, proj) {
   const c = setupCanvas(canvasId);
   if (!c) return;
   const { ctx, W, H } = c;
   const pad = { t: 24, r: 28, b: 44, l: 52 };
   const { hist, noBoostBGs, STEP } = proj;
-  const series = mode === 'v1' ? proj.v1BGs : proj.v6BGs;
-  const events = mode === 'v1' ? proj.v1Events : proj.v6Events;
-  const lineColor = mode === 'v1' ? '#10b981' : '#fbbf24';
+  const series = proj.bgs;
+  const events = proj.events;
+  const lineColor = '#fbbf24';
 
-  const srcEl = document.getElementById('proj-data-source-' + mode);
+  const srcEl = document.getElementById('proj-data-source');
   if (srcEl) srcEl.textContent = proj.source;
 
   // ── Axis ranges ────────────────────────────────────────────
@@ -3236,7 +2294,7 @@ function drawProjChart(canvasId, inp, proj, mode) {
   ctx.stroke();
 
   // Shaded area between the engine projection and no-boost
-  ctx.fillStyle = mode === 'v1' ? 'rgba(16,185,129,0.07)' : 'rgba(251,191,36,0.07)';
+  ctx.fillStyle = 'rgba(251,191,36,0.07)';
   ctx.beginPath();
   series.forEach((bg, i) => {
     const t = i * STEP;
@@ -3247,19 +2305,15 @@ function drawProjChart(canvasId, inp, proj, mode) {
   }
   ctx.closePath(); ctx.fill();
 
-  // ── SMB event markers (V1: purple ▲ above; V6: amber ▼ below) ──
+  // ── SMB event markers (amber ▼ below the line) ──
   events.forEach(ev => {
     const x = xS(ev.t), y = yS(ev.bg);
     ctx.beginPath();
-    if (mode === 'v1') {
-      ctx.moveTo(x, y - 14); ctx.lineTo(x - 6, y - 4); ctx.lineTo(x + 6, y - 4);
-    } else {
-      ctx.moveTo(x, y + 14); ctx.lineTo(x - 6, y + 4); ctx.lineTo(x + 6, y + 4);
-    }
+    ctx.moveTo(x, y + 14); ctx.lineTo(x - 6, y + 4); ctx.lineTo(x + 6, y + 4);
     ctx.closePath();
-    ctx.fillStyle = mode === 'v1' ? '#a78bfa' : '#fbbf24'; ctx.fill();
-    ctx.fillStyle = mode === 'v1' ? '#c4b5fd' : '#fcd34d'; ctx.font = '9px system-ui'; ctx.textAlign = 'center';
-    ctx.fillText(ev.units.toFixed(2) + 'U', x, mode === 'v1' ? y - 17 : y + 24);
+    ctx.fillStyle = '#fbbf24'; ctx.fill();
+    ctx.fillStyle = '#fcd34d'; ctx.font = '9px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText(ev.units.toFixed(2) + 'U', x, y + 24);
   });
 
   // ── Axis labels ────────────────────────────────────────────
@@ -3285,49 +2339,24 @@ function drawProjChart(canvasId, inp, proj, mode) {
   ctx.fillText(`Target ${fmtBG(inp.target)}`, pad.l + 4, yS(inp.target) - 4);
 }
 
-// ── Per-tab projected-SMB logs ─────────────────────────────
-function renderProjLogs(inp, r, proj) {
+// ── Projected SMB log ──────────────────────────────────────
+function renderProjLog(inp, proj) {
+  const el = document.getElementById('proj-smb-log');
+  if (!el) return;
   const bgCol = bg => bg < 70 ? '#f87171' : bg < inp.target + 30 ? '#6ee7b7' : '#f59e0b';
   const capTxt = inp.cumSmbCap > 0 ? `rolling 60-min cap ${inp.cumSmbCap.toFixed(1)} U` : '60-min cap disabled (0)';
-
-  const v1El = document.getElementById('proj-smb-log-v1');
-  if (v1El) {
-    const total = proj.v1Events.reduce((s, e) => s + e.units, 0);
-    const fin = proj.v1BGs[proj.v1BGs.length - 1];
-    const lines = proj.v1Events.length
-      ? proj.v1Events.map(ev => `&nbsp;&nbsp;+${ev.t}m: <b style="color:#a78bfa">${ev.units.toFixed(2)} U</b> (BG ≈ ${Math.round(ev.bg)}, ${r.tier})`).join('<br>')
-      : '&nbsp;&nbsp;<span style="color:#64748b">none</span>';
-    v1El.innerHTML = `<b style="color:#a78bfa">V1 tiers</b> — total ${total.toFixed(2)} U (${capTxt}${proj.v1CapHit ? ' — <span style="color:#f87171">cap suspended some cycles</span>' : ''}), BG@+60 <b style="color:${bgCol(fin)}">${Math.round(fin)}</b><br>${lines}`;
-  }
-
-  const v6El = document.getElementById('proj-smb-log-v6');
-  if (v6El) {
-    const total = proj.v6Events.reduce((s, e) => s + e.units, 0);
-    const fin = proj.v6BGs[proj.v6BGs.length - 1];
-    const lines = proj.v6Events.length
-      ? proj.v6Events.map(ev => {
-          const tags = [ev.state];
-          if (ev.mode === 'sleep') tags.push('V1 base — sleep');
-          if (ev.nonMealCapped) tags.push('non-meal-capped');
-          return `&nbsp;&nbsp;+${ev.t}m: <b style="color:#fbbf24">${ev.units.toFixed(2)} U</b> (BG ≈ ${Math.round(ev.bg)}, ${tags.join(', ')})`;
-        }).join('<br>')
-      : '&nbsp;&nbsp;<span style="color:#64748b">none</span>';
-    v6El.innerHTML = `<b style="color:#fbbf24">V6 engine</b> — total ${total.toFixed(2)} U (${capTxt}${proj.v6CapHit ? ' — <span style="color:#f87171">cap suspended some cycles</span>' : ''}), BG@+60 <b style="color:${bgCol(fin)}">${Math.round(fin)}</b><br>${lines}`;
-  }
-}
-
-function switchTab(name) {
-  if (name !== 'v1' && name !== 'v6') name = 'v1';
-  try { localStorage.setItem('boost_sim_tab', name); } catch (_) {}
-  document.getElementById('tabbtn-v1').classList.toggle('active', name === 'v1');
-  document.getElementById('tabbtn-v6').classList.toggle('active', name === 'v6');
-  document.querySelectorAll('.tab-page').forEach(p => {
-    p.classList.toggle('active', p.id === 'tab-' + name);
-  });
-  // Sidebar: shared sections always visible; engine-specific sections follow the tab
-  document.querySelectorAll('.section.sec-v1').forEach(s => { s.style.display = name === 'v1' ? '' : 'none'; });
-  document.querySelectorAll('.section.sec-v6').forEach(s => { s.style.display = name === 'v6' ? '' : 'none'; });
-  setTimeout(() => { const inp = getInputs(); drawCharts(inp, calcAll(inp)); }, 50);
+  const total = proj.events.reduce((s, e) => s + e.units, 0);
+  const fin = proj.bgs[proj.bgs.length - 1];
+  const lines = proj.events.length
+    ? proj.events.map(ev => {
+        const tags = [ev.state];
+        if (ev.limit) tags.push(ev.limit);
+        return `&nbsp;&nbsp;+${ev.t}m: <b style="color:#fbbf24">${ev.units.toFixed(2)} U</b> (BG ≈ ${Math.round(ev.bg)}, ${tags.join(', ')})`;
+      }).join('<br>')
+    : '&nbsp;&nbsp;<span style="color:#64748b">none</span>';
+  el.innerHTML = `<b style="color:#fbbf24">Boost 6.4.4</b> — total ${total.toFixed(2)} U (${capTxt}`
+    + `${proj.capHit ? ' — <span style="color:#f87171">cap suspended some cycles</span>' : ''}), `
+    + `BG@+60 <b style="color:${bgCol(fin)}">${Math.round(fin)}</b><br>${lines}`;
 }
 
 // ════════════════════════════════════════════════════════════
@@ -3604,12 +2633,9 @@ function disconnectNs() {
   }
 })();
 
-// Initial render — restore the persisted tab, then compute everything once
+// Initial render
 window.addEventListener('resize', () => { const inp = getInputs(); drawCharts(inp, calcAll(inp)); });
 initSliderValues();   // capture the mg/dL defaults before any unit switch can occur
-let savedTab = 'v1';
-try { savedTab = localStorage.getItem('boost_sim_tab') || 'v1'; } catch (_) {}
-switchTab(savedTab);
 update();
 </script>
 </body>

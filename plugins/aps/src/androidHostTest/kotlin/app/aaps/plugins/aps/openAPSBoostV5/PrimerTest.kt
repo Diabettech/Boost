@@ -122,8 +122,14 @@ class PrimerTest {
     @Test fun `a steady rise with low acceleration opens the primer`() {
         // A steady rise: delta and shortAvgDelta close together, so delta_accl stays under the old 10.
         assertThat(primerAt(shortAvgDelta = 5.5, deltaAccl = 9.1, delta = 6.0)).isGreaterThan(0.0)
-        // A slowing rise (delta 4 under shortAvgDelta 5, delta_accl -20) still opens it; fRise sizes it down.
-        assertThat(primerAt(shortAvgDelta = 5.0, deltaAccl = -20.0, delta = 4.0)).isGreaterThan(0.0)
+    }
+
+    @Test fun `a slowing rise does not open the primer`() {
+        // Delta 8.0 under shortAvgDelta 9.0: the rise is slowing. Before 6.4.3 the primer opened here.
+        assertThat(primerAt(shortAvgDelta = 9.0, deltaAccl = -5.0, delta = 8.0)).isEqualTo(0.0)
+        // Boundary: delta equal to shortAvgDelta is not slowing.
+        assertThat(primerAt(shortAvgDelta = 6.0, deltaAccl = 0.0, delta = 6.0)).isGreaterThan(0.0)
+        assertThat(primerAt(shortAvgDelta = 6.01, deltaAccl = -0.2, delta = 6.0)).isEqualTo(0.0)
     }
 
     @Test fun `no primer on the second rise of a meal session that already committed`() {

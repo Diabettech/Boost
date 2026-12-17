@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Boost Settings Map</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: the steps of a dose across the top, then one band per step holding its settings.
+   Colour is kept for one thing: whether raising a setting gives more insulin or less. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --ink: #172033; --muted: #5a6478; --line: #d5dae3;
+  --more: #2f47c9; --more-soft: #e3e8fb; --less: #a85a00; --less-soft: #f8ead6;
+  --flat: #5a6478; --flat-soft: #e6e9ef;
+  --text: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #10141c; --surface: #19202c; --ink: #e8ecf4; --muted: #9aa5ba; --line: #2c3545;
+  --more: #9fb0ff; --more-soft: #232c55; --less: #f0b35a; --less-soft: #40300f;
+  --flat: #9aa5ba; --flat-soft: #262e3c; color-scheme: dark } }
+
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--text); }
+[hidden] { display: none !important; }  /* a tile is a flex box, which would otherwise show a hidden one */
+a { color: var(--more); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 28px; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1 { font-size: 2rem; line-height: 1.15; text-wrap: balance; }
+.intro { display: flex; flex-direction: column; gap: 10px; max-width: 65ch; }
+.intro .version { font: 500 0.8rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.note { color: var(--muted); font-size: 0.92rem; }
+
+.pipe { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.pipe a { display: flex; flex-direction: column; gap: 4px; height: 100%; box-sizing: border-box; padding: 12px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 4px; color: inherit; text-decoration: none; }
+.pipe a:hover { border-color: var(--ink); }
+.pipe .q { font-weight: 700; line-height: 1.25; }
+.pipe .count { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.num { font: 500 0.8rem var(--mono); color: var(--muted); }
+.num::before { content: "Step "; }
+
+.key { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.92rem; }
+.key li { display: flex; align-items: center; gap: 8px; }
+.badge { flex: none; width: 30px; height: 30px; padding: 5px; box-sizing: border-box; border-radius: 50%;
+  background: var(--flat-soft); fill: var(--flat); }
+.more .badge { background: var(--more-soft); fill: var(--more); }
+.less .badge { background: var(--less-soft); fill: var(--less); }
+
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.filters label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--muted); flex: 1 1 180px; min-width: 0; }
+.filters input, .filters select { font: inherit; font-size: 1rem; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; min-width: 0; }
+.filters .shown { flex: none; color: var(--muted); font-size: 0.9rem; padding-bottom: 9px; font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--more); outline-offset: 2px; }
+
+.stage { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 12px; }
+.stage > header { display: flex; flex-direction: column; gap: 2px; padding-top: 18px; border-top: 2px solid var(--ink); }
+.stage h2 { font-size: 1.35rem; line-height: 1.2; }
+.stage > header p { color: var(--muted); max-width: 65ch; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; }
+
+.tile { display: flex; gap: 12px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+.tile .body { display: flex; flex-direction: column; gap: 7px; min-width: 0; flex: 1; }
+.tile h3 { font-size: 1.05rem; line-height: 1.25; overflow-wrap: anywhere; }
+.facts { color: var(--muted); font-size: 0.82rem; line-height: 1.35; }
+.dir { font-weight: 700; color: var(--flat); }
+.more .dir { color: var(--more); }
+.less .dir { color: var(--less); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips li { font-size: 0.78rem; padding: 1px 8px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); }
+.chips:empty { display: none; }
+.maths { font: 0.82rem/1.45 var(--mono); padding: 7px 9px; background: var(--bg); border-radius: 3px; overflow-wrap: anywhere; }
+.outcome { font-size: 0.94rem; }
+.label { display: block; font-size: 0.72rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+details { font-size: 0.9rem; color: var(--muted); }
+summary { cursor: pointer; width: fit-content; }
+details p { margin-top: 6px; }
+.empty { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="intro">
+    <p class="note">Boost tools: <a href="boost_simulator.html">Simulator</a> · <a href="boost_tuning_guide.html">Tuning Guide</a> · <a href="boost_analyser.html">Analyser</a> · <b>Settings Map</b></p>
+    <p class="version">Boost 6.4.4</p>
+    <h1>Boost Settings Map</h1>
+    <p>Every Boost setting, placed at the step of the dose it acts on. Each one shows which way the insulin moves when you raise it or turn it on, the line of dose arithmetic it changes, and the likely effect on glucose.</p>
+    <p class="note">The likely outcome is the direction expected from the dose change. It is not a measured result, and your own result can differ.</p>
+    <p class="note">Each tile names the screen its setting is on. Every screen except the Boost main screen is opened from Advanced Settings.</p>
+  </div>
+
+  <ol class="pipe" aria-label="Steps of a dose"><!--PIPE--></ol>
+
+  <ul class="key" aria-label="Key">
+    <li class="more"><svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>Raising it or turning it on gives more insulin</li>
+    <li class="less"><svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>Gives less insulin</li>
+    <li><svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 6h-3.2v8H17l-5 6-5-6h3.2V8H7z"/></svg>Can go either way</li>
+    <li><svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10.5h14v3H5z"/></svg>No change to the dose</li>
+  </ul>
+
+  <div class="filters">
+    <label for="q">Find a setting<input id="q" type="search" placeholder="for example: primer, night, cap"></label>
+    <label for="screen">Screen in the app<select id="screen"><option value="">All screens</option><!--SCREENS--></select></label>
+    <label for="up">Insulin direction<select id="up"><option value="">Any</option><option value="more">More insulin</option><option value="less">Less insulin</option><option value="either">Either way</option><option value="none">No change</option></select></label>
+    <p class="shown" id="shown" aria-live="polite"><!--TOTAL--> of <!--TOTAL--> settings</p>
+  </div>
+
+  <!--SECTIONS-->
+  <p class="empty" id="empty" hidden>No setting matches.</p>
+</div>
+
+<script>
+const q = document.getElementById('q'), screen_ = document.getElementById('screen'), up = document.getElementById('up');
+const tiles = [...document.querySelectorAll('.tile')];
+function filter() {
+  const text = q.value.trim().toLowerCase();
+  let shown = 0;
+  for (const t of tiles) {
+    const ok = t.dataset.text.includes(text) && (!screen_.value || t.dataset.screen === screen_.value) && (!up.value || t.dataset.up === up.value);
+    t.hidden = !ok;
+    if (ok) shown++;
+  }
+  for (const s of document.querySelectorAll('.stage')) s.hidden = !s.querySelector('.tile:not([hidden])');
+  document.getElementById('shown').textContent = shown + ' of ' + tiles.length + ' settings';
+  document.getElementById('empty').hidden = shown > 0;
+}
+for (const el of [q, screen_, up]) el.addEventListener('input', filter);
+filter();
+</script>
+</body>
+</html>

@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Boost Settings Map</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: the steps of a dose across the top, then one band per step holding its settings.
+   Colour is kept for one thing: whether raising a setting gives more insulin or less. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --ink: #172033; --muted: #5a6478; --line: #d5dae3;
+  --more: #2f47c9; --more-soft: #e3e8fb; --less: #a85a00; --less-soft: #f8ead6;
+  --flat: #5a6478; --flat-soft: #e6e9ef;
+  --text: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #10141c; --surface: #19202c; --ink: #e8ecf4; --muted: #9aa5ba; --line: #2c3545;
+  --more: #9fb0ff; --more-soft: #232c55; --less: #f0b35a; --less-soft: #40300f;
+  --flat: #9aa5ba; --flat-soft: #262e3c; color-scheme: dark } }
+
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--text); }
+[hidden] { display: none !important; }  /* a tile is a flex box, which would otherwise show a hidden one */
+a { color: var(--more); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 28px; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1 { font-size: 2rem; line-height: 1.15; text-wrap: balance; }
+.intro { display: flex; flex-direction: column; gap: 10px; max-width: 65ch; }
+.intro .version { font: 500 0.8rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.note { color: var(--muted); font-size: 0.92rem; }
+
+.pipe { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.pipe a { display: flex; flex-direction: column; gap: 4px; height: 100%; box-sizing: border-box; padding: 12px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 4px; color: inherit; text-decoration: none; }
+.pipe a:hover { border-color: var(--ink); }
+.pipe .q { font-weight: 700; line-height: 1.25; }
+.pipe .count { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.num { font: 500 0.8rem var(--mono); color: var(--muted); }
+.num::before { content: "Step "; }
+
+.key { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.92rem; }
+.key li { display: flex; align-items: center; gap: 8px; }
+.badge { flex: none; width: 30px; height: 30px; padding: 5px; box-sizing: border-box; border-radius: 50%;
+  background: var(--flat-soft); fill: var(--flat); }
+.more .badge { background: var(--more-soft); fill: var(--more); }
+.less .badge { background: var(--less-soft); fill: var(--less); }
+
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.filters label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--muted); flex: 1 1 180px; min-width: 0; }
+.filters input, .filters select { font: inherit; font-size: 1rem; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; min-width: 0; }
+.filters .shown { flex: none; color: var(--muted); font-size: 0.9rem; padding-bottom: 9px; font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--more); outline-offset: 2px; }
+
+.stage { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 12px; }
+.stage > header { display: flex; flex-direction: column; gap: 2px; padding-top: 18px; border-top: 2px solid var(--ink); }
+.stage h2 { font-size: 1.35rem; line-height: 1.2; }
+.stage > header p { color: var(--muted); max-width: 65ch; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; }
+
+.tile { display: flex; gap: 12px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+.tile .body { display: flex; flex-direction: column; gap: 7px; min-width: 0; flex: 1; }
+.tile h3 { font-size: 1.05rem; line-height: 1.25; overflow-wrap: anywhere; }
+.facts { color: var(--muted); font-size: 0.82rem; line-height: 1.35; }
+.dir { font-weight: 700; color: var(--flat); }
+.more .dir { color: var(--more); }
+.less .dir { color: var(--less); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips li { font-size: 0.78rem; padding: 1px 8px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); }
+.chips:empty { display: none; }
+.maths { font: 0.82rem/1.45 var(--mono); padding: 7px 9px; background: var(--bg); border-radius: 3px; overflow-wrap: anywhere; }
+.outcome { font-size: 0.94rem; }
+.label { display: block; font-size: 0.72rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+details { font-size: 0.9rem; color: var(--muted); }
+summary { cursor: pointer; width: fit-content; }
+details p { margin-top: 6px; }
+.empty { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="intro">
+    <p class="note">Boost tools: <a href="boost_simulator.html">Simulator</a> · <a href="boost_tuning_guide.html">Tuning Guide</a> · <a href="boost_analyser.html">Analyser</a> · <b>Settings Map</b></p>
+    <p class="version">Boost 6.4.4</p>
+    <h1>Boost Settings Map</h1>
+    <p>Every Boost setting, placed at the step of the dose it acts on. Each one shows which way the insulin moves when you raise it or turn it on, the line of dose arithmetic it changes, and the likely effect on glucose.</p>
+    <p class="note">The likely outcome is the direction expected from the dose change. It is not a measured result, and your own result can differ.</p>
+    <p class="note">Each tile names the screen its setting is on. Every screen except the Boost main screen is opened from Advanced Settings.</p>
+  </div>
+
+  <ol class="pipe" aria-label="Steps of a dose"><li><a href="#gate"><span class="num">1</span><span class="q">When Boost and SMBs can run</span><span class="count">20 settings</span></a></li><li><a href="#sens"><span class="num">2</span><span class="q">Sensitivity and targets</span><span class="count">12 settings</span></a></li><li><a href="#exercise"><span class="num">3</span><span class="q">Exercise and activity</span><span class="count">17 settings</span></a></li><li><a href="#base"><span class="num">4</span><span class="q">Base SMB size</span><span class="count">5 settings</span></a></li><li><a href="#meal"><span class="num">5</span><span class="q">Meal doses (V6)</span><span class="count">8 settings</span></a></li><li><a href="#limits"><span class="num">6</span><span class="q">Caps and limits</span><span class="count">11 settings</span></a></li><li><a href="#delivery"><span class="num">7</span><span class="q">How doses are delivered</span><span class="count">6 settings</span></a></li><li><a href="#info"><span class="q">No effect on dosing</span><span class="count">6 settings</span></a></li></ol>
+
+  <ul class="key" aria-label="Key">
+    <li class="more"><svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>Raising it or turning it on gives more insulin</li>
+    <li class="less"><svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>Gives less insulin</li>
+    <li><svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 6h-3.2v8H17l-5 6-5-6h3.2V8H7z"/></svg>Can go either way</li>
+    <li><svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10.5h14v3H5z"/></svg>No change to the dose</li>
+  </ul>
+
+  <div class="filters">
+    <label for="q">Find a setting<input id="q" type="search" placeholder="for example: primer, night, cap"></label>
+    <label for="screen">Screen in the app<select id="screen"><option value="">All screens</option><option>Boost main screen</option><option>Advanced Settings</option><option>Boost base-engine SMB sizing</option><option>Default AAPS Settings</option><option>Dynamic ISF (TDD-based)</option><option>Exercise Settings › Step Count Settings</option><option>Exercise Settings › Heart Rate Integration</option><option>Exercise Settings › Post-Exercise Recovery</option><option>Night Mode</option><option>Safety Settings</option><option>Advanced Settings › Advanced Settings</option></select></label>
+    <label for="up">Insulin direction<select id="up"><option value="">Any</option><option value="more">More insulin</option><option value="less">Less insulin</option><option value="either">Either way</option><option value="none">No change</option></select></label>
+    <p class="shown" id="shown" aria-live="polite">85 of 85 settings</p>
+  </div>
+
+  <section class="stage" id="gate"><header><span class="num">1</span><div><h2>When Boost and SMBs can run</h2><p>Boost doses go only while Boost is active, and SMBs only when they are allowed. Night mode and temp targets act here.</p></div></header><div class="tiles"><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="allow boost with high temp targets advanced settings boost stays on when temp target &gt; dynisf normal target on: boost keeps dosing under a high temp target, so glucose is held less high than the target asks for. usually leave off.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Allow Boost with High Temp Targets</h3>
+<p class="facts">Advanced Settings · Default Off</p>
+<p class="dir">On → more insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">Boost stays on when temp target &gt; DynISF normal target</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: Boost keeps dosing under a high temp target, so glucose is held less high than the target asks for. Usually leave off.</p>
+<details><summary>What it does</summary><p>Keeps Boost active while a temp target above the DynISF normal target is running.</p><p>On keeps the Boost tiers and V6 meal doses running under a high temp target, so more insulin. Off switches Boost off for those cycles.</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Boost main screen" data-text="night mode boost main screen no smb at night while glucose &lt; target + offset on: fewer night lows from small smbs, slightly higher glucose overnight.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>Night mode</h3>
+<p class="facts">Boost main screen · Default Off</p>
+<p class="dir">On → less insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">no SMB at night while glucose &lt; target + offset</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: fewer night lows from small SMBs, slightly higher glucose overnight.</p>
+<details><summary>What it does</summary><p>In the night window, stops all SMBs while glucose is below your profile target plus the night mode BG offset. The night window switches Boost off whether this is on or off.</p><p>On gives less insulin at night. A real high above that level still gets an SMB.</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Boost main screen" data-text="night mode bg offset boost main screen night smb only when glucose ≥ profile target + this higher: fewer night smbs, fewer night lows, more time slightly high overnight.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>Night mode BG offset</h3>
+<p class="facts">Boost main screen · Default 27 mg/dL (1.5 mmol/L) · Range 0–90 mg/dL (0–5.0 mmol/L)</p>
+<p class="dir">Higher → less insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">night SMB only when glucose ≥ profile target + this</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: fewer night SMBs, fewer night lows, more time slightly high overnight.</p>
+<details><summary>What it does</summary><p>How far above your profile target glucose must be before an SMB is given at night with night mode on.</p><p>Higher stops SMBs over a wider range, so less insulin at night.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Dynamic ISF (TDD-based)" data-text="dynisf normal target dynamic isf (tdd-based) temp target &gt; this switches boost off; anchor of the isf formula higher: boost keeps running under moderate temp targets, and isf is a little stronger when bg impact on isf is below 100%. lower: temp targets switch boost off more often.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>DynISF normal target</h3>
+<p class="facts">Dynamic ISF (TDD-based) · Default 99 mg/dL (5.5 mmol/L) · Range 70–120 mg/dL (3.9–6.7 mmol/L)</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>When it runs</li><li>Dose size</li></ul>
+<p class="maths">temp target &gt; this switches Boost off; anchor of the ISF formula</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: Boost keeps running under moderate temp targets, and ISF is a little stronger when BG impact on ISF is below 100%. Lower: temp targets switch Boost off more often.</p>
+<details><summary>What it does</summary><p>The glucose level the ISF formula is anchored to. A temp target above it counts as high and switches Boost off.</p><p>Higher lets higher temp targets run with Boost still active. With TDD-based ISF on and BG impact below 100 %, a higher value gives a stronger ISF.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Night Mode" data-text="night mode start time night mode boost off from this time until night end later: boost runs later into the evening, helps late dinners, more risk of a night low. earlier: calmer nights, higher late evenings.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Night Mode Start Time</h3>
+<p class="facts">Night Mode · Default 22:00</p>
+<p class="dir">Later → more insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">Boost off from this time until night end</p>
+<p class="outcome"><span class="label">Likely outcome</span> Later: Boost runs later into the evening, helps late dinners, more risk of a night low. Earlier: calmer nights, higher late evenings.</p>
+<details><summary>What it does</summary><p>Start of the night window.</p><p>Earlier switches Boost off earlier in the evening, so less insulin then.</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Night Mode" data-text="night mode end time night mode boost on again from this time (a lie-in can extend it) later: boost off for longer in the morning, fewer early-morning lows, more risk of a breakfast rise without boost.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>Night Mode End Time</h3>
+<p class="facts">Night Mode · Default 07:00</p>
+<p class="dir">Later → less insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">Boost on again from this time (a lie-in can extend it)</p>
+<p class="outcome"><span class="label">Likely outcome</span> Later: Boost off for longer in the morning, fewer early-morning lows, more risk of a breakfast rise without Boost.</p>
+<details><summary>What it does</summary><p>End of the night window, in the phone&#x27;s time zone. A lie-in can extend it (see Sleep-in Hours).</p><p>Later keeps Boost off for longer in the morning.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Night Mode" data-text="disable night mode when cob &gt; 0 night mode night smb stop lifted while carbs are on board on: late snacks get oref smbs at night, fewer night highs after a snack. boost itself stays off.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Disable Night Mode when COB &gt; 0</h3>
+<p class="facts">Night Mode · Default Off</p>
+<p class="dir">On → more insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">night SMB stop lifted while carbs are on board</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: late snacks get oref SMBs at night, fewer night highs after a snack. Boost itself stays off.</p>
+<details><summary>What it does</summary><p>Lifts the night mode SMB stop while carbs are on board.</p><p>On allows the plain oref SMB at night after carbs, so more insulin. Boost stays off in the window.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Night Mode" data-text="disable night mode with low temp target night mode night smb stop lifted under a low temp target on: lets you ask for night smbs with a low temp target. boost itself stays off.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Disable Night Mode with low temp target</h3>
+<p class="facts">Night Mode · Default Off</p>
+<p class="dir">On → more insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">night SMB stop lifted under a low temp target</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: lets you ask for night SMBs with a low temp target. Boost itself stays off.</p>
+<details><summary>What it does</summary><p>Lifts the night mode SMB stop while a temp target below your profile target is running.</p><p>On allows the plain oref SMB at night under a low temp target. Boost stays off in the window.</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Night Mode" data-text="auto-detect sleep (hr + steps) night mode night extended by the sleep detector, before bed and while asleep on: boost follows your real sleep, fewer lows on early nights and lie-ins, slightly higher glucose then.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>Auto-detect sleep (HR + steps)</h3>
+<p class="facts">Night Mode · Default Off</p>
+<p class="dir">On → less insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">night extended by the sleep detector, before bed and while asleep</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: Boost follows your real sleep, fewer lows on early nights and lie-ins, slightly higher glucose then.</p>
+<details><summary>What it does</summary><p>Lets the sleep detector extend the night: earlier before bed and later while still asleep.</p><p>On keeps Boost off for longer, and with night mode on also keeps the night mode SMB stop on longer, so less insulin. Without heart rate in the last 24 hours, sleep does not start before your night start.</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Exercise Settings › Step Count Settings" data-text="sleep-in hours exercise settings › step count settings lie-in window = night end to night end + this, until you are up longer: boost stays off longer on slow mornings, fewer morning lows, more risk of a high after an early breakfast in bed.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>Sleep-in Hours</h3>
+<p class="facts">Exercise Settings › Step Count Settings · Default 2 h · Range 0–18 h</p>
+<p class="dir">Higher → less insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">lie-in window = night end to night end + this, until you are up</p>
+<p class="outcome"><span class="label">Likely outcome</span> Longer: Boost stays off longer on slow mornings, fewer morning lows, more risk of a high after an early breakfast in bed.</p>
+<details><summary>What it does</summary><p>How long after Night Mode End Time a low step count still counts as a lie-in. 0 turns the lie-in off.</p><p>During a lie-in Boost is off, and with night mode on the night mode SMB rules apply, so less insulin. Longer gives a longer lie-in window.</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Exercise Settings › Step Count Settings" data-text="sleep-in steps exercise settings › step count settings lie-in ends when steps after night end reach this, or a wake is confirmed higher: you must walk more before boost turns on in the morning. lower: boost starts sooner after you get up.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>Sleep-in Steps</h3>
+<p class="facts">Exercise Settings › Step Count Settings · Default 250 · Range 0–1000 steps</p>
+<p class="dir">Higher → less insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">lie-in ends when steps after night end reach this, or a wake is confirmed</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: you must walk more before Boost turns on in the morning. Lower: Boost starts sooner after you get up.</p>
+<details><summary>What it does</summary><p>Fewer steps than this in the last hour after the night end keeps the lie-in going. Once you are up (steps after the night end reach this, or the sleep detector confirms a wake on steps or on heart rate and steps), the lie-in is over for that morning, also if you go back to bed.</p><p>Higher keeps Boost off for longer in the morning.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Safety Settings" data-text="enable smb always safety settings base smb allowed at all times off: smbs only in the cases switched on below, slower corrections of unannounced rises.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Enable SMB always</h3>
+<p class="facts">Safety Settings · Default On</p>
+<p class="dir">On → more insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">base SMB allowed at all times</p>
+<p class="outcome"><span class="label">Likely outcome</span> Off: SMBs only in the cases switched on below, slower corrections of unannounced rises.</p>
+<details><summary>What it does</summary><p>Allows the base SMB at all times.</p><p>Off allows the base SMB only under the switches below it, so less insulin at other times.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Safety Settings" data-text="enable smb with cob safety settings base smb allowed while carbs are on board off: less insulin after entered carbs, higher peaks.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Enable SMB with COB</h3>
+<p class="facts">Safety Settings · Default On</p>
+<p class="dir">On → more insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">base SMB allowed while carbs are on board</p>
+<p class="outcome"><span class="label">Likely outcome</span> Off: less insulin after entered carbs, higher peaks.</p>
+<details><summary>What it does</summary><p>Allows the base SMB while carbs are on board. Shown only when &quot;Enable SMB always&quot; is off.</p><p>Off gives less insulin after entered carbs.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Safety Settings" data-text="enable smb with low temp target safety settings base smb allowed under a low temp target off: less insulin under a low temp target.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Enable SMB with low temp target</h3>
+<p class="facts">Safety Settings · Default On</p>
+<p class="dir">On → more insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">base SMB allowed under a low temp target</p>
+<p class="outcome"><span class="label">Likely outcome</span> Off: less insulin under a low temp target.</p>
+<details><summary>What it does</summary><p>Allows the base SMB while a temp target below 100 mg/dL (5.6 mmol/L) is running. Shown only when &quot;Enable SMB always&quot; is off.</p><p>Off gives less insulin under a low temp target.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Safety Settings" data-text="enable smb after carbs safety settings base smb allowed after carbs, for the maximum meal absorption time (6 hours by default) off: less insulin after entered carbs, higher late peaks.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Enable SMB after carbs</h3>
+<p class="facts">Safety Settings · Default On</p>
+<p class="dir">On → more insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">base SMB allowed after carbs, for the maximum meal absorption time (6 hours by default)</p>
+<p class="outcome"><span class="label">Likely outcome</span> Off: less insulin after entered carbs, higher late peaks.</p>
+<details><summary>What it does</summary><p>Allows the base SMB after carbs are entered, for the maximum meal absorption time (6 hours by default). Shown only when &quot;Enable SMB always&quot; is off.</p><p>Off gives less insulin after entered carbs.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Safety Settings" data-text="enable smb with high temp target safety settings base smb allowed under a temp target above 100 mg/dl on: smbs continue under high temp targets, so the target is less protective during exercise.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Enable SMB with high temp target</h3>
+<p class="facts">Safety Settings · Default Off</p>
+<p class="dir">On → more insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">base SMB allowed under a temp target above 100 mg/dL</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: SMBs continue under high temp targets, so the target is less protective during exercise.</p>
+<details><summary>What it does</summary><p>Allows the base SMB while a temp target above 100 mg/dL (5.6 mmol/L) is running.</p><p>Off gives no base SMB under such a target. Under a target above the DynISF normal target Boost is also off, unless allowed, so this is the only SMB left. The exception is Boost&#x27;s own recovery target, under which SMBs are allowed while Boost is on, at the recovery cap.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Boost main screen" data-text="enable smb boost main screen no smb from oref, the base tiers or v6 when off off: much slower response to every rise, higher peaks. not a way to make boost gentler.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Enable SMB</h3>
+<p class="facts">Boost main screen · Default On</p>
+<p class="dir">On → more insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">no SMB from oref, the base tiers or V6 when off</p>
+<p class="outcome"><span class="label">Likely outcome</span> Off: much slower response to every rise, higher peaks. Not a way to make Boost gentler.</p>
+<details><summary>What it does</summary><p>The master switch for SMBs. Boost gives its doses as SMBs.</p><p>Off gives no SMBs at all, so no Boost tier or V6 SMB. Only temp basals are left.</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Night Mode" data-text="pre-sleep lead time (minutes) night mode pre-sleep state allowed from night start minus this longer: night rules can start earlier on early nights.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>Pre-sleep lead time (minutes)</h3>
+<p class="facts">Night Mode · Default 60 min · Range 0–180 min</p>
+<p class="dir">Higher → less insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">pre-sleep state allowed from night start minus this</p>
+<p class="outcome"><span class="label">Likely outcome</span> Longer: night rules can start earlier on early nights.</p>
+<details><summary>What it does</summary><p>How long before night start the detector may enter its pre-sleep state.</p><p>Longer can start the night rules earlier. Only with Auto-detect sleep on.</p></details>
+</div>
+</article><article class="tile either" data-up="either" data-screen="Night Mode" data-text="sleep confirmation window (minutes) night mode sleep confirmed after this many minutes of sleep-like heart rate and steps; at the end of the night, sleep is held for this + 5 minutes longer: sleep is confirmed later in the evening, and it is held longer at the end of the night. shorter: night rules start sooner.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 6h-3.2v8H17l-5 6-5-6h3.2V8H7z"/></svg>
+<div class="body">
+<h3>Sleep confirmation window (minutes)</h3>
+<p class="facts">Night Mode · Default 10 min · Range 5–30 min</p>
+<p class="dir">Higher → can go either way</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">sleep confirmed after this many minutes of sleep-like heart rate and steps; at the end of the night, sleep is held for this + 5 minutes</p>
+<p class="outcome"><span class="label">Likely outcome</span> Longer: sleep is confirmed later in the evening, and it is held longer at the end of the night. Shorter: night rules start sooner.</p>
+<details><summary>What it does</summary><p>How long heart rate and steps must look like sleep before sleep is confirmed.</p><p>Longer confirms sleep later, so Boost stays on later in the evening.</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Night Mode" data-text="wake confirmation window (minutes) night mode awake after this many minutes of heart rate &gt; 1.25 × resting and ≥ 100 steps longer: sleep rules stay on longer in the morning, fewer morning lows, later boost.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>Wake confirmation window (minutes)</h3>
+<p class="facts">Night Mode · Default 5 min · Range 2–15 min</p>
+<p class="dir">Higher → less insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">awake after this many minutes of heart rate &gt; 1.25 × resting and ≥ 100 steps</p>
+<p class="outcome"><span class="label">Likely outcome</span> Longer: sleep rules stay on longer in the morning, fewer morning lows, later Boost.</p>
+<details><summary>What it does</summary><p>How long heart rate above 1.25 times resting and at least 100 steps must last before you count as awake.</p><p>Longer keeps the sleep rules on for longer in the morning.</p></details>
+</div>
+</article></div></section><section class="stage" id="sens"><header><span class="num">2</span><div><h2>Sensitivity and targets</h2><p>How far one unit is taken to lower glucose, and the glucose aimed for. Every dose worked out later uses both.</p></div></header><div class="tiles"><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="anticipatory pre-meal target advanced settings target lowered from lead time until 45 min before a learned meal on: lower glucose at the start of usual meals, lower peaks. risk of a low if a usual meal is skipped.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Anticipatory pre-meal target</h3>
+<p class="facts">Advanced Settings · Default Off</p>
+<p class="dir">On → more insulin</p>
+<ul class="chips"><li>Timing</li></ul>
+<p class="maths">target lowered from lead time until 45 min before a learned meal</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: lower glucose at the start of usual meals, lower peaks. Risk of a low if a usual meal is skipped.</p>
+<details><summary>What it does</summary><p>Learns your usual meal times from V6 meal confirms and lowers the target before them.</p><p>On gives more insulin from the lead time until 45 minutes before a usual meal (15 minutes at the default). See the note below the table.</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Advanced Settings" data-text="pre-meal target advanced settings target in the pre-meal window = min(this, current target) higher: a milder pre-meal drop, less risk of a low before a skipped meal. lower: more insulin before meals.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>Pre-meal target</h3>
+<p class="facts">Advanced Settings · Default 72 mg/dL (4.0 mmol/L) · Range 65–90 mg/dL (3.6–5.0 mmol/L)</p>
+<p class="dir">Higher → less insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">target in the pre-meal window = min(this, current target)</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: a milder pre-meal drop, less risk of a low before a skipped meal. Lower: more insulin before meals.</p>
+<details><summary>What it does</summary><p>The target used in the pre-meal window.</p><p>Lower gives more insulin before the meal. It is used only when it is below your current target.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="pre-meal lead time (min) advanced settings low target from (meal − lead time) to (meal − 45 min); below 55 acts as 55 longer: a longer low-target window, lower glucose at meal start, more risk if the meal is late or skipped.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Pre-meal lead time (min)</h3>
+<p class="facts">Advanced Settings · Default 60 min · Range 30–90 min</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Timing</li></ul>
+<p class="maths">low target from (meal − lead time) to (meal − 45 min); below 55 acts as 55</p>
+<p class="outcome"><span class="label">Likely outcome</span> Longer: a longer low-target window, lower glucose at meal start, more risk if the meal is late or skipped.</p>
+<details><summary>What it does</summary><p>How long before a learned meal the low target starts. It always ends 45 minutes before the meal.</p><p>Longer gives a longer window with the low target, so more insulin before the meal. Values below 55 minutes act as 55.</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Default AAPS Settings" data-text="high temp target raises sensitivity default aaps settings isf weakened up to the autosens minimum (0.7) under a high temp target on: about 30% less insulin under a 140 mg/dl (7.8 mmol/l) target. fewer lows during and after exercise targets.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>High temp target raises sensitivity</h3>
+<p class="facts">Default AAPS Settings · Default Off</p>
+<p class="dir">On → less insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">ISF weakened up to the Autosens minimum (0.7) under a high temp target</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: about 30% less insulin under a 140 mg/dL (7.8 mmol/L) target. Fewer lows during and after exercise targets.</p>
+<details><summary>What it does</summary><p>Weakens ISF while a temp target above the DynISF normal target is running.</p><p>On gives less insulin. A 140 mg/dL (7.8 mmol/L) target with the normal target at 99 mg/dL (5.5 mmol/L) weakens ISF by the Autosens minimum, 0.7, which is about 30 % less insulin.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Default AAPS Settings" data-text="low temp target lowers sensitivity default aaps settings isf strengthened up to the autosens maximum (1.2) under a low temp target on: more insulin under a low temp target, for example before a meal. more risk of a low if the meal is late.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Low temp target lowers sensitivity</h3>
+<p class="facts">Default AAPS Settings · Default Off</p>
+<p class="dir">On → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">ISF strengthened up to the Autosens maximum (1.2) under a low temp target</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: more insulin under a low temp target, for example before a meal. More risk of a low if the meal is late.</p>
+<details><summary>What it does</summary><p>Strengthens ISF while a temp target below the DynISF normal target is running.</p><p>On gives more insulin. An 80 mg/dL (4.4 mmol/L) target strengthens ISF by the Autosens maximum, 1.2.</p></details>
+</div>
+</article><article class="tile either" data-up="either" data-screen="Default AAPS Settings" data-text="use autosens default aaps settings basal × autosens ratio, isf ÷ autosens ratio, target moved with it (ratio 0.7 to 1.2) on: more insulin on resistant days, less on sensitive days. scales basal, isf and target only with tdd-based isf off and &quot;use traditional autosens when tdd is off&quot; on.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 6h-3.2v8H17l-5 6-5-6h3.2V8H7z"/></svg>
+<div class="body">
+<h3>Use Autosens</h3>
+<p class="facts">Default AAPS Settings · Default On</p>
+<p class="dir">On → can go either way</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">basal × autosens ratio, ISF ÷ autosens ratio, target moved with it (ratio 0.7 to 1.2)</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: more insulin on resistant days, less on sensitive days. Scales basal, ISF and target only with TDD-based ISF off and &quot;Use traditional Autosens when TDD is off&quot; on.</p>
+<details><summary>What it does</summary><p>Lets AAPS Autosens measure your sensitivity from recent glucose.</p><p>Used only when &quot;Enable TDD-based ISF&quot; is off and &quot;Use traditional Autosens when TDD is off&quot; is on. Then it scales basal, ISF, target and the remaining carb absorption time, by 0.7 to 1.2 with the AAPS defaults. The carb ratio is not scaled.</p></details>
+</div>
+</article><article class="tile either" data-up="either" data-screen="Dynamic ISF (TDD-based)" data-text="enable tdd-based isf dynamic isf (tdd-based) isf = 1800 ÷ (tdd × ln(normal target ÷ divisor + 1)), then moved by glucose on: isf follows your recent insulin use and current glucose. stronger at high glucose, weaker near target. can be more or less than your profile.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 6h-3.2v8H17l-5 6-5-6h3.2V8H7z"/></svg>
+<div class="body">
+<h3>Enable TDD-based ISF</h3>
+<p class="facts">Dynamic ISF (TDD-based) · Default Off</p>
+<p class="dir">On → can go either way</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">ISF = 1800 ÷ (TDD × ln(normal target ÷ divisor + 1)), then moved by glucose</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: ISF follows your recent insulin use and current glucose. Stronger at high glucose, weaker near target. Can be more or less than your profile.</p>
+<details><summary>What it does</summary><p>Works out ISF from your total daily dose (TDD) and current glucose. Off uses your profile ISF.</p><p>On can give more or less insulin than your profile ISF, depending on your TDD. If the TDD looks far too low for your profile, profile ISF is used for that cycle.</p></details>
+</div>
+</article><article class="tile either" data-up="either" data-screen="Dynamic ISF (TDD-based)" data-text="enable tdd sensitivity adjustment dynamic isf (tdd-based) isf ÷ (last 24 h insulin ÷ 7-day average), within the autosens range on: after a heavy day, more insulin the next day; after a light day, less. can follow one unusual day too closely.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 6h-3.2v8H17l-5 6-5-6h3.2V8H7z"/></svg>
+<div class="body">
+<h3>Enable TDD sensitivity adjustment</h3>
+<p class="facts">Dynamic ISF (TDD-based) · Default Off</p>
+<p class="dir">On → can go either way</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">ISF ÷ (last 24 h insulin ÷ 7-day average), within the Autosens range</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: after a heavy day, more insulin the next day; after a light day, less. Can follow one unusual day too closely.</p>
+<details><summary>What it does</summary><p>Divides ISF by the last 24 hours of insulin over the 7-day average. Needs TDD-based ISF.</p><p>A heavier last day gives a stronger ISF and higher basal, so more insulin. A lighter day gives less. Limited to the Autosens range.</p></details>
+</div>
+</article><article class="tile either" data-up="either" data-screen="Dynamic ISF (TDD-based)" data-text="use traditional autosens when tdd is off dynamic isf (tdd-based) autosens ratio applied when tdd-based isf is off on: autosens adjusts doses to recent resistance or sensitivity. off: your profile is used as set.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 6h-3.2v8H17l-5 6-5-6h3.2V8H7z"/></svg>
+<div class="body">
+<h3>Use traditional Autosens when TDD is off</h3>
+<p class="facts">Dynamic ISF (TDD-based) · Default On</p>
+<p class="dir">On → can go either way</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">Autosens ratio applied when TDD-based ISF is off</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: Autosens adjusts doses to recent resistance or sensitivity. Off: your profile is used as set.</p>
+<details><summary>What it does</summary><p>With TDD-based ISF off, lets Autosens adjust basal, ISF, target and carb absorption time.</p><p>On follows Autosens: more insulin when it finds resistance, less when it finds sensitivity. Off applies no Autosens change, though a temp-target sensitivity setting can still apply. No effect while TDD-based ISF is on.</p></details>
+</div>
+</article><article class="tile either" data-up="either" data-screen="Dynamic ISF (TDD-based)" data-text="bg impact on isf (%) dynamic isf (tdd-based) isf moves with glucose by this share: stronger above the normal target, weaker below it; 0 keeps isf at its target value higher: stronger corrections when high, gentler near target. lower: flatter response across glucose levels.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 6h-3.2v8H17l-5 6-5-6h3.2V8H7z"/></svg>
+<div class="body">
+<h3>BG impact on ISF (%)</h3>
+<p class="facts">Dynamic ISF (TDD-based) · Default 100 % · Range 0–100 %</p>
+<p class="dir">Higher → can go either way</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">ISF moves with glucose by this share: stronger above the normal target, weaker below it; 0 keeps ISF at its target value</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: stronger corrections when high, gentler near target. Lower: flatter response across glucose levels.</p>
+<details><summary>What it does</summary><p>How much current glucose changes ISF. Needs TDD-based ISF; set to 0 when it is switched off.</p><p>Higher gives a stronger ISF above the normal target (more insulin) and a weaker one below it (less insulin). 0 keeps ISF at its target value.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Dynamic ISF (TDD-based)" data-text="dynisf bg cap dynamic isf (tdd-based) above this, only a third of the extra glucose counts in isf lower: weaker isf at very high glucose, fewer overshoots after big highs. higher: stronger corrections of big highs.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>DynISF BG cap</h3>
+<p class="facts">Dynamic ISF (TDD-based) · Default 210 mg/dL (11.7 mmol/L) · Range 100–300 mg/dL (5.6–16.7 mmol/L)</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">above this, only a third of the extra glucose counts in ISF</p>
+<p class="outcome"><span class="label">Likely outcome</span> Lower: weaker ISF at very high glucose, fewer overshoots after big highs. Higher: stronger corrections of big highs.</p>
+<details><summary>What it does</summary><p>Above this, only a third of the extra glucose counts when working out ISF.</p><p>Lower gives a weaker ISF at high glucose, so less insulin there. Only matters with TDD-based ISF on.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Dynamic ISF (TDD-based)" data-text="tdd adjustment factor (%) dynamic isf (tdd-based) tdd in the isf formula × this; 120% gives about 20% more insulin for a correction higher: stronger isf and more insulin everywhere tdd-based isf is used. a global lever, change it in small steps.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>TDD adjustment factor (%)</h3>
+<p class="facts">Dynamic ISF (TDD-based) · Default 100 % · Range 1–300 %</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">TDD in the ISF formula × this; 120% gives about 20% more insulin for a correction</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: stronger ISF and more insulin everywhere TDD-based ISF is used. A global lever, change it in small steps.</p>
+<details><summary>What it does</summary><p>Multiplies the TDD used in the ISF formula.</p><p>Higher gives a stronger ISF and more insulin. At 120 % the ISF number falls by about 17 %, which gives 20 % more insulin for a correction. Only matters with TDD-based ISF on.</p></details>
+</div>
+</article></div></section><section class="stage" id="exercise"><header><span class="num">3</span><div><h2>Exercise and activity</h2><p>Steps and heart rate change the profile percentage. After exercise, recovery raises the target and shrinks doses for a while.</p></div></header><div class="tiles"><article class="tile more" data-up="more" data-screen="Exercise Settings › Step Count Settings" data-text="5-minute activity steps exercise settings › step count settings active when 5-min steps &gt; this; 0 turns the check off lower (above 0): activity is detected more easily, so less insulin during walks, fewer lows while active. higher: more insulin during activity. at 0 this check never marks you active.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>5-Minute Activity Steps</h3>
+<p class="facts">Exercise Settings › Step Count Settings · Default 420 · Range 0–5000 steps</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">active when 5-min steps &gt; this; 0 turns the check off</p>
+<p class="outcome"><span class="label">Likely outcome</span> Lower (above 0): activity is detected more easily, so less insulin during walks, fewer lows while active. Higher: more insulin during activity. At 0 this check never marks you active.</p>
+<details><summary>What it does</summary><p>More steps than this in 5 minutes counts as active. 0 turns this check off.</p><p>Lower detects activity more easily. Active means less insulin (see Activity Profile Percent).</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Exercise Settings › Step Count Settings" data-text="15-minute activity steps exercise settings › step count settings active when 15-min steps &gt; this; 0 turns the check off as the 5-minute setting, over 15 minutes.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>15-Minute Activity Steps</h3>
+<p class="facts">Exercise Settings › Step Count Settings · Default 800 · Range 0–10000 steps</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">active when 15-min steps &gt; this; 0 turns the check off</p>
+<p class="outcome"><span class="label">Likely outcome</span> As the 5-minute setting, over 15 minutes.</p>
+<details><summary>What it does</summary><p>As above, over 15 minutes.</p><p>As above.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Exercise Settings › Step Count Settings" data-text="30-minute activity steps exercise settings › step count settings active when 30-min steps &gt; this; 0 turns the check off as the 5-minute setting, over 30 minutes.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>30-Minute Activity Steps</h3>
+<p class="facts">Exercise Settings › Step Count Settings · Default 1200 · Range 0–10000 steps</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">active when 30-min steps &gt; this; 0 turns the check off</p>
+<p class="outcome"><span class="label">Likely outcome</span> As the 5-minute setting, over 30 minutes.</p>
+<details><summary>What it does</summary><p>As above, over 30 minutes.</p><p>As above.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Exercise Settings › Step Count Settings" data-text="60-minute activity steps exercise settings › step count settings active when 60-min steps &gt; this; 0 turns the check off as the 5-minute setting, over 60 minutes.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>60-Minute Activity Steps</h3>
+<p class="facts">Exercise Settings › Step Count Settings · Default 1800 · Range 0–10000 steps</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">active when 60-min steps &gt; this; 0 turns the check off</p>
+<p class="outcome"><span class="label">Likely outcome</span> As the 5-minute setting, over 60 minutes.</p>
+<details><summary>What it does</summary><p>As above, over 60 minutes.</p><p>As above.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Exercise Settings › Step Count Settings" data-text="activity profile percent exercise settings › step count settings while active: basal × this %, isf ÷ this %, target 150 mg/dl lower: less insulin while active, fewer lows during and right after walks. higher: less protection during activity.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Activity Profile Percent</h3>
+<p class="facts">Exercise Settings › Step Count Settings · Default 80 % · Range 30–150 %</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">while active: basal × this %, ISF ÷ this %, target 150 mg/dL</p>
+<p class="outcome"><span class="label">Likely outcome</span> Lower: less insulin while active, fewer lows during and right after walks. Higher: less protection during activity.</p>
+<details><summary>What it does</summary><p>Profile % used while active.</p><p>Lower gives less insulin while active. 80 % gives 0.8 times the basal and an ISF 1.25 times weaker. The target also goes to 150 mg/dL (8.3 mmol/L) unless a temp target is running.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Exercise Settings › Step Count Settings" data-text="inactivity step count exercise settings › step count settings inactive when 60-min steps &lt; this (by day, boost on, profile at 100%) higher: more hours count as inactive, so more insulin while sitting. lower: the raise is rarer.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Inactivity Step Count</h3>
+<p class="facts">Exercise Settings › Step Count Settings · Default 500 · Range 0–1000 steps</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">inactive when 60-min steps &lt; this (by day, Boost on, profile at 100%)</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: more hours count as inactive, so more insulin while sitting. Lower: the raise is rarer.</p>
+<details><summary>What it does</summary><p>Fewer steps than this in the last hour counts as inactive.</p><p>Higher counts more hours as inactive, so more insulin. Not in the night window, while asleep, in a lie-in, while Boost is inactive, or with a profile % other than 100. A lie-in ends once you are up (see Sleep-in Steps), so after that sitting still counts as inactive.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Exercise Settings › Step Count Settings" data-text="inactivity profile percent exercise settings › step count settings while inactive: basal and scale × this %, isf ÷ this % higher: more insulin during long periods of sitting, fewer slow drifts up. too high: lows when you start moving again. never applies in a post-exercise recovery window.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Inactivity Profile Percent</h3>
+<p class="facts">Exercise Settings › Step Count Settings · Default 130 % · Range 100–200 %</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">while inactive: basal and scale × this %, ISF ÷ this %</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: more insulin during long periods of sitting, fewer slow drifts up. Too high: lows when you start moving again. Never applies in a post-exercise recovery window.</p>
+<details><summary>What it does</summary><p>Profile % used while inactive.</p><p>Higher gives more insulin while inactive. At 130 % basal and the Boost scale are multiplied by 1.3, and ISF is divided by 1.3.</p></details>
+</div>
+</article><article class="tile either" data-up="either" data-screen="Exercise Settings › Heart Rate Integration" data-text="enable hr integration exercise settings › heart rate integration exercise type from heart rate; strength exercise keeps the profile at 100% with target 160 mg/dl; inactivity raise needs a resting heart rate on: better exercise detection, fewer lows during exercise that has few steps, and no inactivity raise without heart rate. strength exercise gets more insulin than steps alone would give.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 6h-3.2v8H17l-5 6-5-6h3.2V8H7z"/></svg>
+<div class="body">
+<h3>Enable HR Integration</h3>
+<p class="facts">Exercise Settings › Heart Rate Integration · Default Off</p>
+<p class="dir">On → can go either way</p>
+<ul class="chips"><li>When it runs</li><li>Dose size</li></ul>
+<p class="maths">exercise type from heart rate; strength exercise keeps the profile at 100% with target 160 mg/dL; inactivity raise needs a resting heart rate</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: better exercise detection, fewer lows during exercise that has few steps, and no inactivity raise without heart rate. Strength exercise gets more insulin than steps alone would give.</p>
+<details><summary>What it does</summary><p>Uses heart rate from a watch to sort activity into types, and to check that low steps mean rest.</p><p>Mostly less insulin. Vigorous exercise lowers the profile by a further 10 points (not below 50 %). Strength exercise keeps the profile at 100 % and sets the target to 160 mg/dL (8.9 mmol/L). The inactivity raise needs a resting heart rate: with no usable heart rate, it is not applied.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Exercise Settings › Heart Rate Integration" data-text="maximum heart rate (hrmax) exercise settings › heart rate integration heart rate zones scaled between resting and this higher: exercise is detected less often, so more insulin during exercise. set it to your real maximum.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Maximum Heart Rate (HRmax)</h3>
+<p class="facts">Exercise Settings › Heart Rate Integration · Default 180 bpm · Range 150–220 bpm</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">heart rate zones scaled between resting and this</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: exercise is detected less often, so more insulin during exercise. Set it to your real maximum.</p>
+<details><summary>What it does</summary><p>Top of your heart rate range for the heart rate zones.</p><p>Higher puts the same heart rate in a lower zone, so exercise is detected less often.</p></details>
+</div>
+</article><article class="tile either" data-up="either" data-screen="Exercise Settings › Heart Rate Integration" data-text="resting heart rate exercise settings › heart rate integration bottom of the zones; asleep below 1.15 × this, awake above 1.25 × this; replaced by a learned value higher: the same heart rate looks less like exercise, so more insulin during light exercise. it also looks more like sleep, so sleep is confirmed more easily and waking less easily.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 6h-3.2v8H17l-5 6-5-6h3.2V8H7z"/></svg>
+<div class="body">
+<h3>Resting Heart Rate</h3>
+<p class="facts">Exercise Settings › Heart Rate Integration · Default 60 bpm · Range 30–100 bpm</p>
+<p class="dir">Higher → can go either way</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">bottom of the zones; asleep below 1.15 × this, awake above 1.25 × this; replaced by a learned value</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: the same heart rate looks less like exercise, so more insulin during light exercise. It also looks more like sleep, so sleep is confirmed more easily and waking less easily.</p>
+<details><summary>What it does</summary><p>Bottom of your heart rate range. Replaced by a learned daytime value once enough nights are recorded.</p><p>Higher puts the same heart rate in a lower zone.</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Exercise Settings › Heart Rate Integration" data-text="enable stress detection exercise settings › heart rate integration raised heart rate with few steps: target 160 mg/dl, meal detection damped on: fewer lows when heart rate is up for other reasons, but higher glucose during stress or illness.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>Enable Stress Detection</h3>
+<p class="facts">Exercise Settings › Heart Rate Integration · Default Off</p>
+<p class="dir">On → less insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">raised heart rate with few steps: target 160 mg/dL, meal detection damped</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: fewer lows when heart rate is up for other reasons, but higher glucose during stress or illness.</p>
+<details><summary>What it does</summary><p>Treats a raised heart rate with very few steps as stress or illness.</p><p>On sets the target to 160 mg/dL (8.9 mmol/L) while it lasts, unless a temp target is running, so less insulin. It also damps V6&#x27;s meal detection. Needs &quot;Enable HR Integration&quot; on.</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Exercise Settings › Post-Exercise Recovery" data-text="enable post-exercise recovery exercise settings › post-exercise recovery after exercise: recovery target, v6 budget × 0.5, caps × factor, no inactivity raise on: fewer lows in the hours after exercise, at the cost of higher glucose in that window.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>Enable Post-Exercise Recovery</h3>
+<p class="facts">Exercise Settings › Post-Exercise Recovery · Default Off</p>
+<p class="dir">On → less insulin</p>
+<ul class="chips"><li>Dose size</li><li>When it runs</li></ul>
+<p class="maths">after exercise: recovery target, V6 budget × 0.5, caps × factor, no inactivity raise</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: fewer lows in the hours after exercise, at the cost of higher glucose in that window.</p>
+<details><summary>What it does</summary><p>After exercise ends, sets a temp target and reduces SMBs for a recovery window.</p><p>On gives less insulin after exercise. The temp target is set only if no other temp target is running. V6&#x27;s budget is halved in the window.</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Exercise Settings › Post-Exercise Recovery" data-text="recovery window duration (hours) exercise settings › post-exercise recovery window = this × 1.5 (strength), 1.25 (hard aerobic), 0.5 (light aerobic) or 1.0 (other) longer: protection from delayed lows lasts longer, but glucose may run higher for longer.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>Recovery Window Duration (hours)</h3>
+<p class="facts">Exercise Settings › Post-Exercise Recovery · Default 2 h · Range 0.5–8 h</p>
+<p class="dir">Higher → less insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">window = this × 1.5 (strength), 1.25 (hard aerobic), 0.5 (light aerobic) or 1.0 (other)</p>
+<p class="outcome"><span class="label">Likely outcome</span> Longer: protection from delayed lows lasts longer, but glucose may run higher for longer.</p>
+<details><summary>What it does</summary><p>Length of the recovery window.</p><p>Longer gives less insulin for longer. The exercise type changes it (see the table below).</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Exercise Settings › Post-Exercise Recovery" data-text="recovery temptarget exercise settings › post-exercise recovery temp target in the window (+10 mg/dl after strength exercise) higher: less insulin after exercise, fewer delayed lows, higher glucose in the window.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>Recovery TempTarget</h3>
+<p class="facts">Exercise Settings › Post-Exercise Recovery · Default 144 mg/dL (8.0 mmol/L) · Range 90–200 mg/dL (5.0–11.1 mmol/L)</p>
+<p class="dir">Higher → less insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">temp target in the window (+10 mg/dL after strength exercise)</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: less insulin after exercise, fewer delayed lows, higher glucose in the window.</p>
+<details><summary>What it does</summary><p>The temp target set for the window. 10 mg/dL (0.6 mmol/L) is added after strength exercise.</p><p>Higher gives less insulin. Boost stays on under its own recovery target, with SMBs reduced (see the note below).</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Exercise Settings › Post-Exercise Recovery" data-text="smb reduction factor exercise settings › post-exercise recovery in the window: bolus cap and scale × factor; factor = this × 0.8 (hard aerobic), 1.2 (strength), 1.4 (light aerobic) or 1.0, kept within 0.1 to 1.0 higher (towards 1.0): less protection after exercise. lower: smaller doses in the window, fewer delayed lows.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>SMB Reduction Factor</h3>
+<p class="facts">Exercise Settings › Post-Exercise Recovery · Default 0.5 · Range 0–1.0</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">in the window: Bolus Cap and scale × factor; factor = this × 0.8 (hard aerobic), 1.2 (strength), 1.4 (light aerobic) or 1.0, kept within 0.1 to 1.0</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher (towards 1.0): less protection after exercise. Lower: smaller doses in the window, fewer delayed lows.</p>
+<details><summary>What it does</summary><p>Multiplies the Boost Scale Value and the Boost Bolus Cap in the window. Under Boost&#x27;s own recovery target it also caps every SMB at the Boost Bolus Cap times this factor and scales a temp basal above the current basal by it.</p><p>Lower gives smaller doses. The exercise type changes it (see the table below), and it is kept between 0.1 and 1.0.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Exercise Settings › Post-Exercise Recovery" data-text="minimum exercise duration (min) exercise settings › post-exercise recovery exercise shorter than this starts no window higher: short walks start no recovery window, so normal dosing continues after them.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Minimum Exercise Duration (min)</h3>
+<p class="facts">Exercise Settings › Post-Exercise Recovery · Default 10 min · Range 1–120 min</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>When it runs</li></ul>
+<p class="maths">exercise shorter than this starts no window</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: short walks start no recovery window, so normal dosing continues after them.</p>
+<details><summary>What it does</summary><p>Exercise must last this long before a recovery window starts.</p><p>Higher means short activity does not start a window.</p></details>
+</div>
+</article><article class="tile either" data-up="either" data-screen="Exercise Settings › Heart Rate Integration" data-text="hr averaging window (minutes) exercise settings › heart rate integration heart rate averaged over this many minutes shorter: exercise and rest are recognised sooner. longer: steadier, but the exercise cut starts later and ends later.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 6h-3.2v8H17l-5 6-5-6h3.2V8H7z"/></svg>
+<div class="body">
+<h3>HR Averaging Window (minutes)</h3>
+<p class="facts">Exercise Settings › Heart Rate Integration · Default 15 min · Range 5–60 min</p>
+<p class="dir">Higher → can go either way</p>
+<ul class="chips"><li>Timing</li></ul>
+<p class="maths">heart rate averaged over this many minutes</p>
+<p class="outcome"><span class="label">Likely outcome</span> Shorter: exercise and rest are recognised sooner. Longer: steadier, but the exercise cut starts later and ends later.</p>
+<details><summary>What it does</summary><p>How many minutes of heart rate are averaged.</p><p>Shorter reacts faster to a change in heart rate. No direct effect on dose size.</p></details>
+</div>
+</article></div></section><section class="stage" id="base"><header><span class="num">4</span><div><h2>Base SMB size</h2><p>The base dose, sized by the Boost tiers from oref's insulin need.</p></div></header><div class="tiles"><article class="tile more" data-up="more" data-screen="Boost base-engine SMB sizing" data-text="boost insulin required % boost base-engine smb sizing tier smb = insulin need × this % (tiers 1, 2, 7, 8); also sizes tier 6 and the smallest dose of tiers 3 to 5 higher: larger smbs between meals and on unannounced rises, faster corrections. too high: overshoot and lows after corrections.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Boost Insulin Required %</h3>
+<p class="facts">Boost base-engine SMB sizing · Default 50 % · Range 30–100 %</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">tier SMB = insulin need × this % (Tiers 1, 2, 7, 8); also sizes Tier 6 and the smallest dose of Tiers 3 to 5</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: larger SMBs between meals and on unannounced rises, faster corrections. Too high: overshoot and lows after corrections.</p>
+<details><summary>What it does</summary><p>Share of oref&#x27;s insulin need given as one SMB in Tiers 1, 2, 7 and 8. The other tiers start from it.</p><p>Higher gives larger SMBs. At 50 % an insulin need of 2 U gives a 1 U SMB before the caps; at 100 % it gives 2 U.</p></details>
+</div>
+</article><article class="tile either" data-up="either" data-screen="Boost base-engine SMB sizing" data-text="boost scale value boost base-engine smb sizing tier 3, 4, 6 start = basal per hour × this × profile %; scale × profile % ≥ 3 stops tiers 3 and 4 higher: larger doses on early meal rises. at 3 or above, tiers 3 and 4 stop altogether.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 6h-3.2v8H17l-5 6-5-6h3.2V8H7z"/></svg>
+<div class="body">
+<h3>Boost Scale Value</h3>
+<p class="facts">Boost base-engine SMB sizing · Default 1.0 · Range 0.1–3.0</p>
+<p class="dir">Higher → can go either way</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">Tier 3, 4, 6 start = basal per hour × this × profile %; scale × profile % ≥ 3 stops Tiers 3 and 4</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: larger doses on early meal rises. At 3 or above, Tiers 3 and 4 stop altogether.</p>
+<details><summary>What it does</summary><p>Multiplies the dose that Tiers 3, 4 and 6 start from, which is your basal rate per hour. It is also multiplied by the profile %.</p><p>Higher gives larger Tier 3, 4 and 6 doses, up to the Boost Bolus Cap. When scale times profile % reaches 3 or more, Tiers 3 and 4 stop.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Boost main screen" data-text="enable uam boost main screen oref insulin need uses the uam forecast when on off: weaker response to meals you do not enter, higher peaks.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Enable UAM</h3>
+<p class="facts">Boost main screen · Default On</p>
+<p class="dir">On → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">oref insulin need uses the UAM forecast when on</p>
+<p class="outcome"><span class="label">Likely outcome</span> Off: weaker response to meals you do not enter, higher peaks.</p>
+<details><summary>What it does</summary><p>Lets oref forecast unannounced meals from the rise in glucose. The base tiers start from oref&#x27;s insulin need.</p><p>Off gives smaller insulin need on rises without entered carbs, so smaller base doses.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Safety Settings" data-text="max minutes of basal to limit smb safety settings tier 8 smb ≤ basal × this ÷ 60, when iob ≤ −0.2 u higher: larger plain oref smbs when iob is low.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Max minutes of basal to limit SMB</h3>
+<p class="facts">Safety Settings · Default 15 min (set once by Boost when nothing is stored; key default 30) · Range 15–120 min</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">Tier 8 SMB ≤ basal × this ÷ 60, when IOB ≤ −0.2 U</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: larger plain oref SMBs when IOB is low.</p>
+<details><summary>What it does</summary><p>Limits a Tier 8 SMB to this many minutes of basal, when IOB is at or below −0.2 U.</p><p>Higher allows larger Tier 8 SMBs.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Safety Settings" data-text="uam max minutes of basal to limit smb safety settings tier 8 smb ≤ basal × this ÷ 60 (most of the time); also the night limit higher: larger plain oref smbs, including at night when boost is off. raise with care: it is the main night dose limit.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>UAM max minutes of basal to limit SMB</h3>
+<p class="facts">Safety Settings · Default 20 min (set once by Boost when nothing is stored; key default 30) · Range 15–120 min</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">Tier 8 SMB ≤ basal × this ÷ 60 (most of the time); also the night limit</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: larger plain oref SMBs, including at night when Boost is off. Raise with care: it is the main night dose limit.</p>
+<details><summary>What it does</summary><p>The same limit when IOB is above −0.2 U, which is most of the time.</p><p>Higher allows larger Tier 8 SMBs. At 20 minutes and a basal of 1.2 U/h the limit is 0.4 U. This is the limit on most SMBs while Boost is inactive, for example at night. Shown only with Enable UAM on, but applied either way.</p></details>
+</div>
+</article></div></section><section class="stage" id="meal"><header><span class="num">5</span><div><h2>Meal doses (V6)</h2><p>V6 watches a rise, confirms a meal and sizes the meal doses from its insulin budget.</p></div></header><div class="tiles"><article class="tile more" data-up="more" data-screen="Boost main screen" data-text="aggression boost main screen confirmed dose = 1.8 × budget × this × velocity factor (0.40 to 1.0), up to the confirmed dose cap higher: lower peaks after unannounced meals. too high: lows 2 to 3 hours after meals. does nothing if a cap or max iob is the limit.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Aggression</h3>
+<p class="facts">Boost main screen · Default 1.0 · Range 0.7–1.6</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">confirmed dose = 1.8 × budget × this × velocity factor (0.40 to 1.0), up to the Confirmed dose cap</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: lower peaks after unannounced meals. Too high: lows 2 to 3 hours after meals. Does nothing if a cap or max IOB is the limit.</p>
+<details><summary>What it does</summary><p>Scales the dose V6 gives when it confirms a meal. It does nothing in the other meal states. Auto-config sets it at 1.0 or below and never raises it above 1.0.</p><p>Higher gives a larger confirmed meal dose. Lower gives a smaller one.</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Boost main screen" data-text="hypo caution boost main screen risk damper down to 0.50 (1.0) or 0.25 (2.0); floor = 30% ÷ this higher: fewer lows after meals when you have been low recently, at the cost of higher peaks on those days.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>Hypo Caution</h3>
+<p class="facts">Boost main screen · Default 1.0 · Range 1.0–2.0</p>
+<p class="dir">Higher → less insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">risk damper down to 0.50 (1.0) or 0.25 (2.0); floor = 30% ÷ this</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: fewer lows after meals when you have been low recently, at the cost of higher peaks on those days.</p>
+<details><summary>What it does</summary><p>How much V6 cuts its budget when the hypo-risk model reads a high risk. The smallest budget V6 keeps is 30% of the insulin need divided by this.</p><p>Higher gives less insulin when a low looks likely.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="insulin budget scale advanced settings budget = max(30% ÷ hypo caution × need, need × risk damper × exercise factor × this) higher: a little more insulin in every meal state, lower peaks after meals. lower: higher peaks, fewer late lows. does nothing when the 30% floor is the larger part.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Insulin budget scale</h3>
+<p class="facts">Advanced Settings · Default 1.0 · Range 0.8–1.2</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">budget = max(30% ÷ Hypo Caution × need, need × risk damper × exercise factor × this)</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: a little more insulin in every meal state, lower peaks after meals. Lower: higher peaks, fewer late lows. Does nothing when the 30% floor is the larger part.</p>
+<details><summary>What it does</summary><p>Multiplies the insulin budget V6 works from in every meal state.</p><p>Higher gives more V6 meal insulin, up to 20 % more at 1.2. Lower gives up to 20 % less. The dose caps below still apply.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="fast-carb fast-path advanced settings confirms in 1 cycle when delta ≥ 6 mg/dl, acceleration ≥ 10% and score ≥ 0.65 on: the confirmed dose comes a cycle or more earlier on fast carbs, lower first peak. off: later dose, higher first peak.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Fast-carb fast-path</h3>
+<p class="facts">Advanced Settings · Default On</p>
+<p class="dir">On → more insulin</p>
+<ul class="chips"><li>Timing</li></ul>
+<p class="maths">confirms in 1 cycle when delta ≥ 6 mg/dL, acceleration ≥ 10% and score ≥ 0.65</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: the confirmed dose comes a cycle or more earlier on fast carbs, lower first peak. Off: later dose, higher first peak.</p>
+<details><summary>What it does</summary><p>Confirms a meal in one cycle when the rise is sharp and speeding up and the meal score agrees. Auto-config.</p><p>On gives the confirmed dose earlier on fast carbs. Off waits for the normal confirm. It never runs after glucose below 80 mg/dL (4.4 mmol/L) in the last 60 minutes. It also waits while you are asleep or exercising.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="phase-3 composed brake floor advanced settings meal dose ≥ 25% of budget (up to the committed cap) above 160 mg/dl on: fewer long plateaus above 160 mg/dl (8.9 mmol/l) during a meal. small extra risk of a late low.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Phase-3 composed brake floor</h3>
+<p class="facts">Advanced Settings · Default Off</p>
+<p class="dir">On → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">meal dose ≥ 25% of budget (up to the Committed cap) above 160 mg/dL</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: fewer long plateaus above 160 mg/dL (8.9 mmol/L) during a meal. Small extra risk of a late low.</p>
+<details><summary>What it does</summary><p>In a meal, stops V6&#x27;s stacked brakes from cutting the dose to nothing.</p><p>On gives at least 25 % of the V6 budget per cycle, up to the committed cap, when glucose is above 160 mg/dL (8.9 mmol/L) and predicted glucose is more than 20 mg/dL (1.1 mmol/L) above target. Same low-glucose check as above.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="aggressive early confirm advanced settings confirm one cycle sooner after two strong meal scores in a row on: the meal dose is about 5 minutes earlier, slightly lower peaks. only allowed while your recent lows are rare.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Aggressive early confirm</h3>
+<p class="facts">Advanced Settings · Default Off</p>
+<p class="dir">On → more insulin</p>
+<ul class="chips"><li>Timing</li></ul>
+<p class="maths">confirm one cycle sooner after two strong meal scores in a row</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: the meal dose is about 5 minutes earlier, slightly lower peaks. Only allowed while your recent lows are rare.</p>
+<details><summary>What it does</summary><p>Confirms a meal one cycle sooner when the meal signal is strong on two cycles in a row. Auto-config.</p><p>On gives the confirmed dose one cycle earlier, which adds a little insulin overall. It works only while your 14-day time below 63 mg/dL (3.5 mmol/L) is under 2 % and below 70 mg/dL (3.9 mmol/L) is under 3.5 %, and stays off with fewer than 1,000 readings in the 14 days.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="velocity-budget floor (high tail) advanced settings up to 0.5 u per cycle above 180 mg/dl when oref expects a fall on: high glucose comes down a little sooner after meals. can add insulin oref thought was not needed.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Velocity-budget floor (high tail)</h3>
+<p class="facts">Advanced Settings · Default Off</p>
+<p class="dir">On → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">up to 0.5 U per cycle above 180 mg/dL when oref expects a fall</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: high glucose comes down a little sooner after meals. Can add insulin oref thought was not needed.</p>
+<details><summary>What it does</summary><p>Gives a small dose when glucose is high but oref predicts it will come down without more insulin. Auto-config.</p><p>On gives up to 0.5 U per cycle (and no more than the committed cap and your IOB room) above 180 mg/dL (10.0 mmol/L). Not while asleep or after a recent low. Not in the recovering state either. Same low-glucose check as above.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="acceleration primer (u) advanced settings one early dose ≤ this, before a meal is confirmed, once per meal higher: more insulin before the meal is confirmed in an unannounced meal, lower peak. on a rise that is not a meal, it can cause a low.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Acceleration primer (U)</h3>
+<p class="facts">Advanced Settings · Default 0 U · Range 0–2.5 U</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li><li>Timing</li></ul>
+<p class="maths">one early dose ≤ this, before a meal is confirmed, once per meal</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: more insulin before the meal is confirmed in an unannounced meal, lower peak. On a rise that is not a meal, it can cause a low.</p>
+<details><summary>What it does</summary><p>Largest early dose V6 gives on a rise before a meal is confirmed. 0 turns it off. Auto-config.</p><p>Higher gives more insulin earlier in an unannounced meal. See the note below the table.</p></details>
+</div>
+</article></div></section><section class="stage" id="limits"><header><span class="num">6</span><div><h2>Caps and limits</h2><p>Ceilings on whatever the earlier steps asked for: insulin on board, one dose, SMBs over an hour and the temp basal rate.</p></div></header><div class="tiles"><article class="tile more" data-up="more" data-screen="Boost main screen" data-text="boost max iob boost main screen tiers 3 to 6 start only while iob &lt; this and aim at this − iob, but one dose (≤ boost bolus cap) can pass this; tier 7 dose ≤ this − iob; v6 dose ≤ min(this, aaps max iob) − iob, braked from half of that limit; every dose ≤ aaps max iob − iob lower than your aaps max iob: a ceiling on boost stacking, fewer lows after large meals, higher peaks on them.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Boost Max IOB</h3>
+<p class="facts">Boost main screen · Default 12.0 U · Range 0.1–12.0 U</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">Tiers 3 to 6 start only while IOB &lt; this and aim at this − IOB, but one dose (≤ Boost Bolus Cap) can pass this; Tier 7 dose ≤ this − IOB; V6 dose ≤ min(this, AAPS Max IOB) − IOB, braked from half of that limit; every dose ≤ AAPS Max IOB − IOB</p>
+<p class="outcome"><span class="label">Likely outcome</span> Lower than your AAPS max IOB: a ceiling on Boost stacking, fewer lows after large meals, higher peaks on them.</p>
+<details><summary>What it does</summary><p>A soft limit for base tiers 3 to 7. They aim to stay under it, but one dose, never more than Boost Bolus Cap, can take IOB past it. Every V6 dose is held to the lower of this and the AAPS Max IOB. Base tiers 1 and 2, and the plain Tier 8 dose, do not use it. No dose passes the AAPS Max IOB.</p><p>Lower gives less insulin. At the default the AAPS Max IOB is the limit that applies.</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Advanced Settings" data-text="reset auto-config values advanced settings each setting on the more-insulin side of its factory default goes back to the default less or the same insulin, never more. useful after lows that followed your own increases.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>Reset auto-config values</h3>
+<p class="facts">Advanced Settings</p>
+<p class="dir">Using it → less insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">each setting on the more-insulin side of its factory default goes back to the default</p>
+<p class="outcome"><span class="label">Likely outcome</span> Less or the same insulin, never more. Useful after lows that followed your own increases.</p>
+<details><summary>What it does</summary><p>Shows each auto-config setting now and after a reset. On Reset, every setting that gives more insulin than its auto-config default goes back to that default, and settings that have been lowered stay where they are.</p><p>Less insulin or the same, never more. It records the reset, which allows Re-run straight away.</p></details>
+</div>
+</article><article class="tile either" data-up="either" data-screen="Advanced Settings" data-text="re-run auto-config advanced settings settings at their default are set again from your last 14 days moves the meal settings to fit your recent data. caps are not raised while your recent time low is above the limit.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 6h-3.2v8H17l-5 6-5-6h3.2V8H7z"/></svg>
+<div class="body">
+<h3>Re-run auto-config</h3>
+<p class="facts">Advanced Settings</p>
+<p class="dir">Using it → can go either way</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">settings at their default are set again from your last 14 days</p>
+<p class="outcome"><span class="label">Likely outcome</span> Moves the meal settings to fit your recent data. Caps are not raised while your recent time low is above the limit.</p>
+<details><summary>What it does</summary><p>Allowed straight after a reset while nothing is above its default, or 5 days after auto-config last ran. Shows each setting now and after. On Apply, the settings at their default are set from your last 14 days, as on a new install, and the others are kept.</p><p>Can raise or lower the settings at their default. While time low in the last 14 days is above auto-config&#x27;s limit, the caps are not raised. A 60-minute cumulative cap that auto-config set follows the new caps.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Boost base-engine SMB sizing" data-text="boost bolus cap boost base-engine smb sizing tier 3 to 7 dose ≤ this; tier 2 ≤ max(this, cob ÷ carb ratio × insulin required %); tier 1 is not held to it; tier 8 is held to the smb minutes limit, and can rise to min(this, boost max iob − iob) on a fast rise above 180 mg/dl (10 mmol/l); in recovery this × smb reduction factor higher: larger single tier doses on fast rises. lower: smaller doses, slower corrections, fewer large single doses.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Boost Bolus Cap</h3>
+<p class="facts">Boost base-engine SMB sizing · Default 2.5 U · Range 0.1–10.0 U</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">Tier 3 to 7 dose ≤ this; Tier 2 ≤ max(this, COB ÷ carb ratio × Insulin Required %); Tier 1 is not held to it; Tier 8 is held to the SMB minutes limit, and can rise to min(this, Boost Max IOB − IOB) on a fast rise above 180 mg/dL (10 mmol/L); in recovery this × SMB Reduction Factor</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: larger single tier doses on fast rises. Lower: smaller doses, slower corrections, fewer large single doses.</p>
+<details><summary>What it does</summary><p>The largest single dose from a Boost tier. When Boost is set up, auto-config copies it from your AAPS maximum bolus, unless you have already set it to a value other than the default.</p><p>Higher allows a larger single Boost tier dose. Under Boost&#x27;s own recovery target every SMB is held to this cap times the SMB Reduction Factor.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="confirmed dose cap (u) advanced settings confirmed dose = min(1.8 × budget × aggression × velocity factor (0.40 to 1.0), this cap) higher: a larger dose when a meal is confirmed, lower peak after larger meals. too high: more risk of a low 2 to 3 hours after a meal that was smaller than it looked.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Confirmed dose cap (U)</h3>
+<p class="facts">Advanced Settings · Default 2.5 U · Range 0–7.5 U</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">confirmed dose = min(1.8 × budget × Aggression × velocity factor (0.40 to 1.0), this cap)</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: a larger dose when a meal is confirmed, lower peak after larger meals. Too high: more risk of a low 2 to 3 hours after a meal that was smaller than it looked.</p>
+<details><summary>What it does</summary><p>Upper limit on the single dose V6 gives when it confirms a meal. Auto-config.</p><p>Higher allows a larger confirmed dose. Lower makes it smaller.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="committed dose cap (u) advanced settings each committed or recovering dose = min(budget × state multiplier × velocity factor (0.40 to 1.0), this cap) higher: larger follow-on doses while a meal keeps rising, shorter time high after long meals. too high: insulin stacking late in a meal.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Committed dose cap (U)</h3>
+<p class="facts">Advanced Settings · Default 0.5 U · Range 0–5.0 U</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">each COMMITTED or RECOVERING dose = min(budget × state multiplier × velocity factor (0.40 to 1.0), this cap)</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: larger follow-on doses while a meal keeps rising, shorter time high after long meals. Too high: insulin stacking late in a meal.</p>
+<details><summary>What it does</summary><p>Upper limit on each V6 dose per cycle in the committed and recovering states. Also limits the two floors below. Auto-config.</p><p>Higher allows larger follow-on meal doses each cycle.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Safety Settings" data-text="cumulative smb cap (60 min) safety settings no smb this cycle once smbs in the last 60 min ≥ this; 0 turns the cap off at 0 there is no cap, which gives the most insulin. lower (above 0): limits stacking in a long rise, fewer late lows, higher peaks on large meals.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Cumulative SMB cap (60 min)</h3>
+<p class="facts">Safety Settings · Default 10 U · Range 0–10 U</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">no SMB this cycle once SMBs in the last 60 min ≥ this; 0 turns the cap off</p>
+<p class="outcome"><span class="label">Likely outcome</span> At 0 there is no cap, which gives the most insulin. Lower (above 0): limits stacking in a long rise, fewer late lows, higher peaks on large meals.</p>
+<details><summary>What it does</summary><p>Once SMBs in the last 60 minutes reach this, no SMB is given that cycle. One SMB can carry the total past it. 0 turns it off. Auto-config.</p><p>Lower gives less insulin in a long rise. It applies to V6 doses and Boost tiers alike.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Default AAPS Settings" data-text="max iob for smb default aaps settings no smb or high temp when iob &gt; this higher: room for larger meals and stubborn highs. too high for you: more stacking and lows.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Max IOB for SMB</h3>
+<p class="facts">Default AAPS Settings · Default 3.0 U · Range 0–70 U</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">no SMB or high temp when IOB &gt; this</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: room for larger meals and stubborn highs. Too high for you: more stacking and lows.</p>
+<details><summary>What it does</summary><p>The AAPS max IOB. No SMB or high temp is given above it. Boost Max IOB can set a lower limit for base tiers 3 to 7 and for V6.</p><p>Higher allows more insulin on board. With Boost Max IOB at its default of 12 U, this is the limit that applies. In Simple Mode it is worked out from the patient type.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Boost main screen" data-text="max basal boost main screen temp basal ≤ max(this, highest profile basal) higher: stronger temp basals on rises. too high: more insulin through temp basals than smbs would give.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Max basal</h3>
+<p class="facts">Boost main screen · Default 1.0 U/h · Range 0.1–25.0 U/h</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">temp basal ≤ max(this, highest profile basal)</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: stronger temp basals on rises. Too high: more insulin through temp basals than SMBs would give.</p>
+<details><summary>What it does</summary><p>The highest temp basal rate. It is raised to at least your highest profile basal.</p><p>Higher allows higher temp basals, including the Boost high temp and a primer given as a temp basal.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Advanced Settings › Advanced Settings" data-text="max daily safety multiplier advanced settings › advanced settings temp basal ≤ this × highest profile basal higher: higher temp basals allowed, including the boost high temp.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Max daily safety multiplier</h3>
+<p class="facts">Advanced Settings › Advanced Settings · Default 3.0 · Range 1.0–10.0</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">temp basal ≤ this × highest profile basal</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: higher temp basals allowed, including the Boost high temp.</p>
+<details><summary>What it does</summary><p>No temp basal above this many times your highest profile basal rate.</p><p>Higher allows higher temp basals.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Advanced Settings › Advanced Settings" data-text="current basal safety multiplier advanced settings › advanced settings temp basal ≤ this × current basal; also limits a primer given as a temp basal higher: higher temp basals and a larger temp-basal primer.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Current basal safety multiplier</h3>
+<p class="facts">Advanced Settings › Advanced Settings · Default 4.0 · Range 1.0–10.0</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">temp basal ≤ this × current basal; also limits a primer given as a temp basal</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: higher temp basals and a larger temp-basal primer.</p>
+<details><summary>What it does</summary><p>No temp basal above this many times your current basal rate.</p><p>Higher allows higher temp basals. This also limits a primer given as a temp basal.</p></details>
+</div>
+</article></div></section><section class="stage" id="delivery"><header><span class="num">7</span><div><h2>How doses are delivered</h2><p>Bolus or temp basal, one dose or two parts, the gap between SMBs and how often the loop runs.</p></div></header><div class="tiles"><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="force bolus primer advanced settings primer as one smb now, in place of a 30-minute temp basal on: the primer acts sooner and cannot be taken back if the rise stops. off (temp basal): slower, and skipped if the loop is already lowering basal.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Force bolus primer</h3>
+<p class="facts">Advanced Settings · Default Off</p>
+<p class="dir">On → more insulin</p>
+<ul class="chips"><li>Timing</li></ul>
+<p class="maths">primer as one SMB now, in place of a 30-minute temp basal</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: the primer acts sooner and cannot be taken back if the rise stops. Off (temp basal): slower, and skipped if the loop is already lowering basal.</p>
+<details><summary>What it does</summary><p>Gives the primer as an SMB even when auto-config chose the temp basal route. Auto-config never changes this switch.</p><p>On gives the primer at once, and it cannot be taken back. As a temp basal it is spread over 30 minutes and is skipped when the loop is already lowering basal.</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Advanced Settings" data-text="confirm tranche advanced settings give fraction × confirmed dose now, hold the rest 10 minutes on: fewer lows after false meal confirms, at the cost of a slightly higher peak after real meals.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>Confirm tranche</h3>
+<p class="facts">Advanced Settings · Default Off</p>
+<p class="dir">On → less insulin</p>
+<ul class="chips"><li>Dose size</li><li>Timing</li></ul>
+<p class="maths">give fraction × confirmed dose now, hold the rest 10 minutes</p>
+<p class="outcome"><span class="label">Likely outcome</span> On: fewer lows after false meal confirms, at the cost of a slightly higher peak after real meals.</p>
+<details><summary>What it does</summary><p>Splits the confirmed dose: part now, the rest held for 10 minutes.</p><p>On can only give less. The held part is given only if the rise continues and V6 is still in the committed state. Otherwise it is dropped.</p></details>
+</div>
+</article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="confirm tranche: fraction given immediately advanced settings dose now = fraction × confirmed dose higher: more of the meal dose comes at once, lower peak. lower: holds more back, safer when meals are often misread.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
+<div class="body">
+<h3>Confirm tranche: fraction given immediately</h3>
+<p class="facts">Advanced Settings · Default 0.5 · Range 0.3–1.0</p>
+<p class="dir">Higher → more insulin</p>
+<ul class="chips"><li>Dose size</li><li>Timing</li></ul>
+<p class="maths">dose now = fraction × confirmed dose</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: more of the meal dose comes at once, lower peak. Lower: holds more back, safer when meals are often misread.</p>
+<details><summary>What it does</summary><p>Share of the confirmed dose given at once when the tranche is on.</p><p>Lower holds back more. At 1.0 nothing is held, so the tranche has no effect.</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Advanced Settings" data-text="confirm tranche: release threshold advanced settings held part given only if the large-rise likelihood &gt; this higher: the held part is given less often, so higher peaks but fewer lows after small meals.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>Confirm tranche: release threshold</h3>
+<p class="facts">Advanced Settings · Default 0.48 · Range 0.20–0.80</p>
+<p class="dir">Higher → less insulin</p>
+<ul class="chips"><li>Dose size</li></ul>
+<p class="maths">held part given only if the large-rise likelihood &gt; this</p>
+<p class="outcome"><span class="label">Likely outcome</span> Higher: the held part is given less often, so higher peaks but fewer lows after small meals.</p>
+<details><summary>What it does</summary><p>How likely a large rise must look before the held part is given. Auto-config.</p><p>Higher releases the held part less often, so less insulin.</p></details>
+</div>
+</article><article class="tile less" data-up="less" data-screen="Safety Settings" data-text="smb interval safety settings time between two smbs ≥ this longer: fewer, more spaced doses, slower response to a fast rise. shorter: quicker follow-up doses.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
+<div class="body">
+<h3>SMB interval</h3>
+<p class="facts">Safety Settings · Default 3 min · Range 1–10 min</p>
+<p class="dir">Higher → less insulin</p>
+<ul class="chips"><li>Timing</li></ul>
+<p class="maths">time between two SMBs ≥ this</p>
+<p class="outcome"><span class="label">Likely outcome</span> Longer: fewer, more spaced doses, slower response to a fast rise. Shorter: quicker follow-up doses.</p>
+<details><summary>What it does</summary><p>Shortest time between two SMBs. The loop applies it to every SMB, V6 doses included.</p><p>Shorter allows SMBs more often.</p></details>
+</div>
+</article><article class="tile either" data-up="either" data-screen="Safety Settings" data-text="loop at sensor cadence safety settings a decision on every 1-minute reading, within the smb interval on (1-minute sensor): earlier reaction to rises and falls. no effect on a 5-minute sensor.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 6h-3.2v8H17l-5 6-5-6h3.2V8H7z"/></svg>
+<div class="body">
+<h3>Loop at sensor cadence</h3>
+<p class="facts">Safety Settings · Default Off</p>
+<p class="dir">On → can go either way</p>
+<ul class="chips"><li>Timing</li></ul>
+<p class="maths">a decision on every 1-minute reading, within the SMB interval</p>
+<p class="outcome"><span class="label">Likely outcome</span> On (1-minute sensor): earlier reaction to rises and falls. No effect on a 5-minute sensor.</p>
+<details><summary>What it does</summary><p>Runs the loop on every sensor reading.</p><p>On a 1-minute sensor, on allows a decision every minute, subject to the SMB interval. No effect on a 5-minute sensor.</p></details>
+</div>
+</article></div></section><section class="stage" id="info"><header><div><h2>No effect on dosing</h2><p>These are in the app, but they change nothing in the dose.</p></div></header><div class="tiles"><article class="tile none" data-up="none" data-screen="Safety Settings" data-text="carbs required threshold safety settings notification only none.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10.5h14v3H5z"/></svg>
+<div class="body">
+<h3>Carbs required threshold</h3>
+<p class="facts">Safety Settings · Default 1 g · Range 1–100 g</p>
+<p class="dir">No change to the dose</p>
+<ul class="chips"></ul>
+<p class="maths">notification only</p>
+<p class="outcome"><span class="label">Likely outcome</span> None.</p>
+<details><summary>What it does</summary><p>Smallest carb suggestion that raises a notification.</p><p>None.</p></details>
+</div>
+</article><article class="tile none" data-up="none" data-screen="Night Mode" data-text="use health connect for hr night mode heart rate source only no direct effect. better heart rate data makes exercise and sleep detection more reliable.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10.5h14v3H5z"/></svg>
+<div class="body">
+<h3>Use Health Connect for HR</h3>
+<p class="facts">Night Mode · Default Off</p>
+<p class="dir">No change to the dose</p>
+<ul class="chips"></ul>
+<p class="maths">heart rate source only</p>
+<p class="outcome"><span class="label">Likely outcome</span> No direct effect. Better heart rate data makes exercise and sleep detection more reliable.</p>
+<details><summary>What it does</summary><p>Reads heart rate from Android Health Connect.</p><p>No direct effect. It feeds HR integration and sleep detection.</p></details>
+</div>
+</article><article class="tile none" data-up="none" data-screen="Night Mode" data-text="health connect poll interval (minutes) night mode how often heart rate is read no direct effect on dosing.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10.5h14v3H5z"/></svg>
+<div class="body">
+<h3>Health Connect poll interval (minutes)</h3>
+<p class="facts">Night Mode · Default 5 min · Range 1–30 min</p>
+<p class="dir">No change to the dose</p>
+<ul class="chips"></ul>
+<p class="maths">how often heart rate is read</p>
+<p class="outcome"><span class="label">Likely outcome</span> No direct effect on dosing.</p>
+<details><summary>What it does</summary><p>How often Health Connect is read.</p><p>No direct effect.</p></details>
+</div>
+</article><article class="tile none" data-up="none" data-screen="Night Mode" data-text="activity-load shadow (steps) night mode writes to the log only none.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10.5h14v3H5z"/></svg>
+<div class="body">
+<h3>Activity-load shadow (steps)</h3>
+<p class="facts">Night Mode · Default On</p>
+<p class="dir">No change to the dose</p>
+<ul class="chips"></ul>
+<p class="maths">writes to the log only</p>
+<p class="outcome"><span class="label">Likely outcome</span> None.</p>
+<details><summary>What it does</summary><p>Reads daily steps from Health Connect and logs what an activity-based ISF change would do.</p><p>None. It only writes to the log.</p></details>
+</div>
+</article><article class="tile none" data-up="none" data-screen="Night Mode" data-text="grant health connect access night mode permission request none.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10.5h14v3H5z"/></svg>
+<div class="body">
+<h3>Grant Health Connect access</h3>
+<p class="facts">Night Mode</p>
+<p class="dir">No change to the dose</p>
+<ul class="chips"></ul>
+<p class="maths">permission request</p>
+<p class="outcome"><span class="label">Likely outcome</span> None.</p>
+<details><summary>What it does</summary><p>Asks for the Read Heart Rate permission.</p><p>None.</p></details>
+</div>
+</article><article class="tile none" data-up="none" data-screen="Advanced Settings › Advanced Settings" data-text="always use short average delta advanced settings › advanced settings not read by boost none.">
+<svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10.5h14v3H5z"/></svg>
+<div class="body">
+<h3>Always use short average delta</h3>
+<p class="facts">Advanced Settings › Advanced Settings · Default Off</p>
+<p class="dir">No change to the dose</p>
+<ul class="chips"></ul>
+<p class="maths">not read by Boost</p>
+<p class="outcome"><span class="label">Likely outcome</span> None.</p>
+<details><summary>What it does</summary><p>Not read by Boost in this build.</p><p>None.</p></details>
+</div>
+</article></div></section>
+  <p class="empty" id="empty" hidden>No setting matches.</p>
+</div>
+
+<script>
+const q = document.getElementById('q'), screen_ = document.getElementById('screen'), up = document.getElementById('up');
+const tiles = [...document.querySelectorAll('.tile')];
+function filter() {
+  const text = q.value.trim().toLowerCase();
+  let shown = 0;
+  for (const t of tiles) {
+    const ok = t.dataset.text.includes(text) && (!screen_.value || t.dataset.screen === screen_.value) && (!up.value || t.dataset.up === up.value);
+    t.hidden = !ok;
+    if (ok) shown++;
+  }
+  for (const s of document.querySelectorAll('.stage')) s.hidden = !s.querySelector('.tile:not([hidden])');
+  document.getElementById('shown').textContent = shown + ' of ' + tiles.length + ' settings';
+  document.getElementById('empty').hidden = shown > 0;
+}
+for (const el of [q, screen_, up]) el.addEventListener('input', filter);
+filter();
+</script>
+</body>
+</html>

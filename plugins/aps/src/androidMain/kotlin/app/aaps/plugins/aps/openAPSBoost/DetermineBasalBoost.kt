@@ -64,39 +64,6 @@ class DetermineBasalBoost @Inject constructor(
             bg < 170.0 -> 0.3 + 0.7 * (bg - 120.0) / 50.0
             else       -> 1.0
         }
-
-        /**
-          * Post-rescue TIGHT-RAMP trial: day-level arm assignment.
-         *
-         * Returns true when [dayIndex] (local days since epoch) is a TREATMENT day for this
-         * install's [seed]. Pure and deterministic, so the offline analysis reproduces every
-         * arm from the seed alone rather than trusting a logged flag.
-         *
-         * Balanced in 7-day blocks — 4 treatment days in even blocks, 3 in odd — so the arms
-         * stay even over any fortnight. The positions within a block are shuffled per block, so
-         * arm is never confounded with weekday.
-         */
-        fun tightRampArm(seed: String, dayIndex: Long): Boolean {
-            if (seed.isEmpty()) return false
-            val block = Math.floorDiv(dayIndex, 7L)
-            val pos = Math.floorMod(dayIndex, 7L).toInt()
-            val treatDays = if (Math.floorMod(block, 2L) == 0L) 4 else 3
-            val order = (0..6).sortedBy { fnv1a64("$seed|$block|$it") }
-            return order.take(treatDays).contains(pos)
-        }
-
-        /** FNV-1a 64. Stable across platforms and trivially re-implementable in the analysis. */
-        fun fnv1a64(s: String): Long {
-            var h = -3750763034362895579L                 // 14695981039346656037 unsigned
-            for (ch in s) {
-                h = h xor ch.code.toLong()
-                h *= 1099511628211L
-            }
-            return h
-        }
-
-        /** Treatment-arm cap on the post-rescue scale. */
-        const val TIGHT_RAMP_CAP = 0.60
     }
 
     private val consoleError = mutableListOf<String>()
@@ -302,13 +269,7 @@ class DetermineBasalBoost @Inject constructor(
         // SMB" so legacy callers don't change inference behaviour. The plugin
         // computes this from the same getBolusesFromTimeToTime query that drives
         // recentSmbVolume60Min.
-        timeSinceLastSmbMin: Double = 720.0,
-        // post-rescue TIGHT-RAMP trial (within-user crossover). null =
-        // not enrolled, or a control day → the shipped guard runs byte-for-byte. Non-null = a
-        // treatment day: the post-rescue scale is capped at this value AND applies across the
-        // whole window instead of switching off at BG >= 170. Because the cap can only lower the
-        // scale, a treatment cycle never delivers more than the same cycle would today.
-        postRescueTightRampCap: Double? = null
+        timeSinceLastSmbMin: Double = 720.0
     ): RT {
         consoleError.clear()
         consoleLog.clear()
@@ -1733,18 +1694,11 @@ class DetermineBasalBoost @Inject constructor(
                 // cap benchmark 27%, other levers 14-19%). Cost: 9% of affected episodes
                 // are genuine post-hypo meals, median 0.8U under-delivery — episodes full
                 // dosing was not containing anyway (median peak 240 mg/dL).
-                // The BG < 170 gate is the SHIPPED behaviour (above 170 the guard does not apply at
-                // all — a cliff, not a relaxation). On a trial treatment day the guard instead runs
-                // across the whole window with the scale capped, which is the arm under test.
-                val tightRamp = postRescueTightRampCap != null
-                if (inPostRescueWindow && COB == 0.0 && (bg < 170.0 || tightRamp) && microBolus > 0 && !fastCarbScaleApplied) {
-                    val prScale =
-                        if (tightRamp) min(postRescueReboundScale(bg), postRescueTightRampCap!!)
-                        else postRescueReboundScale(bg)
+                if (inPostRescueWindow && COB == 0.0 && bg < 170.0 && microBolus > 0 && !fastCarbScaleApplied) {
+                    val prScale = postRescueReboundScale(bg)
                     val preSMB = microBolus
                     microBolus = Math.floor(microBolus * prScale * roundSMBTo) / roundSMBTo
-                    val armTag = if (tightRamp) " [trial:tight]" else ""
-                    consoleError.add("Post-rescue rebound scale applied$armTag: $preSMB → $microBolus (${round(prScale * 100, 0)}%)")
+                    consoleError.add("Post-rescue rebound scale applied: $preSMB → $microBolus (${round(prScale * 100, 0)}%)")
                     rT.reason.append("Post-rescue rebound scale ${round(prScale * 100, 0)}%: SMB ${round(preSMB, 2)} → ${round(microBolus, 2)}; ")
                 }
 

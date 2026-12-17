@@ -3,17 +3,18 @@
 //
 //   npm install && npm test
 //
-// Three harnesses, because no single one covers the ground:
+// Five harnesses, because no single one covers the ground:
 //
 //   units_test.js   jsdom. Fast, and can call into the page's functions directly. Cannot be trusted
 //                   on range inputs: jsdom keeps an off-step value where a browser snaps it.
 //   chrome_check.js the same invariants inside headless Chrome, where the snapping is real. This is
 //                   the one that found the display grid being off-centre.
-//   regress.js      drives the current file and the previous commit's over the same inputs and
-//                   requires identical results in mg/dL, since most readers never touch the toggle.
-//                   The current file is pinned to Boost 6.2.0, so this also shows 6.2.0 unchanged.
-//   version_test.js jsdom. Each Boost 6.3.0 rule moves its result on a hand-built input in 6.3.0
-//                   mode and not in 6.2.0 mode.
+//   rules_test.js   jsdom. Each Boost 6.4.x rule decides the result on a hand-built input, in the
+//                   direction the Kotlin gives.
+//   engine_test.js  jsdom. BoostEngine.step over a synthetic meal rise, against the page's own
+//                   composition of the same cycle.
+//   regress.js      drives the working copy and HEAD over inputs where no 6.4.x rule applies and
+//                   requires identical results in mg/dL, so unintended movement shows.
 //
 // Chrome is skipped with a warning if it is not installed, rather than failing the run.
 const { execFileSync, spawnSync } = require('child_process');
@@ -43,16 +44,24 @@ run('units_test (jsdom)', () => {
     { encoding: 'utf8' }));
 });
 
-run('version_test (6.3.0 rules, jsdom)', () => {
-  process.stdout.write(execFileSync('node', [path.join(HERE, 'version_test.js'), SIM],
+run('rules_test (Boost 6.4.x rules, jsdom)', () => {
+  process.stdout.write(execFileSync('node', [path.join(HERE, 'rules_test.js'), SIM],
     { encoding: 'utf8' }));
 });
 
-run('regress (6.2.0 mode, mg/dL unchanged from HEAD)', () => {
-  const orig = path.join(os.tmpdir(), 'boost_simulator_head.html');
-  fs.writeFileSync(orig, execFileSync('git', ['-C', ROOT, 'show', 'HEAD:boost_simulator.html'],
-    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
-  process.stdout.write(execFileSync('node', [path.join(HERE, 'regress.js'), orig, SIM],
+run('engine_test (BoostEngine.step over a meal rise, jsdom)', () => {
+  process.stdout.write(execFileSync('node', [path.join(HERE, 'engine_test.js'), SIM],
+    { encoding: 'utf8' }));
+});
+
+run('regress (mg/dL unchanged from HEAD where no 6.4.x rule applies)', () => {
+  // HEAD's page loads HEAD's engine by name, so the two are written side by side.
+  const dir = path.join(os.tmpdir(), 'boost_head');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const f of ['boost_simulator.html', 'boost_engine.js'])
+    fs.writeFileSync(path.join(dir, f), execFileSync('git', ['-C', ROOT, 'show', 'HEAD:' + f],
+      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
+  process.stdout.write(execFileSync('node', [path.join(HERE, 'regress.js'), path.join(dir, 'boost_simulator.html'), SIM],
     { encoding: 'utf8' }));
 });
 

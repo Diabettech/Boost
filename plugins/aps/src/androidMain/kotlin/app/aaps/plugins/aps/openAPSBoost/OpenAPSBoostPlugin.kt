@@ -57,6 +57,7 @@ import app.aaps.core.interfaces.utils.Round
 import app.aaps.core.keys.BooleanKey
 import app.aaps.core.keys.DoubleKey
 import app.aaps.core.keys.IntKey
+import app.aaps.core.keys.LongNonKey
 import app.aaps.core.keys.StringKey
 import app.aaps.core.keys.UnitDoubleKey
 import app.aaps.core.keys.interfaces.Preferences
@@ -435,6 +436,18 @@ open class OpenAPSBoostPlugin @Inject constructor(
             normalTargetMgdl: Double,
             boostRecoveryTtActive: Boolean,
         ): Boolean = tempTargetSet && !allowBoostWithHighTt && targetBg > normalTargetMgdl && !boostRecoveryTtActive
+
+        /**
+         * Whether the 130% inactivity raise may apply. It adds insulin, so it needs Boost on, and it stays
+         * closed under Boost's own recovery target and for the whole recovery window. Before 6.4.4 only the
+         * target closed it, so after the target was cancelled by hand the raise could apply while the window
+         * still reduced SMBs. The window end is last cycle's, so a bout that was running last cycle
+         * ([boutRunning]) also closes the raise, which covers the cycle the bout ends in.
+         */
+        internal fun inactivityRaiseGateOpen(
+            boostActive: Boolean, boostRecoveryTt: Boolean, recoveryEnabled: Boolean, recoveryWindowEndMs: Long,
+            boutRunning: Boolean, nowMs: Long,
+        ): Boolean = boostActive && !boostRecoveryTt && !(recoveryEnabled && (nowMs < recoveryWindowEndMs || boutRunning))
 
         /** V1's tiers that multiply by the Boost scale. */
         internal val BOOST_SCALE_TIERS = setOf("UAM_BOOST", "UAM_HIGH_BOOST", "ACCELERATION")
@@ -1220,13 +1233,14 @@ open class OpenAPSBoostPlugin @Inject constructor(
         // It starts at the configured end (6.4.1). Starting at the learned end left the configured end to the
         // learned end unprotected whenever the detector was falsely AWAKE, with Boost on at zero steps.
         val lieInEndOfNightMs = sleepEvalCached?.inputs?.nightEndMin?.let { m -> midnight + m * 60_000L } ?: nightEndMs
+        val lastGenuineWakeMs = preferences.get(LongNonKey.ApsBoostLastGenuineWakeMs)
         val lieIn = StepFeed.lieIn(
             stepsAvailable, now, nightEndMs, lieInEndOfNightMs, sleepInMillis, recentSteps60Min, sleepInSteps,
             listOf(StepFeed.StepCount(now, phoneSteps15Min, phoneSteps60Min)) +
                 listOfNotNull(watchRow?.let { StepFeed.StepCount(it.timestamp, it.steps15min, it.steps60min) }),
             lastGenuineWakeMs
         )
-        lastGenuineWakeMs = lieIn.lastWakeMs
+        if (lieIn.lastWakeMs != lastGenuineWakeMs) preferences.put(LongNonKey.ApsBoostLastGenuineWakeMs, lieIn.lastWakeMs)
         val sleepInActive = lieIn.active
         val autoBySleepActive = preferences.get(BooleanKey.ApsBoostNightModeAutoBySleep)
         val nightModeEnabled = preferences.getBoostDosing(BooleanKey.ApsBoostNightModeEnabled)
@@ -1245,7 +1259,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
             debug.append("\nInactivity SUPPRESSED by sleep (60m steps $recentSteps60Min < $inactivitySteps; " +
                 "nightWindow=$inNightWindow sleepIn=$sleepInActive detector=${sleepStateCached.state}) → profile held at 100%")
         }
-        if (boostActive && StepFeed.lieInFailsafeEngages(sleepInActive, nightModeEnabled, autoBySleepActive, detectorSleeping, lieIn.genuineWake)) {
+        if (boostActive && StepFeed.lieInFailsafeEngages(sleepInActive, nightModeEnabled, autoBySleepActive, detectorSleeping)) {
             boostActive = false
             closedBy = "lie_in"
             disableReason = "Sleep-in failsafe (60m steps $recentSteps60Min < threshold $sleepInSteps, within ${sleepInHours}h of night end; auto-by-sleep=$autoBySleepActive detector=${sleepStateCached.state})"
@@ -1280,8 +1294,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
         // insulin, still needs the gate open.
         val classification = classifyBoostActivity(
             BoostActivityInputs(
-                // The 130% inactivity raise stays closed under Boost's recovery target.
-                raiseGateOpen = boostActive && !boostRecoveryTt,
+                raiseGateOpen = inactivityRaiseGateOpen(boostActive, boostRecoveryTt, postExerciseRecoveryEnabled, recoveryWindowEnd, wasExerciseActive, now),
                 isActive = (activitySteps5 > 0 && recentSteps5Min > activitySteps5)
                     || (activitySteps15 > 0 && recentSteps15Min > activitySteps15)
                     || (activitySteps30 > 0 && recentSteps30Min > activitySteps30)
@@ -1893,24 +1906,6 @@ open class OpenAPSBoostPlugin @Inject constructor(
         // (zero-imputed) for the first ~6 cycles. No-op after the first cycle.
         determineBasalBoost.loadMlRingBufferOnce(preferences.getBoostDosing(StringKey.ApsBoostMlRingBuffer))
 
-        // ── Post-rescue TIGHT-RAMP trial arm (crossover) ──
-        // Enrolment is an explicit per-user preference; the arm is a pure function of a
-        // once-generated install seed and the LOCAL day index, so the offline analysis can
-        // reproduce every day's assignment from the seed alone. Treatment days cap the
-        // post-rescue scale at 0.60 and apply it across the whole window; control days run the
-        // shipped guard untouched. Neither arm can dose above today's behaviour.
-        val tightRampCap: Double? = if (preferences.getBoostDosing(BooleanKey.ApsBoostPostRescueTightRampTrial)) {
-            var seed = preferences.getBoostDosing(StringKey.ApsBoostTrialSeed)
-            if (seed.isEmpty()) {                       // first cycle after enrolment
-                seed = java.util.UUID.randomUUID().toString()
-                preferences.put(StringKey.ApsBoostTrialSeed, seed)
-                aapsLogger.info(LTag.APS, "Post-rescue tight-ramp trial: seed generated, enrolled")
-            }
-            val dayIndex = java.time.Instant.ofEpochMilli(now)
-                .atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
-            if (DetermineBasalBoost.tightRampArm(seed, dayIndex)) DetermineBasalBoost.TIGHT_RAMP_CAP else null
-        } else null
-
         determineBasalBoost.determine_basal(
             glucose_status = glucoseStatus,
             currenttemp = currentTemp,
@@ -1928,8 +1923,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
             recentSmbVolume60Min = recentSmbVolume60Min,
             cumulativeSmbCap60Min = cumulativeSmbCap60Min,
             recentLowBG45Min = recentLowBG45Min,
-            timeSinceLastSmbMin = timeSinceLastSmbMin,
-            postRescueTightRampCap = tightRampCap
+            timeSinceLastSmbMin = timeSinceLastSmbMin
         ).also {
             // The Nightscout record: which limit decided the SMB and what raised it. Recording only.
             val boostTrace = BoostDoseTrace()
@@ -1943,11 +1937,6 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 boostScaleRaised = (it.units ?: 0.0) > 0.0 && it.boostTier in BOOST_SCALE_TIERS && oapsProfile.boost_scale * oapsProfile.profileSwitch / 100.0 > 1.0,
                 inactive = activityResult.activityState == "INACTIVE" && activityResult.profileSwitch > 100
             )
-            // Trial arm tag, every cycle (not only when the guard fires), so the analysis can
-            // count exposure on days the guard never engaged. enrolled,arm,cap.
-            it.reason.append(
-                "prTrial=${if (preferences.getBoostDosing(BooleanKey.ApsBoostPostRescueTightRampTrial)) 1 else 0}," +
-                    "${if (tightRampCap != null) "tight" else "control"},${tightRampCap ?: 0.0}; ")
             if (recoveryTtActive) {
                 it.reason.append("recTT=1; ")
             }
@@ -2621,6 +2610,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
                     settingsHash = settingsHash,
                     settings = settings.takeIf { sendSettings },
                     lgsThresholdMgdl = oapsProfile.lgsThreshold?.toDouble(),
+                    suspendLevels = BoostRecord.suspendLevels(v1Reason),
                 )
                 // Nightscout shows the reason, so it carries the summary and V1's oref text; Boost's review tokens go in debug.
                 it.reason = StringBuilder(BoostRecord.summary(inputs) + BoostRecord.SEPARATOR + BoostRecord.orefText(v1Reason.substring(0, v1ReasonEnd)))
@@ -2733,9 +2723,6 @@ open class OpenAPSBoostPlugin @Inject constructor(
     )
 
     @Volatile private var sleepEvalCached: SleepEval? = null
-    // When the detector last confirmed a wake on steps or HR + steps. In memory only: after a restart
-    // the lie-in failsafe applies again until steps clear it, the conservative direction.
-    @Volatile private var lastGenuineWakeMs: Long = 0L
     private val GENUINE_STEP_WAKES = setOf("steps", "hr_steps", "pw_steps", "pw_hr_steps")
     // mlMealLikely from the previous cycle: the sleep evaluation now runs before this cycle's is
     // computed. It gates sleep ENTRY only (< 0.30), so a five-minute-old value is enough.
@@ -2845,7 +2832,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
             val prevSleepState = sleepStateCached.state
             sleepStateCached = sleepResult.newState
             if (sleepResult.wakeReason == "boundary") lastSleepBoundaryExitMs = now
-            if (sleepResult.wakeReason in GENUINE_STEP_WAKES) lastGenuineWakeMs = now
+            if (sleepResult.wakeReason in GENUINE_STEP_WAKES) preferences.put(LongNonKey.ApsBoostLastGenuineWakeMs, now)
             if (sleepResult.transitioned) {
                 preferences.put(StringKey.ApsBoostSleepState, sleepResult.newState.serialize())
                 aapsLogger.debug(LTag.APS, "Sleep state transitioned → ${sleepResult.newState.state} (${sleepResult.debug})")
@@ -3234,7 +3221,6 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 items = listOf(
                     ApsIntentKey.LinkToDocs,
                     BooleanKey.ApsAlwaysUseShortDeltas,
-                    BooleanKey.ApsBoostPostRescueTightRampTrial,
                     DoubleKey.ApsMaxDailyMultiplier,
                     DoubleKey.ApsMaxCurrentBasalMultiplier
                 )

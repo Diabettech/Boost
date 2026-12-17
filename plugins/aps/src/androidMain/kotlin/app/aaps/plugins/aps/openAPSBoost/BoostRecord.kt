@@ -56,10 +56,12 @@ internal class BoostDoseTrace {
         if (by !in raisedBy) raisedBy += by
     }
 
-    /** V1's own result: SMB off (by night mode or otherwise), or the limit V1 stated, and V1's raises. */
+    /** V1's own result: a low suspend, SMB off (by night mode or otherwise), or the limit V1 stated, and V1's raises. */
     fun v1(units: Double?, smbAllowed: Boolean, nightMode: Boolean, v1Limit: Pair<String, Double?>?, boostScaleRaised: Boolean, inactive: Boolean) {
         v1SmbU = units
-        if (!smbAllowed) limit(if (nightMode) "night_mode" else "smb_off")
+        // A low suspend zeroes the temp as well, which SMB off alone never does, so it is the one to name.
+        if (v1Limit?.first == "lgs_threshold" || v1Limit?.first == "low_suspend") limit(v1Limit.first)
+        else if (!smbAllowed) limit(if (nightMode) "night_mode" else "smb_off")
         else v1Limit?.let { (by, u) -> limit(by, u) }
         if (boostScaleRaised) raise("boost_scale")
         if (inactive) raise("inactivity")
@@ -133,6 +135,8 @@ internal data class BoostRecordInputs(
     val settings: JsonObject?,
     /** The low glucose suspend threshold setting, in mg/dL. */
     val lgsThresholdMgdl: Double?,
+    /** The lowest forecast and the suspend level it fell below, as V1 wrote them, or null when V1 did not suspend there. */
+    val suspendLevels: Pair<String, String>? = null,
 )
 
 internal object BoostRecord {
@@ -143,11 +147,19 @@ internal object BoostRecord {
     /** V1's SMB line, renamed where it survives so that it is not read as the dose given. */
     fun renameStandardDose(reason: String): String = reason.replace("Microbolusing ", "Standard dose ")
 
-    /** V1's oref text as shown under the summary: its SMB line renamed and its dosing sensitivity to one decimal. */
-    fun orefText(v1Reason: String): String =
-        renameStandardDose(v1Reason).replace(DOSING_SENS) { m -> "Dosing sensitivity: ${String.format(Locale.ROOT, "%.1f", m.groupValues[1].toDouble())}" }
+    /**
+     * V1's oref text as shown under the summary: its SMB line renamed, and without the dosing sensitivity, which
+     * is in mg/dL and in the summary already. The suspend line and tag stay: the safety monitor reads them.
+     */
+    fun orefText(v1Reason: String): String = renameStandardDose(v1Reason).replace(DOSING_SENS_SENTENCE, "")
 
     private val DOSING_SENS = Regex("Dosing sensitivity: (-?[0-9]+(\\.[0-9]+)?)")
+    private val DOSING_SENS_SENTENCE = Regex("Dosing sensitivity: [^;]*;\\s*")
+    /** V1's suspend line, read as text since its numbers are in the user's locale and units. */
+    private val SUSPEND_LINE = Regex("minGuardBG ([-0-9.,]+) \\([^)]*\\) < ([-0-9.,]+)${Regex.escape(DetermineBasalBoost.LOW_SUSPEND_TAG)}")
+
+    /** The lowest forecast and the suspend level from V1's suspend line, or null when V1 did not suspend on it. */
+    fun suspendLevels(reason: String): Pair<String, String>? = SUSPEND_LINE.find(reason)?.let { it.groupValues[1] to it.groupValues[2] }
     private val STANDARD_MAX_BOLUS = Regex("standardMaxBolus ([0-9]+(\\.[0-9]+)?)")
     private val MAX_IOB_CAPPED = Regex("max_iob [0-9.]+, ")
     /** V1's text where glucose, or the lowest predicted, is below the suspend threshold. Read without its numbers, which are in the user's locale. */
@@ -238,9 +250,10 @@ internal object BoostRecord {
 
     /**
      * What held the dose back. Where a setting decides the limit, its name as the settings screen shows it
-     * follows, so a user can find what to change. [lgsThreshold] is the threshold setting, formatted.
+     * follows, so a user can find what to change. [lgsThreshold] is the threshold setting, formatted, and
+     * [suspend] the lowest forecast and the suspend level from V1's text.
      */
-    fun limitWords(by: String, u: Double?, brake: String?, lgsThreshold: String?): String {
+    fun limitWords(by: String, u: Double?, brake: String?, lgsThreshold: String?, suspend: Pair<String, String>? = null): String {
         val x = u?.let { units2(it) } ?: "?"
         return when (by) {
             "none" -> "The full calculated amount"
@@ -255,7 +268,12 @@ internal object BoostRecord {
             "tranche_hold" -> "${u?.let { "$x U" } ?: "Part"} held to see if the rise continues"
             "low_suspend", "predicted_low" -> "Low predicted"
             // Glucose now or its lowest forecast; the engine suspends at the higher of the setting and a level from the target.
-            "lgs_threshold" -> "Glucose below or predicted below the suspend level (setting: Low glucose suspend threshold${lgsThreshold?.let { ", $it" } ?: ""}, or higher from the target)"
+            // V1 suspends on glucose now as well, and its forecast can sit above that, so the text names both.
+            // The setting's value is named only when the level differs from it. V1's numbers may use a decimal comma.
+            "lgs_threshold" -> suspend?.let { (lowest, level) ->
+                val fromTarget = lgsThreshold != null && lgsThreshold != level.replace(',', '.')
+                "Glucose now or its lowest forecast ($lowest) is below the suspend level $level (setting: Low glucose suspend threshold${if (fromTarget) ", $lgsThreshold, or the level from the target" else ""})"
+            } ?: "Glucose below or predicted below the suspend level (setting: Low glucose suspend threshold${lgsThreshold?.let { ", $it" } ?: ""}, or higher from the target)"
             "night_mode" -> "Night or sleep rules (setting: Enable Night Mode)"
             "sleep", "night_window", "lie_in", "gate_closed" -> "Night or sleep rules"
             "smb_off" -> "Microboluses off (setting, schedule or temp target)"
@@ -305,7 +323,7 @@ internal object BoostRecord {
         val highTemp = i.tempRateUh != null && i.tempMin != null && i.tempMin > 0 && i.tempRateUh > i.currentBasal
         val zeroTemp = i.tempRateUh != null && i.tempMin != null && i.tempMin > 0 && i.tempRateUh == 0.0
         // The tranche hold names its amount, which is in heldU rather than limitU.
-        val why = limitWords(t.limitedBy, if (t.limitedBy == "tranche_hold") t.heldU else t.limitU, t.brake, i.lgsThresholdMgdl?.let { glucose(it, i.mmol) })
+        val why = limitWords(t.limitedBy, if (t.limitedBy == "tranche_hold") t.heldU else t.limitU, t.brake, i.lgsThresholdMgdl?.let { glucose(it, i.mmol) }, i.suspendLevels)
         // On a closed gate the phase already says why V6 stood aside.
         val whyAfterPhase = if (!i.gateOpen && (t.limitedBy in NIGHT_RULES || t.limitedBy == "high_tt")) "" else " $why."
         val raises = t.raisedBy.joinToString("") { " ${raiseWords(it, i.activityPct)}." } +
@@ -332,8 +350,9 @@ internal object BoostRecord {
                 (i.eventualBg?.let { ", heading to ${glucose(it, i.mmol)}" } ?: "")
         }
         parts += "Insulin: IOB ${i.iobU?.let { units2(it) } ?: "?"} U, COB ${i.cobG?.roundToLong() ?: 0} g"
-        parts += "Sensitivity: ISF ${i.currentIsf?.let { isf(it, i.mmol) } ?: "?"} (profile ${isf(i.profileIsf, i.mmol)})" +
-            (i.dosingIsf?.let { ", dosing ISF ${isf(it, i.mmol)}" } ?: "")
+        val currentIsf = i.currentIsf?.let { isf(it, i.mmol) } ?: "?"
+        parts += "Sensitivity: ISF $currentIsf (profile ${isf(i.profileIsf, i.mmol)})" +
+            (i.dosingIsf?.let { isf(it, i.mmol) }?.takeIf { it != currentIsf }?.let { ", dosing ISF $it" } ?: "")
         // With the gate open the headline's phase says it all; the headline also names what held the dose.
         if (!i.gateOpen) parts += "Boost off: ${closedByWords(i.closedBy)}"
         return parts.joinToString(" | ")

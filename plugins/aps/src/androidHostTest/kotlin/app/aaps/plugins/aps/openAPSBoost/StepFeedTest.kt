@@ -195,13 +195,23 @@ class StepFeedTest {
         ).isFalse()
     }
 
-    @Test fun `a genuine wake this morning stands the lie-in failsafe down`() {
-        // Detector AWAKE on HR + steps inside the lie-in, 60-min steps still under the threshold.
-        assertThat(StepFeed.lieInFailsafeEngages(sleepInActive = true, nightModeEnabled = true, autoBySleepActive = true,
-            detectorSleeping = false, genuineWakeThisMorning = true)).isFalse()
-        // Without a genuine wake (boundary or resume-burst AWAKE) it still engages.
-        assertThat(StepFeed.lieInFailsafeEngages(sleepInActive = true, nightModeEnabled = true, autoBySleepActive = true,
-            detectorSleeping = false, genuineWakeThisMorning = false)).isTrue()
+    @Test fun `a genuine wake this morning ends the lie-in for every reader`() {
+        // Night end 07:00, learned 08:30, 4 h lie-in, threshold 30. Up at 08:15, then sitting: at 11:40 the
+        // 60-min steps are 0, inside the window. Night mode and the inactivity hold read `active` too.
+        val min = 60_000L
+        val now = (11 * 60 + 40) * min
+        fun at(lastWakeMs: Long) = StepFeed.lieIn(
+            stepsAvailable = true, nowMs = now, configuredEndMs = 7 * 60 * min, learnedEndMs = (8 * 60 + 30) * min,
+            sleepInMs = 4 * 60 * min, recentSteps60Min = 0, sleepInSteps = 30,
+            counts = listOf(StepFeed.StepCount(now, 0, 0)), lastWakeMs = lastWakeMs
+        )
+        val wake = (8 * 60 + 15) * min
+        assertThat(at(wake).active).isFalse()
+        assertThat(at(wake).lastWakeMs).isEqualTo(wake)
+        // Yesterday's wake is not this morning's (a boundary or resume-burst AWAKE stores none): still a lie-in.
+        assertThat(at(wake - 24 * 60 * min).active).isTrue()
+        assertThat(StepFeed.lieInFailsafeEngages(at(wake - 24 * 60 * min).active, nightModeEnabled = true,
+            autoBySleepActive = true, detectorSleeping = false)).isTrue()
     }
 
     @Test fun `the lie-in window starts at the configured night end and ends after the learned one`() {
@@ -222,13 +232,14 @@ class StepFeedTest {
     }
 
     @Test fun `a lie-in morning end to end`() {
-        // The field log of December 2026: night end 07:00, learned 08:30, 4 h lie-in, threshold 30. Phone
-        // steps per 5 min: 69, 7, 48, 14 counted from 10:33, then none. Detector falsely AWAKE, auto-by-sleep on.
+        // Night end 07:00, learned 08:30, 4 h lie-in, threshold 30. Invented phone steps per 5 min: 80, 10,
+        // 40, 20 counted from 10:03, then none. Detector falsely AWAKE, auto-by-sleep on.
         val min = 60_000L
-        val bins = mapOf(633 to 69, 638 to 7, 643 to 48, 648 to 14)   // minute of day the 5 min ends -> steps
+        val bins = mapOf(603 to 80, 608 to 10, 613 to 40, 618 to 20)   // minute of day the 5 min ends -> steps
         fun steps(nowMin: Int, span: Int) = bins.filterKeys { it in (nowMin - span + 1)..nowMin }.values.sum()
         var lastWake = 0L
         val boostOff = mutableMapOf<Int, Boolean>()
+        val lieInOn = mutableMapOf<Int, Boolean>()                     // what night mode and the inactivity hold read
         for (m in (6 * 60 + 53)..(12 * 60 + 38) step 5) {
             val now = m * min
             val r = StepFeed.lieIn(
@@ -237,16 +248,21 @@ class StepFeedTest {
                 counts = listOf(StepFeed.StepCount(now, steps(m, 15), steps(m, 60))), lastWakeMs = lastWake
             )
             lastWake = r.lastWakeMs
+            lieInOn[m] = r.active
             boostOff[m] = StepFeed.lieInFailsafeEngages(r.active, nightModeEnabled = true, autoBySleepActive = true,
-                detectorSleeping = false, genuineWakeThisMorning = r.genuineWake)
+                detectorSleeping = false)
         }
         assertThat(boostOff[6 * 60 + 58]).isFalse()                    // the clock night window covers this
         assertThat(boostOff[7 * 60 + 3]).isTrue()                      // 6.4.0 left Boost on until 08:30
         assertThat(boostOff[8 * 60 + 28]).isTrue()
-        assertThat(boostOff[10 * 60 + 28]).isTrue()
-        assertThat(boostOff[10 * 60 + 33]).isFalse()                   // 69 steps clear it
-        assertThat(boostOff[11 * 60 + 43]).isFalse()                   // 60-min steps 14: 6.4.0 switched Boost off again here
-        assertThat(boostOff.filterKeys { it >= 10 * 60 + 33 }.values.none { it }).isTrue()
+        assertThat(boostOff[9 * 60 + 58]).isTrue()
+        assertThat(boostOff[10 * 60 + 3]).isFalse()                    // 80 steps clear it
+        assertThat(boostOff[11 * 60 + 13]).isFalse()                   // 60-min steps 20: 6.4.0 switched Boost off again here
+        assertThat(boostOff.filterKeys { it >= 10 * 60 + 3 }.values.none { it }).isTrue()
+        assertThat(lieInOn[9 * 60 + 58]).isTrue()
+        assertThat(lieInOn[11 * 60 + 13]).isFalse()                    // 6.4.1 put night-mode SMB rules back on here
+        assertThat(lieInOn.filterKeys { it >= 10 * 60 + 3 }.values.none { it }).isTrue()
+        assertThat(lastWake).isEqualTo((10 * 60 + 3) * min)            // the first clearing; later steps do not move it
     }
 
     @Test fun `only steps taken inside the lie-in window clear it`() {

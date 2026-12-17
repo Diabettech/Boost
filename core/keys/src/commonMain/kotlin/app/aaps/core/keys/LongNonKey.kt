@@ -55,5 +55,9 @@ enum class LongNonKey(
     ApsBoostNeedWatchLastAboveMs("boost_need_watch_last_above_ms", 0L),
     ApsBoostNeedWatchLastBelowMs("boost_need_watch_last_below_ms", 0L),
     ApsBoostHistorySyncLastAttemptMs("boost_history_sync_last_attempt_ms", 0L, exportable = false),
-    ApsBoostHistorySyncFirstSeenMs("boost_history_sync_first_seen_ms", 0L, exportable = false)
+    ApsBoostHistorySyncFirstSeenMs("boost_history_sync_first_seen_ms", 0L, exportable = false),
+    // When the person last got up: steps that cleared the lie-in, or a wake the sleep detector confirmed
+    // on steps or HR + steps. Stored so a restart after the wake does not bring the morning lie-in back.
+    // Not exportable: it is this phone's morning.
+    ApsBoostLastGenuineWakeMs("boost_last_genuine_wake_ms", 0L, exportable = false)
 }

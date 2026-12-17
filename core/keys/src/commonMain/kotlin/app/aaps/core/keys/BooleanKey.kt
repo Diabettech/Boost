@@ -313,7 +313,6 @@ enum class BooleanKey(
     ApsBoostV5FastCarbConfirm("boost_v5_fast_carb_confirm", true, KeysStrings.pref_title_boost_v5_fast_carb_confirm, summary = KeysStrings.pref_summary_boost_v5_fast_carb_confirm, defaultedBySM = true),
     ApsBoostV5ConfirmTranche("boost_v5_confirm_tranche", false, KeysStrings.pref_title_boost_v5_confirm_tranche, summary = KeysStrings.pref_summary_boost_v5_confirm_tranche, defaultedBySM = true),
     ApsBoostV5AggressiveEarlyConfirm("boost_v5_aggressive_early_confirm", false, KeysStrings.pref_title_boost_v5_aggressive_early_confirm, summary = KeysStrings.pref_summary_boost_v5_aggressive_early_confirm, defaultedBySM = true),
-    ApsBoostPostRescueTightRampTrial("boost_postrescue_tight_ramp_trial", false, KeysStrings.pref_title_boost_postrescue_tight_ramp_trial, summary = KeysStrings.pref_summary_boost_post_rescue_tight_ramp_trial, defaultedBySM = true),
     ApsBoostV5ComposedFloorActive("boost_v5_composed_floor_active", false, KeysStrings.pref_title_boost_v5_composed_floor_active, summary = KeysStrings.pref_summary_boost_v5_composed_floor_active, defaultedBySM = true),
     ApsBoostV5VelocityBudgetActive("boost_v5_velocity_budget_active", false, KeysStrings.pref_title_boost_v5_velocity_budget_active, summary = KeysStrings.pref_summary_boost_v5_velocity_budget_active, defaultedBySM = true),
     ApsBoostV5PrimerTbrFallback("boost_v5_primer_tbr_fallback", false, KeysStrings.pref_title_boost_v5_primer_tbr_fallback, defaultedBySM = true),

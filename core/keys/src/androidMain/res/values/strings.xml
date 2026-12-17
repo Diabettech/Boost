@@ -483,7 +483,6 @@
     <string name="pref_title_boost_post_exercise_recovery_hours">Recovery Window Duration (hours)</string>
     <string name="pref_title_boost_post_exercise_recovery_scale">SMB Reduction Factor</string>
     <string name="pref_title_boost_post_exercise_recovery_target">Recovery TempTarget</string>
-    <string name="pref_title_boost_postrescue_tight_ramp_trial">Post-rescue tight-ramp trial</string>
     <string name="pref_title_boost_pre_sleep_lead_min">Pre-sleep lead time (minutes)</string>
     <string name="pref_title_boost_scale_value">Boost Scale Value</string>
     <string name="pref_title_boost_sleep_history">Sleep history (internal)</string>
@@ -492,7 +491,6 @@
     <string name="pref_title_boost_sleep_in_steps">Sleep-in Steps</string>
     <string name="pref_title_boost_sleep_state">Sleep state (internal)</string>
     <string name="pref_title_boost_start_time">Boost start time</string>
-    <string name="pref_title_boost_trial_seed">Trial seed (internal)</string>
     <string name="pref_title_boost_use_tdd">Enable TDD-based ISF</string>
     <string name="pref_title_boost_v2_chart_faithful">Use faithful V2 chart style</string>
     <string name="pref_title_boost_v5_active_dosing">Active dosing</string>
@@ -568,7 +566,6 @@
     <string name="pref_summary_boost_health_connect_poll_min">How often to query Health Connect for new HR records. Lower = fresher data, slightly more battery. Default 5.</string>
     <string name="pref_summary_boost_activity_shadow_enabled" formatted="false">Logging only: never changes dosing. Reads daily steps from Health Connect (single source, de-duplicated), learns your personal step baseline, and logs to Nightscout what an activity/inactivity sensitivity modifier WOULD do (e.g. \"wouldΔISF +12%\" after a high-activity day). Needs Health Connect Read Steps permission granted. For data-gathering ahead of a future feature.</string>
     <string name="pref_summary_boost_cumulative_smb_cap60_min">Total SMB insulin (U) that may be delivered in any rolling 60-minute window. Caps insulin stacking during sustained climbs. Set to 0 to disable. Factory default: 10 U (non-binding); auto-configuration tightens it to your own history (Confirmed cap + 2× Committed cap).</string>
-    <string name="pref_summary_boost_post_rescue_tight_ramp_trial" formatted="false">Within-user trial. On randomised treatment days the post-rescue rebound guard is capped at 60% and applies across the whole window instead of switching off above 170 mg/dL. Neither arm can deliver more insulin than the current behaviour. Leave OFF unless you are enrolled.</string>
     <string name="pref_summary_boost_v5_aggression">Scales the catch-up dose at meal CONFIRMED. 1.0 = calibrated default; lower = gentler commit dose, higher = more aggressive. Range 0.7-1.6.</string>
     <string name="pref_summary_boost_v5_hypo_caution">Multiplier on the ML hypo-risk damper floor. 1.0 = default; raise toward 2.0 for hypo unawareness or after a recent severe hypo. Range 1.0-2.0.</string>
     <string name="pref_summary_boost_v5_sensitivity">Scales the per-cycle insulin (aggression) budget. 1.0 = default; below 1.0 for sensitive users, above for resistant. Range 0.8–1.2.</string>

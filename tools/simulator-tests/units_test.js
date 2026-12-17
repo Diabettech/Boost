@@ -9,35 +9,12 @@
 // The second is not exact and cannot be: a mmol slider shows a coarser grid than a mg/dL one, so a
 // value written in one unit and read back in the other lands on the nearest displayable step. What
 // is checked there is that the error stays within that step rather than accumulating.
-const fs = require('fs');
-const { JSDOM } = require('jsdom');
+const { loadWindow } = require('./load.js');
 
 const file = process.argv[2];
 const MMOL = 18.0182;
 
-// jsdom has no canvas. The stub has to be in place before the page's scripts run, since the last
-// thing the page does on load is draw.
-const stubCanvas = w => {
-  w.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, {
-    get: (t, k) => {
-      if (k === 'measureText') return () => ({ width: 10 });
-      if (k === 'createLinearGradient' || k === 'createRadialGradient') {
-        return () => ({ addColorStop() {} });
-      }
-      if (k === 'canvas') return { width: 600, height: 300, style: {} };
-      return typeof k === 'string' ? () => {} : undefined;
-    },
-    set: () => true,
-  });
-};
-
-const dom = new JSDOM(fs.readFileSync(file, 'utf8'), {
-  runScripts: 'dangerously',
-  pretendToBeVisual: true,
-  url: 'https://example.invalid/',
-  beforeParse: stubCanvas,
-});
-const w = dom.window;
+const w = loadWindow(file);
 
 let fails = 0;
 const check = (ok, msg) => { if (!ok) { fails++; console.log('  FAIL ' + msg); } };

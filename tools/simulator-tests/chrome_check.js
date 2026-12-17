@@ -8,7 +8,7 @@
 // It is injected into the page and its result read back out of the DOM, so no automation library is
 // needed beyond Chrome's --dump-dom.
 const fs = require('fs');
-const path = require('path');
+const { simHtml } = require('./load.js');
 
 const src = process.argv[2];
 const out = process.argv[3];
@@ -90,7 +90,7 @@ const PROBE = `
 </` + `script>
 `;
 
-let html = fs.readFileSync(src, 'utf8');
+let html = simHtml(src);
 // after the page's own scripts have run
 html = html.replace('</body>', PROBE + '</body>');
 fs.writeFileSync(out, html);

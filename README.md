@@ -4,8 +4,41 @@ Boost is an independently maintained variant of [AAPS](https://github.com/nights
 4.0.0 that adds the Boost APS plugin. It is not a release of, or supported by, the AAPS project.
 You build it yourself and you are responsible for how you use it. AGPL-3.0, as AAPS.
 
-This line is Boost 6.4.2: the V6 meal logic and the Boost high temp, with each SMB sized by the
+This line is Boost 6.4.4: the V6 meal logic and the Boost high temp, with each SMB sized by the
 Boost tiers as in Boost 6.2.0 for AAPS 3.4.2.6.
+
+6.4.4 keeps the inactivity raise off for the whole post-exercise recovery window. The raise puts
+the profile at 130% after an hour with few steps. Before, only Boost's own recovery target kept it
+off, so if you cancelled the target by hand, the window went on reducing SMBs while an hour of
+sitting could raise the profile. It is now also off in the cycle an exercise bout ends. This gives
+less insulin than 6.4.3 whenever Boost is on in the window without its own target, for example after
+you cancel it or with a temp target of your own.
+
+6.4.3 ends the morning lie-in when you get up, for everything that reads it. In 6.4.1 and 6.4.2
+getting up kept the lie-in failsafe from switching Boost off again, but the lie-in itself came back
+whenever your steps in the last hour fell below the lie-in step setting. So when you got up and then
+sat still for an hour inside the lie-in hours, night mode stopped SMBs again while glucose was below
+your profile target plus the night mode BG offset, and the inactivity raise was held back. Now the
+lie-in is over for the rest of that morning once steps taken after night end reach the setting, or
+once the sleep detector confirms a wake on steps or on heart rate and steps. The time you got up is
+stored, so a restart of AAPS no longer brings the lie-in back. Sitting still after you are up can
+now bring the inactivity raise, as at any other time of day. This can give more insulin than 6.4.2
+did. It also holds when you get up after night end and go back to bed: the lie-in does not come
+back that morning. After that only the sleep detector can bring back the night-mode SMB rules and
+the hold on the inactivity raise, and it cannot start a new sleep after your learned night end.
+
+6.4.3 also stops the early meal primer from opening on a rise that is slowing. The primer is the
+small early bolus Boost gives when glucose starts to rise and no meal is confirmed yet. It opened
+when the last 5-minute change and the short average change were both 3 mg/dL (0.17 mmol/L) or more.
+It now also needs the last change to be at least the short average, so a rise that is flattening
+gets no primer. It can still open on a later reading of the same rise.
+
+6.4.3 also corrects the Boost record in Nightscout for a low suspend at night. While Night Mode had
+stopped SMBs, the record put a zero temp down to Night Mode. Night Mode only stops SMBs and never
+zeroes the temp, so a low suspend is now named as one, with the lowest forecast and the suspend
+level. The Boost meal widget shows it as a low as well. The record shows "dosing ISF" only when it
+differs from ISF, and the oref text under it no longer repeats the dosing sensitivity. No dose
+changes.
 
 6.4.2 removes the hypo-rebound cancel of the post-exercise recovery target. When exercise ends,
 Boost sets its own recovery target and doses at the reduced recovery scale until the window ends.
@@ -35,8 +68,8 @@ the failsafe off.
 In 6.4.0 it also switched Boost off again whenever the steps of the last 60 minutes fell below the
 setting, so sitting still after breakfast read as still being in bed. Now, once steps taken after
 night end reach the setting, the failsafe stays off for the rest of that morning, also if you go
-back to bed. A restart of AAPS brings it back until steps clear it again. Steps taken before night
-end do not count.
+back to bed. Until 6.4.3 a restart of AAPS brought it back until steps cleared it again. Steps taken
+before night end do not count.
 
 In the sleep detector, a watch that sends heart rate in a batch every 5 minutes, such as a Garmin,
 can send it just after the loop runs. The detector's 5-minute heart-rate average was then empty on
@@ -287,7 +320,9 @@ SMB settings, then watch the first cycles in the APS tab before relying on it.
 ## Tools
 
 The [Simulator](https://diabettech.github.io/Boost/boost_simulator.html) shows how Boost sizes a dose
-from a glucose level, trend and IOB; choose Boost 6.3.2 at the top. The
-[Analyser](https://diabettech.github.io/Boost/boost_analyser.html) compares V1 and V6 dosing on your
-own Nightscout data. The [Tuning Guide](https://diabettech.github.io/Boost/boost_tuning_guide.html)
-explains each setting for 6.3.2 and 6.2.0.
+from a glucose level, trend and IOB. The
+[Analyser](https://diabettech.github.io/Boost/boost_analyser.html) reads your own Nightscout data and
+compares Boost 6.4.4 with the system you used before it, or the one you use now. The
+[Tuning Guide](https://diabettech.github.io/Boost/boost_tuning_guide.html) explains each setting. The
+[Settings Map](https://diabettech.github.io/Boost/boost_settings_map.html) shows every setting at the step
+of the dose it acts on, and which way it moves the insulin. All four are for Boost 6.4.4.

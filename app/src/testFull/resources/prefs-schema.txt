@@ -145,6 +145,7 @@ boost_inactivity_steps|IntKey|true
 boost_insulin_req_pct|DoubleKey|true
 boost_intraday_step_bank|StringKey|true
 boost_last_engine_mode|StringKey|true
+boost_last_genuine_wake_ms|LongNonKey|false
 boost_last_use_tdd|StringKey|true
 boost_max_iob|DoubleKey|true
 boost_meal_time_history|StringKey|true
@@ -164,7 +165,6 @@ boost_post_exercise_recovery_enabled|BooleanKey|true
 boost_post_exercise_recovery_hours|DoubleKey|true
 boost_post_exercise_recovery_scale|DoubleKey|true
 boost_post_exercise_recovery_target|UnitDoubleKey|true
-boost_postrescue_tight_ramp_trial|BooleanKey|true
 boost_pre_sleep_lead_min|IntKey|true
 boost_scale_value|DoubleKey|true
 boost_show_panel_tabs|BooleanKey|true
@@ -175,7 +175,6 @@ boost_sleep_in_steps|IntKey|true
 boost_sleep_prewindow_shadow|StringKey|true
 boost_sleep_state|StringKey|true
 boost_start_time|StringKey|true
-boost_trial_seed|StringKey|true
 boost_use_tdd|BooleanKey|true
 boost_v2_chart_faithful|BooleanKey|true
 boost_v5_active_dosing|BooleanKey|true

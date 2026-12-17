@@ -1,6 +1,6 @@
 # Boost advanced settings
 
-This page lists every setting under Advanced Settings in the Boost settings screen of Boost 6.4.2.
+This page lists every setting under Advanced Settings in the Boost settings screen of Boost 6.4.4.
 To get there, open Config Builder, tap the cog next to Boost, and choose Advanced Settings. The
 screens are listed here in the order the app shows them.
 
@@ -52,7 +52,8 @@ links to the next two screens, and then "Allow Boost with High Temp Targets".
 | Allow Boost with High Temp Targets | Off | On/off | Keeps Boost active while a temp target above the DynISF normal target is running. | On keeps the Boost tiers and V6 meal doses running under a high temp target, so more insulin. Off switches Boost off for those cycles. |
 
 The acceleration primer starts in the observing state when glucose rises by at least 3 mg/dL
-(0.17 mmol/L) in 5 minutes, both in the latest change and in the short average. It reaches the full
+(0.17 mmol/L) in 5 minutes, both in the latest change and in the short average, and the latest change
+is at least the short average, so the rise is not slowing. It reaches the full
 amount at a rise of 8 mg/dL (0.44 mmol/L) in 5 minutes. The amount is reduced below 110 mg/dL
 (6.1 mmol/L) and above 180 mg/dL (10.0 mmol/L), with none at or below 90 mg/dL (5.0 mmol/L) or at or
 above 220 mg/dL (12.2 mmol/L), as IOB nears max IOB, and when the hypo-risk model
@@ -87,7 +88,7 @@ Percent scale is not on this screen. It is on at 200 %.
 
 | Setting | Default | Range | What it does | Effect on dosing |
 |---|---|---|---|---|
-| Max IOB for SMB | 3.0 U | 0–70 U | The AAPS max IOB. No SMB or high temp is given above it. Every Boost dose is held to the lower of this and Boost Max IOB. | Higher allows more insulin on board. With Boost Max IOB at its default of 12 U, this is the limit that applies. In Simple Mode it is worked out from the patient type. |
+| Max IOB for SMB | 3.0 U | 0–70 U | The AAPS max IOB. No SMB or high temp is given above it. Boost Max IOB can set a lower limit for base tiers 3 to 7 and for V6. | Higher allows more insulin on board. With Boost Max IOB at its default of 12 U, this is the limit that applies. In Simple Mode it is worked out from the patient type. |
 | Use Autosens | On | On/off | Lets AAPS Autosens measure your sensitivity from recent glucose. | Used only when "Enable TDD-based ISF" is off and "Use traditional Autosens when TDD is off" is on. Then it scales basal, ISF, target and the remaining carb absorption time, by 0.7 to 1.2 with the AAPS defaults. The carb ratio is not scaled. |
 | High temp target raises sensitivity | Off | On/off | Weakens ISF while a temp target above the DynISF normal target is running. | On gives less insulin. A 140 mg/dL (7.8 mmol/L) target with the normal target at 99 mg/dL (5.5 mmol/L) weakens ISF by the Autosens minimum, 0.7, which is about 30 % less insulin. |
 | Low temp target lowers sensitivity | Off | On/off | Strengthens ISF while a temp target below the DynISF normal target is running. | On gives more insulin. An 80 mg/dL (4.4 mmol/L) target strengthens ISF by the Autosens maximum, 1.2. |
@@ -116,10 +117,10 @@ apply.
 
 | Setting | Default | Range | What it does | Effect on dosing |
 |---|---|---|---|---|
-| Inactivity Step Count | 500 | 0–1000 steps | Fewer steps than this in the last hour counts as inactive. | Higher counts more hours as inactive, so more insulin. Not in the night window, while asleep, in a lie-in, while Boost is inactive, or with a profile % other than 100. |
+| Inactivity Step Count | 500 | 0–1000 steps | Fewer steps than this in the last hour counts as inactive. | Higher counts more hours as inactive, so more insulin. Not in the night window, while asleep, in a lie-in, while Boost is inactive, or with a profile % other than 100. A lie-in ends once you are up (see Sleep-in Steps), so after that sitting still counts as inactive. |
 | Inactivity Profile Percent | 130 % | 100–200 % | Profile % used while inactive. | Higher gives more insulin while inactive. At 130 % basal and the Boost scale are multiplied by 1.3, and ISF is divided by 1.3. |
 | Sleep-in Hours | 2 h | 0–18 h | How long after Night Mode End Time a low step count still counts as a lie-in. 0 turns the lie-in off. | During a lie-in Boost is off, and with night mode on the night mode SMB rules apply, so less insulin. Longer gives a longer lie-in window. |
-| Sleep-in Steps | 250 | 0–1000 steps | Fewer steps than this in the last hour after the night end keeps the lie-in going. | Higher keeps Boost off for longer in the morning. |
+| Sleep-in Steps | 250 | 0–1000 steps | Fewer steps than this in the last hour after the night end keeps the lie-in going. Once you are up (steps after the night end reach this, or the sleep detector confirms a wake on steps or on heart rate and steps), the lie-in is over for that morning, also if you go back to bed. | Higher keeps Boost off for longer in the morning. |
 | 5-Minute Activity Steps | 420 | 0–5000 steps | More steps than this in 5 minutes counts as active. 0 turns this check off. | Lower detects activity more easily. Active means less insulin (see Activity Profile Percent). |
 | 15-Minute Activity Steps | 800 | 0–10000 steps | As above, over 15 minutes. | As above. |
 | 30-Minute Activity Steps | 1200 | 0–10000 steps | As above, over 30 minutes. | As above. |
@@ -163,7 +164,8 @@ the DynISF normal target, and SMBs stay allowed while Boost is on. With "Enable 
 target" off there are therefore none in the night window; with it on, night SMBs still run, at the cap.
 Every SMB, from the Boost tiers and from V6, is held to the Boost Bolus Cap times the SMB
 Reduction Factor, rounded down to the bolus step, and a temp basal above the current basal is
-multiplied by the factor. The inactivity raise stays off. A temp target you set yourself, or a
+multiplied by the factor. The inactivity raise stays off for the whole window, also when you cancel
+the target by hand. A temp target you set yourself, or a
 recovery target still running after an app restart, switches Boost off as before. If you cancel the
 target by hand, the window and the factor carry on. A low during the window does not end the target
 or the window. V6's halving of its budget does not use this setting.
@@ -200,7 +202,7 @@ not.
 | Enable SMB always | On | On/off | Allows the base SMB at all times. | Off allows the base SMB only under the switches below it, so less insulin at other times. |
 | Enable SMB with COB | On | On/off | Allows the base SMB while carbs are on board. Shown only when "Enable SMB always" is off. | Off gives less insulin after entered carbs. |
 | Enable SMB with low temp target | On | On/off | Allows the base SMB while a temp target below 100 mg/dL (5.6 mmol/L) is running. Shown only when "Enable SMB always" is off. | Off gives less insulin under a low temp target. |
-| Enable SMB after carbs | On | On/off | Allows the base SMB for 6 hours after carbs are entered. Shown only when "Enable SMB always" is off. | Off gives less insulin after entered carbs. |
+| Enable SMB after carbs | On | On/off | Allows the base SMB after carbs are entered, for the maximum meal absorption time (6 hours by default). Shown only when "Enable SMB always" is off. | Off gives less insulin after entered carbs. |
 | SMB interval | 3 min | 1–10 min | Shortest time between two SMBs. The loop applies it to every SMB, V6 doses included. | Shorter allows SMBs more often. |
 | Loop at sensor cadence | Off | On/off | Runs the loop on every sensor reading. | On a 1-minute sensor, on allows a decision every minute, subject to the SMB interval. No effect on a 5-minute sensor. |
 | Max minutes of basal to limit SMB | 15 min (set once by Boost when nothing is stored; key default 30) | 15–120 min | Limits a Tier 8 SMB to this many minutes of basal, when IOB is at or below −0.2 U. | Higher allows larger Tier 8 SMBs. |
@@ -224,7 +226,6 @@ The first item is a link to the OpenAPS documentation on these limits.
 | Setting | Default | Range | What it does | Effect on dosing |
 |---|---|---|---|---|
 | Always use short average delta | Off | On/off | Not read by Boost in this build. | None. |
-| Post-rescue tight-ramp trial | Off | On/off | Joins a trial of the guard that runs after a low (lowest glucose in the last 45 minutes below 75 mg/dL (4.2 mmol/L)). | On, on randomly chosen days, caps doses in that window at 60 % and keeps the cap above 170 mg/dL (9.4 mmol/L). It never gives more than with it off. Leave off unless enrolled. |
 | Max daily safety multiplier | 3.0 | 1.0–10.0 | No temp basal above this many times your highest profile basal rate. | Higher allows higher temp basals. |
 | Current basal safety multiplier | 4.0 | 1.0–10.0 | No temp basal above this many times your current basal rate. | Higher allows higher temp basals. This also limits a primer given as a temp basal. |
 

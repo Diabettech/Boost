@@ -237,7 +237,7 @@ data class V5Decision(
 // timing shift, net-extra = the base. The follow-through that crashed V1 is guarded by V6's brake.
 /**
  * Rise trigger: the primer opens when shortAvgDelta is at least this, mg/dL per 5 min, as well as
- * delta >= [PRIMER_DELTA_MIN]. It replaced the V1 acceleration trigger (delta_accl > 10). A steady
+ * delta >= [PRIMER_DELTA_MIN] and, since 15 December 2026, delta >= shortAvgDelta. It replaced the V1 acceleration trigger (delta_accl > 10). A steady
  * meal rise has low acceleration, so that trigger missed it, and the rework below already found
  * acceleration a weak detector. Chosen from a cohort replay of 2, 3 and 4 over 30 days: fires rose by
  * about a tenth, the share followed by a confirm within 45 min stayed at 44% (45% before), and 14%
@@ -667,7 +667,7 @@ internal data class PrimerSizing(val bolusU: Double, val debug: String)
 
 /**
  * The V1-acceleration early primer (sizing reworked 2026-07-30). Once per OBSERVING
- * session, on a sustained rise ([PRIMER_RISE_SHORT_AVG_MIN]), with every floor clear (recent low >= 80, awake, not exercising,
+ * session, on a sustained rise ([PRIMER_RISE_SHORT_AVG_MIN]) that is not slowing, with every floor clear (recent low >= 80, awake, not exercising,
  * not post-rescue, not an announced meal), maxIOB headroom, and not inside a meal session that has
  * already committed ([sessionLocked]). The once-only guard resets on IDLE, but the session lock is
  * carried through a trough, so without this the second rise of one meal could be primed again.
@@ -693,6 +693,13 @@ internal fun primerSizing(
 ): PrimerSizing {
     val open = inputs.primerCapU > 0.0 && state == MealHypothesis.OBSERVING && alreadyPrimedU <= 0.0 &&
         inputs.delta >= PRIMER_DELTA_MIN && inputs.shortAvgDelta >= PRIMER_RISE_SHORT_AVG_MIN &&
+        // 2026-12-15: no primer on a slowing rise (delta under shortAvgDelta, so delta_accl below 0).
+        // It can still open on a later cycle of the session, sized on that cycle's rise. Cohort replay
+        // over 30 days: 64 of 1265 rebuilt gate openings blocked, and 23% of those went on to confirm
+        // within 45 min against 47% of the rest (boost-experiments 57c8c5d,
+        // backtesting/scripts/2026-12-primer-decel).
+        // While both floors are 3.0 this implies the delta floor, which stays for when they differ.
+        inputs.delta >= inputs.shortAvgDelta &&
         inputs.recentLowBg >= PRIMER_MIN_RECENT_LOW_MGDL && !inputs.asleep &&
         !inputs.exerciseActive && !inputs.postRescueWindow &&
         // no primer on an announced meal. It reclaims early insulin for a meal nobody

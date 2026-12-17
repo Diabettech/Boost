@@ -1,6 +1,7 @@
 package app.aaps.plugins.aps.openAPSBoost
 
 import app.aaps.core.data.model.TT
+import app.aaps.plugins.aps.openAPSBoost.OpenAPSBoostPlugin.Companion.inactivityRaiseGateOpen
 import app.aaps.plugins.aps.openAPSBoost.OpenAPSBoostPlugin.Companion.isBoostRecoveryTt
 import com.google.common.truth.Truth.assertThat
 import org.junit.jupiter.api.Test
@@ -26,5 +27,19 @@ class BoostRecoveryTtMatchTest {
         assertThat(isBoostRecoveryTt(boostStart, TT.Reason.CUSTOM, boostStart)).isFalse()
         assertThat(isBoostRecoveryTt(boostStart, TT.Reason.HYPOGLYCEMIA, boostStart)).isFalse()
         assertThat(isBoostRecoveryTt(null, null, boostStart)).isFalse()
+    }
+
+    @Test fun `the inactivity raise stays closed for the whole recovery window`() {
+        val end = boostStart + 2 * 3_600_000L
+        // Boost on, target cancelled by hand: the window still closes the raise, up to its end.
+        assertThat(inactivityRaiseGateOpen(true, false, true, end, false, boostStart + 60_000L)).isFalse()
+        assertThat(inactivityRaiseGateOpen(true, false, true, end, false, end - 1)).isFalse()
+        assertThat(inactivityRaiseGateOpen(true, false, true, end, false, end)).isTrue()
+        // The cycle a bout ends in reads the window from before it opened; the bout closes the raise.
+        assertThat(inactivityRaiseGateOpen(true, false, true, 0L, true, boostStart)).isFalse()
+        // Boost's own target closes it; with recovery off an old window end or bout state does not.
+        assertThat(inactivityRaiseGateOpen(true, true, true, end, false, boostStart)).isFalse()
+        assertThat(inactivityRaiseGateOpen(true, false, false, end, true, boostStart)).isTrue()
+        assertThat(inactivityRaiseGateOpen(false, false, false, 0L, false, boostStart)).isFalse()
     }
 }

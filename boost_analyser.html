@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Boost Analyser — V1 vs V6 on your own data</title>
+<title>Boost Analyser: Boost 6.4.4 against your previous system</title>
 <style>
   :root {
     --bg: #0f1117; --card: #1e293b; --card2: #16202f; --line: #334155;
-    --text: #e2e8f0; --dim: #9aa0ad; --accent: #00d4ff; --v1col: #94a3b8;
+    --text: #e2e8f0; --dim: #9aa0ad; --accent: #00d4ff; --cmpcol: #94a3b8;
     --green: #4ade80; --red: #ef4444; --amber: #eab308; --orange: #f97316; --blue: #3b82f6;
   }
   * { box-sizing: border-box; }
@@ -21,12 +21,14 @@
   .privacy { background: #14231c; border: 1px solid #245c3a; border-radius: 8px; padding: 10px 14px; margin: 10px 0 18px; font-size: 0.9em; }
   .privacy b { color: var(--green); }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 12px 0; }
+  .scroll { overflow-x: auto; }
   label { display: block; font-size: 0.85em; color: var(--dim); margin: 10px 0 3px; }
-  input[type=text], input[type=password], select {
+  input[type=text], input[type=password], input[type=number], select {
     width: 100%; padding: 9px 10px; background: var(--card2); color: var(--text);
     border: 1px solid var(--line); border-radius: 6px; font-size: 0.95em;
   }
-  .row { display: flex; gap: 12px; flex-wrap: wrap; } .row > div { flex: 1; min-width: 200px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; } .row > div { flex: 1; min-width: min(200px, 100%); }
+  .row.small > div { min-width: min(140px, 100%); }
   button { background: var(--accent); color: #06202a; font-weight: 600; border: 0; border-radius: 6px; padding: 10px 22px; font-size: 1em; cursor: pointer; margin-top: 14px; }
   button:disabled { opacity: 0.45; cursor: default; }
   .remember { font-size: 0.85em; color: var(--dim); margin-top: 8px; } .remember input { vertical-align: middle; }
@@ -45,31 +47,32 @@
   .legend { font-size: 0.8em; color: var(--dim); margin: 6px 0 0; }
   .legend span { display: inline-block; margin-right: 14px; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: baseline; }
-  .ep-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: 0.92em; margin-bottom: 8px; }
-  .ep-head b { color: var(--accent); }
   .muted { color: var(--dim); font-size: 0.88em; }
   #results { display: none; }
+  .section { display: none; }
   a { color: var(--accent); }
   .navlinks { font-size: 0.85em; margin-bottom: 10px; }
+  .navlinks .here { font-weight: 600; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="navlinks">Boost tools: <a href="boost_simulator.html">Simulator</a> · <a href="boost_tuning_guide.html">Tuning Guide</a> · <b>Analyser</b></div>
-  <h1>Boost Analyser <span class="v6">— V1 vs V6, on your own data</span></h1>
-  <p class="sub">Every Boost build since the multi-user shadow beta logs <em>both</em> engines' decisions every cycle:
-  what your running engine delivered, and what the other engine decided on identical inputs. This page reads that
-  telemetry straight from your Nightscout and shows you the real, paired comparison. Works with AAPS Boost builds
-  <em>and</em> the Trio (iOS) Boost port — the site type is auto-detected from the data.</p>
+  <div class="navlinks">Boost tools: <a href="boost_simulator.html">Simulator</a> · <a href="boost_tuning_guide.html">Tuning Guide</a> · <span class="here">Analyser</span> · <a href="boost_settings_map.html">Settings Map</a></div>
+  <h1>Boost Analyser <span class="v6">Boost 6.4.4 against your previous system</span></h1>
+  <p class="sub">This page reads your own Nightscout history. It finds which system wrote each loop record
+  (Boost 6.4.4, another Boost version, AAPS, Trio or Loop) and compares Boost 6.4.4 with the system you used
+  before it. If you do not use Boost 6.4.4 now, it compares it with the system you use today.</p>
 
-  <div class="banner"><b>What this is — and is not.</b> This compares what the two engines <em>decided</em> on your
-  real history (doses, meal detection, timing). It does <b>not</b> simulate what your glucose would have been —
-  insulin you didn't actually receive would have changed the BG that followed, and no physiologic model is used here.
-  Glycaemia stats shown are your <em>actual</em> results on the engine you were running.</div>
+  <div class="banner"><b>What this is and what it is not.</b> The glucose figures before and after a change are
+  real readings. The replay is different: it runs the Boost 6.4.4 dosing engine on the readings your other system
+  saw, one 5-minute cycle at a time, and sets its automatic dose beside the dose your system gave. It compares
+  dose decisions. No body model is used: insulin you did not get would have changed the glucose that followed.
+  The projected glucose further down is a rough estimate: your real readings are moved by the dose difference,
+  using an insulin action curve and your logged sensitivity.</div>
 
-  <div class="privacy"><b>Privacy:</b> this page has no server. Your URL and token are used only by <em>your browser</em>
-  to call <em>your Nightscout</em> directly; nothing is sent anywhere else. Use a <b>read-only</b> token
-  (Nightscout → Admin tools → Subjects, role <code>readable</code>).</div>
+  <div class="privacy"><b>Privacy:</b> this page has no server. Your URL and token are used only by your browser
+  to call your Nightscout directly, and nothing is sent anywhere else. Use a read-only token
+  (Nightscout, Admin tools, Subjects, role <code>readable</code>).</div>
 
   <div class="card">
     <div class="row">
@@ -81,392 +84,629 @@
         <label for="nstoken">Read token</label>
         <input type="password" id="nstoken" placeholder="e.g. readable-a1b2c3d4e5f6" autocomplete="off">
       </div>
-      <div style="max-width:140px">
+      <div style="max-width:160px">
         <label for="days">Look back</label>
-        <select id="days"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select>
+        <select id="days"><option value="30">30 days</option><option value="60" selected>60 days</option><option value="90">90 days</option></select>
       </div>
     </div>
-    <div class="remember"><input type="checkbox" id="remember"> remember URL &amp; token in this browser (localStorage) — untick on shared machines</div>
+    <div class="remember"><input type="checkbox" id="remember"> remember URL and token in this browser (localStorage). Untick on shared machines.</div>
     <button id="go">Analyse</button>
     <div id="progress"></div>
     <div id="error"></div>
   </div>
 
   <div id="results">
-    <div class="banner" id="modeBanner" style="display:none"></div>
-    <h2>Your actual glycaemia (on the engine you were running)</h2>
-    <div class="row" style="align-items:stretch">
-      <div class="card" style="flex:1.25;min-width:340px;margin:0">
-        <div style="font-weight:600;font-size:1.05em;margin-bottom:12px">Time in Ranges</div>
-        <div style="display:flex;gap:18px">
-          <div id="tirBar" style="flex:0 0 46px;min-height:260px;display:flex;flex-direction:column;border-radius:10px;overflow:hidden"></div>
-          <div id="tirLegend" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0"></div>
+    <h2>Your systems in this period</h2>
+    <div class="card scroll"><table id="eraTable"></table></div>
+    <p class="muted" id="eraLine"></p>
+
+    <div class="section" id="secOutcomes">
+      <h2>Before and after</h2>
+      <p class="muted" id="outWindow"></p>
+      <div class="card scroll"><table id="outTable"></table></div>
+      <div class="banner" style="background:#1b2233;border-color:#31518a"><b style="color:#7fb2ff">Read with care.</b>
+      A before and after comparison also shows anything else that changed between the two periods: the season,
+      your weight, medicines such as a GLP-1, your sensor, your meals and your activity. The replay further down
+      is the like-for-like part, because it uses the same readings for both systems.</div>
+    </div>
+
+    <div class="section" id="secReplay">
+      <h2>Settings for the Boost 6.4.4 replay</h2>
+      <div class="card">
+        <p class="muted" id="settingsSource" style="margin-top:0"></p>
+        <div class="row small">
+          <div><label for="f-agg">Aggression</label><input type="number" id="f-agg" step="0.05" min="0.7" max="1.6"></div>
+          <div><label for="f-hypo">Hypo Caution</label><input type="number" id="f-hypo" step="0.05" min="1" max="2"></div>
+          <div><label for="f-bmaxiob">Boost Max IOB (U)</label><input type="number" id="f-bmaxiob" step="0.1" min="0.1" max="12"></div>
+          <div><label for="f-smbmaxiob">Max IOB for SMB (U)</label><input type="number" id="f-smbmaxiob" step="0.1" min="0" max="25"></div>
+          <div><label for="f-bolus">Boost Bolus Cap (U)</label><input type="number" id="f-bolus" step="0.1" min="0.1" max="10"></div>
+          <div><label for="f-ccap">Confirmed dose cap (U)</label><input type="number" id="f-ccap" step="0.1" min="0" max="7.5"></div>
+          <div><label for="f-kcap">Committed dose cap (U)</label><input type="number" id="f-kcap" step="0.05" min="0" max="5"></div>
+          <div><label for="f-nstart">Night window starts</label><input type="text" id="f-nstart" placeholder="22:00"></div>
+          <div><label for="f-nend">Night window ends</label><input type="text" id="f-nend" placeholder="07:00"></div>
         </div>
+        <button id="rerun">Replay again with these settings</button>
+        <details id="unmappedBox" style="margin-top:12px"><summary class="muted" style="cursor:pointer">Settings the replay does not use</summary>
+          <p class="muted" id="unmappedList"></p></details>
       </div>
-      <div style="flex:1;min-width:250px"><div class="stats" id="glyStats"></div></div>
-    </div>
-    <p class="muted" id="modeLine"></p>
-
-    <h2 id="doseHead">Dose decisions: V1 vs V6</h2>
-    <div class="stats" id="doseStats"></div>
-    <div class="card">
-      <canvas id="histCanvas" width="1000" height="220"></canvas>
-      <div class="legend" id="histLegend">Per-cycle dose difference (V6 − V1), all paired cycles. Left of centre = V6 decided less
-      insulin than V1; right = more. The big bar at zero is both engines agreeing.</div>
-    </div>
-    <div class="card">
-      <table id="splitTable"></table>
-      <div class="legend" id="splitLegend">Night = 22:00–07:00 in your browser's timezone. “V6 extra at night, unannounced” is the
-      pattern the V6 night gate (July 2026) now suppresses on current builds.</div>
     </div>
 
-    <h2>How the engines dose a meal, on average <span class="muted" id="epCount"></span></h2>
-    <p class="muted" id="mealBlurb">All auto-detected rises (≥50 mg/dL within 90 min) aligned at onset. Lines are the <b>mean
-    cumulative insulin</b> each engine decided from 30 min before onset — the shape difference IS the story:
-    V6 holds, fires its commit-shot, then tapers; V1 ramps steadily. The gap is shaded
-    (<span style="color:var(--accent)">cyan</span> where V6 has delivered more,
-    <span style="color:var(--amber)">amber</span> where V1 has). Modal V6 state underneath.</p>
-    <div class="card">
-      <canvas id="mealDoseCanvas" width="1000" height="280"></canvas>
-      <div class="legend" id="mealLegend"><span><span class="dot" style="background:#94a3b8"></span>V1 cumulative (mean)</span>
-        <span><span class="dot" style="background:#00d4ff"></span>V6 cumulative (mean)</span>
-        <span>ribbon: modal V6 state</span></div>
+    <div class="section" id="secFidelity">
+      <h2>How far to trust the replay</h2>
+      <p class="muted">The same replay was run on the cycles where you used Boost 6.4.4, and its doses were set beside
+      what Boost 6.4.4 really decided on your phone. Close agreement here means the replay of your other system's
+      period can be trusted more.</p>
+      <div class="stats" id="fidStats"></div>
+      <p class="muted" id="fidLine"></p>
     </div>
-    <details><summary class="muted" style="cursor:pointer;margin:8px 0">Show the individual meals…</summary>
-      <div class="card"><table id="epTable"></table></div>
-    </details>
+    <p class="muted" id="fidNone" style="display:none">The replay has not been checked against your own Boost 6.4.4
+    data, because no Boost 6.4.4 cycle in the history that was read could be replayed. Treat its doses as an estimate.</p>
 
-    <h2>Where the engines differ across your day <span class="muted">(counterfactual AGP)</span></h2>
-    <p class="muted">Your actual BG by time of day (<span style="color:var(--green)">green</span> median +
-    interquartile band) against the projected other-engine band (<span style="color:var(--accent)">cyan</span>,
-    dashed median). <b>Lower medians are not free:</b> wherever the other engine's 25th percentile dips below
-    70 mg/dL the low-side tail is filled <span style="color:var(--amber)">amber</span> — that is the hypo risk a
-    lower median line hides. Same absorbed-Δdose × logged-ISF projection as the panels below, with an IOB-feedback ledger (the other
-    engine's later intents shrink as its counterfactual insulin accumulates) and an LGS emulation (its further
-    insulin suspends once projected BG reaches 90). <b>Validated limitation:</b> cross-checked against a dual-era
-    user's <em>real</em> V1 history, even this bounded projection overstates low-side tails roughly 3× — rescue
-    carbs and the zero-temp basal cut can't be modelled from decision data. So read the amber areas as
-    <b>where the hypo pressure concentrates</b>, never as projected time-below-range.</p>
-    <div class="stats" id="cfStats" style="margin-bottom:10px"></div>
-    <div class="card">
-      <canvas id="dailyAgpCanvas" width="1000" height="300"></canvas>
-      <div class="legend"><span><span class="dot" style="background:#4ade80"></span>actual median + band</span>
-        <span><span class="dot" style="background:#00d4ff"></span>other engine, projected median + band</span>
-        <span><span class="dot" style="background:#eab308"></span>other engine's projected low tail (&lt;70)</span></div>
+    <div class="section" id="secCf">
+      <h2 id="doseHead">Dose decisions</h2>
+      <p class="muted" id="cfLine"></p>
+      <div class="stats" id="doseStats"></div>
+      <div class="card">
+        <canvas id="histCanvas" width="1000" height="220"></canvas>
+        <div class="legend" id="histLegend"></div>
+      </div>
+      <div class="card scroll">
+        <table id="splitTable"></table>
+        <div class="legend" id="splitLegend"></div>
+      </div>
+
+      <h2>How each system doses a meal, on average <span class="muted" id="epCount"></span></h2>
+      <p class="muted" id="mealBlurb"></p>
+      <div class="card">
+        <canvas id="mealDoseCanvas" width="1000" height="280"></canvas>
+        <div class="legend" id="mealLegend"></div>
+      </div>
+      <details><summary class="muted" style="cursor:pointer;margin:8px 0">Show the single meals</summary>
+        <div class="card scroll"><table id="epTable"></table></div>
+      </details>
+
+      <h2>Glucose in the replayed period</h2>
+      <div class="row" style="align-items:stretch">
+        <div class="card" style="flex:1.25;min-width:min(340px,100%);margin:0">
+          <div style="font-weight:600;font-size:1.05em;margin-bottom:12px">Time in ranges</div>
+          <div style="display:flex;gap:18px">
+            <div id="tirBar" style="flex:0 0 46px;min-height:260px;display:flex;flex-direction:column;border-radius:10px;overflow:hidden"></div>
+            <div id="tirLegend" class="scroll" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0"></div>
+          </div>
+        </div>
+        <div style="flex:1;min-width:min(250px,100%)"><div class="stats" id="glyStats"></div></div>
+      </div>
+
+      <h2>Where the two differ across your day <span class="muted">(projected daily profile)</span></h2>
+      <p class="muted" id="agpBlurb"></p>
+      <div class="stats" id="cfStats" style="margin-bottom:10px"></div>
+      <div class="card">
+        <canvas id="dailyAgpCanvas" width="1000" height="300"></canvas>
+        <div class="legend" id="agpLegend"></div>
+      </div>
+
+      <h2>Lows the dose difference may have changed <span class="muted">(rough estimate)</span></h2>
+      <div class="banner" style="background:#1b2233;border-color:#31518a"><b style="color:#7fb2ff">How this is estimated.</b>
+      For every low point at or below 95 mg/dL, the dose difference over the 3 hours before it is weighted by how much
+      of it would have acted by then (a triangle-shaped action curve, 5 hours long) and multiplied by your logged
+      insulin sensitivity. That gives how much deeper or shallower the low point might have been. The range shown also
+      takes off half, because Boost 6.4.4 would have reacted to falling glucose, and carbs you might have eaten are not
+      modelled. Read these as pressure towards a low, not as predicted numbers.</div>
+      <details><summary class="muted" style="cursor:pointer;margin:8px 0">Show the occasions</summary><div id="nearMiss"></div></details>
+
+      <h2>Highs the dose difference may have changed <span class="muted">(same method)</span></h2>
+      <details><summary class="muted" style="cursor:pointer;margin:8px 0">Show the occasions</summary><div id="cfPeaks"></div></details>
+    </div>
+    <p class="muted" id="cfNone" style="display:none"></p>
+
+    <div class="section" id="secWork">
+      <h2>Boost 6.4.4 at work <span class="muted" id="workRange"></span></h2>
+      <div class="row">
+        <div class="card scroll"><table id="stateTable"></table></div>
+        <div class="card scroll"><table id="gateTable"></table></div>
+        <div class="card scroll"><table id="limitTable"></table></div>
+      </div>
+      <p class="muted" id="confirmLine"></p>
+      <p class="muted" id="primerLine"></p>
+      <h2>Settings to look at</h2>
+      <div class="banner"><b>Not medical advice.</b> These point at the Boost settings most linked with what the data
+      shows. Check any change against the <a href="boost_tuning_guide.html">Tuning Guide</a>, change one setting at
+      a time in small steps, and give each change several days before you judge it.</div>
+      <div id="levers"></div>
     </div>
 
-    <h2>Likely-avoided lows <span class="muted">(first-order estimate)</span></h2>
-    <div class="banner" style="background:#1b2233;border-color:#31518a"><b style="color:#7fb2ff">How this is estimated — read before trusting it.</b>
-    For every BG nadir ≤95 mg/dL, the net dose difference between the engines over the preceding 3&nbsp;hours is
-    absorption-weighted (triangular activity, DIA&nbsp;5h) and multiplied by your <em>logged</em> per-cycle ISF to project
-    how much deeper (or shallower) the nadir would have been under the other engine. The range shown applies a 50%
-    discount for engine feedback — the counterfactual engine would have reacted to falling BG (zero-temps, LGS), and
-    carbs you might have eaten aren't modelled. Read these as <b>pressure toward hypo</b>, not predicted numbers.</div>
-    <details><summary class="muted" style="cursor:pointer;margin:8px 0">Show the occasions…</summary><div id="nearMiss"></div></details>
-
-    <h2>Counterfactual highs <span class="muted">(same method, other tail)</span></h2>
-    <details><summary class="muted" style="cursor:pointer;margin:8px 0">Show the occasions…</summary><div id="cfPeaks"></div></details>
-
-    <h2>Levers to consider</h2>
-    <div class="banner"><b>Not medical advice.</b> These are pattern-matched pointers at the Boost settings most
-    associated with what the data shows — validate any change against the
-    <a href="boost_tuning_guide.html">Tuning Guide</a>, move one lever at a time in small steps, and give each
-    change several days before judging it.</div>
-    <div id="levers"></div>
-
-    <h2>V6 state machine &amp; safety gates</h2>
-    <div class="row">
-      <div class="card"><table id="stateTable"></table></div>
-      <div class="card"><table id="gateTable"></table></div>
-    </div>
-    <p class="muted" id="confirmLine"></p>
-    <p class="muted" id="primerLine"></p>
-
-    <h2>Notes &amp; caveats</h2>
+    <h2>Notes</h2>
     <div class="card muted" style="font-size:0.9em">
       <ul style="margin:0; padding-left:18px">
-        <li>Decision-level comparison only — see the banner at the top. For the validation methodology behind Boost
-        changes (replay before ship), see <code>backtesting/README.md</code> in the repo.</li>
-        <li>Cycles are deduplicated to 5-minute buckets (AAPS re-invokes more often during SMB delivery).</li>
-        <li>On V6-active builds, V1's dose is parsed from the reason text (<code>base would=…</code>); cycles where
-        that isn't present are counted as unpaired and excluded from dose deltas.</li>
-        <li>Boost 6.3.0 on AAPS 4.0 has one Boost plugin, and V6 drives every cycle. The version is read from
-        <code>suggested.boostVersion</code> on 4.0 and from <code>configuration.apsConfiguration</code> on 3.4.
-        V6 does not override a cycle on which V1 suspended for a low (<code>lowSuspend=1</code>), so those cycles
-        pair with both engines at V1's dose. From 6.3.0 the committed cap also holds RECOVERING, and the
-        committed cap hint counts those cycles when the data names 6.3.0 or later.</li>
-        <li>If your build predates the shadow telemetry (~May 2026), no <code>boostV5_*</code> fields exist and this
-        page can't compare — update Boost first.</li>
-        <li><b>Trio sites</b> are auto-detected per dataset: structured <code>boostV5_*</code> fields → AAPS; the
-        <code>boostV5[…]</code> tag in <code>suggested.reason</code> (or the <code>device: "Trio"</code> signature)
-        → Trio, where stock trio-oref is the acting engine and Boost V6 runs in shadow. The acting dose is
-        trio-oref's suggested SMB (<code>suggested.units</code>; absent = 0), Boost V6 is parsed from the tag.
-        AAPS-only telemetry (Phase-3 gate fields, cap values, the <code>base would=</code> counterfactual) has no
-        Trio equivalent and is shown as n/a; Boost-ACTIVE Trio cycles don't log the oref counterfactual and are
-        counted unpaired. Mixed windows (uploader switched) are analysed per cycle in each record's own mode.</li>
-        <li>TING = Time In Normo-glycaemia, 3.5–7.8 mmol/L (63–140 mg/dL), reported alongside standard TIR 70–180.</li>
-        <li><b>Late-July 2026 engine changes</b> reflected in the comparison: a <b>composed rebound guard</b> (SMB
-        scaled down in the 45-min window after a low, closing the confirm-crash) and a <b>stop on adding insulin
-        during elevated-heart-rate exercise</b>. Both only ever <i>remove</i> insulin, so where they act you'll see
-        Boost's counterfactual dose sit at or below V1's.</li>
-        <li>Recent builds also run a read-only <b>anticipation shadow</b> (an <code>anticip=</code> tag that learns
-        when you tend to eat and exercise). It <b>doses nothing</b>, so it does not affect this dose comparison — it
-        is banking data for future per-user anticipatory dosing.</li>
+        <li>Each loop record is labelled with the system that wrote it: Boost 6.4.4 when its Boost version starts
+        with 6.4.4, another Boost version, AAPS without Boost, Trio or Loop. A period of one system is kept only when
+        it lasts 6 hours or more, so a short switch does not start a new period. The cycles of a short switch are
+        left out of the replay, and so are cycles from a system this page cannot name.</li>
+        <li>The before and after comparison needs at least 1 day of each system.</li>
+        <li>Records are grouped into 5-minute cycles. The first record in each cycle is used.</li>
+        <li>The replay gets, for each cycle: glucose and its change over 5, 15 and 40 minutes worked out from your
+        sensor readings the way AAPS does it; insulin on board from the loop record; the target from the loop record
+        (from the Nightscout profile when the record has none); sensitivity, basal and carb ratio from the Nightscout
+        profile in force; total daily insulin as the mean of the whole days in the 7 days before (40 U a day when
+        the history read has no whole earlier day); and the hour of the day.</li>
+        <li>The base dose is sized from the glucose your other system predicted. The insulin that system worked out
+        is turned back into mg/dL above target with the sensitivity it logged (the profile sensitivity when it logged
+        none), and Boost 6.4.4 sizes its own dose from that. Loop writes no such figure, so the lowest point of
+        its forecast is used.</li>
+        <li>Only automatic boluses (SMBs) are compared. Temporary basal rates, from either system, are not part of the
+        dose comparison. A system that only uses temporary basal rates will show close to zero automatic boluses.</li>
+        <li>What the replay cannot know: the meal model inside Boost (it runs with no model answer), steps and heart
+        rate (so no activity or sleep detection, and no lie-in), whether a target was a temp target (the target itself
+        is read from the loop record), profile switches made on the phone, pump suspensions and the confirm tranche.
+        The night window is taken from the clock only.</li>
+        <li>Insulin per day adds every bolus (including automatic ones) and the basal insulin. Basal insulin follows
+        the temporary basal in force, and the profile basal at all other times.</li>
+        <li>Time is your browser's local time.</li>
       </ul>
     </div>
   </div>
 </div>
 
+<script src="boost_engine.js"></script>
 <script>
 /* ================================ CORE ================================
-   Pure functions — no DOM, no fetch. Node-testable. */
+   Pure functions, with no page markup and no network calls, so node tests can run them. */
 
-/* ---- Trio (iOS Boost port) support ----
-   On Trio sites the ACTING engine is stock trio-oref and Boost V6 runs in SHADOW, logged as a
-   compact tag APPENDED to openaps.suggested.reason (Trio BoostV5Adapter.reasonTag):
-     boostV5[<off|shadow|active>]: state=<STATE> score=<s> wouldSMB=<u>U; ml(hypo=<x|n/a> meal=<x|n/a>)[ exercise| postEx][ asleep]
-   There are NO structured boostV5_* fields on Trio. Trio's NS uploader only rewrites
-   ISF/Target/Dev/BGI/predBG patterns for mmol users, so the tag survives verbatim. */
-function parseTrioTag(reason) {
-  const m = String(reason || "").match(
-    /boostV5\[(off|shadow|active)\]:\s*state=([A-Z]+)\s+score=(-?[\d.]+)\s+wouldSMB=(-?[\d.]+)U;\s*ml\(hypo=([\d.]+|n\/a)\s+meal=([\d.]+|n\/a)\)((?:\s+(?:exercise|postEx|asleep))*)/);
-  if (!m) return null;
-  const flags = m[7].trim().split(/\s+/).filter(Boolean);
-  return {
-    mode: m[1], state: m[2],
-    score: parseFloat(m[3]), wouldSMB: parseFloat(m[4]),
-    mlHypo: m[5] === "n/a" ? null : parseFloat(m[5]),
-    mlMeal: m[6] === "n/a" ? null : parseFloat(m[6]),
-    exercise: flags.indexOf("exercise") >= 0,
-    postEx: flags.indexOf("postEx") >= 0,
-    asleep: flags.indexOf("asleep") >= 0
-  };
+const MIN = 60000, H6 = 6 * 3600000, DAY = 86400000, MGDL_PER_MMOL = 18.01559;
+const BOOST_644 = "Boost 6.4.4";
+
+function numOrNull(v) { return (typeof v === "number" && isFinite(v)) ? v : null; }
+function median(a) {
+  const s = a.slice().sort((x, y) => x - y), h = s.length >> 1;
+  return !s.length ? null : s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
 }
-
-// Per-record source sniff: structured boostV5_* fields → AAPS Boost build; the boostV5[…] reason
-// tag or the Trio device signature (NightscoutStatus.device = "Trio") → Trio build; else unknown.
-/* The acceleration primer leaves a breadcrumb in the reason rather than a structured field, so it
-   has to be read from the text. Four forms are written by OpenAPSBoostPlugin:
-     primer=bolus,0.15U;                delivered as a bolus
-     primer=tbr,0.15U->...U/h x30m;     delivered as a retractable temp basal
-     primer=tbr-skipped(...)            base temp below basal, nothing delivered
-     primer=tbr-subsumed(...)           the base temp already exceeded the primer rate
-   Only the first two put insulin in. The other two are counted separately, because a primer that
-   was computed and then not delivered says something different about the configuration than one
-   that never fired at all. */
-function parsePrimer(reason) {
-  const t = String(reason || "");
-  let m = t.match(/primer=bolus,([\d.]+)U/);
-  if (m) return { mode: "bolus", units: parseFloat(m[1]), delivered: true };
-  m = t.match(/primer=tbr,([\d.]+)U/);
-  if (m) return { mode: "tbr", units: parseFloat(m[1]), delivered: true };
-  if (/primer=tbr-skipped/.test(t)) return { mode: "skipped", units: 0, delivered: false };
-  if (/primer=tbr-subsumed/.test(t)) return { mode: "subsumed", units: 0, delivered: false };
-  return null;
+function quantile(a, p) {
+  if (!a.length) return null;
+  const s = a.slice().sort((x, y) => x - y);
+  return s[Math.min(s.length - 1, Math.floor(p * s.length))];
 }
+function esc(s) { return String(s).replace(/[<>&"']/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" })[c]); }
+// Index of the last item with key(item) <= t in an ascending array, or -1.
+function lastAtOrBefore(arr, t, key) {
+  let lo = 0, hi = arr.length - 1, i = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (key(arr[m]) <= t) { i = m; lo = m + 1; } else hi = m - 1; }
+  return i;
+}
+// Glucose values that may be in mmol/L: no real mg/dL target or ISF is below 30 or 15.
+function targetMgdl(v) { return v === null ? null : (v < 30 ? v * MGDL_PER_MMOL : v); }
+function isfMgdl(v) { return v === null ? null : (v < 15 ? v * MGDL_PER_MMOL : v); }
 
-function classifyRecordSource(d) {
+/* ---- 1. Which system wrote a device status record ---- */
+function recordTime(d) {
   const sug = d && d.openaps && d.openaps.suggested;
-  if (!sug) return null;
-  if (sug.boostV5_state !== undefined || sug.boostV5_finalDose !== undefined ||
-      sug.boostV5_score !== undefined) return "aaps";
-  if (parseTrioTag(sug.reason)) return "trio";
-  if (/^trio\b/i.test(String(d.device || ""))) return "trio";   // Trio site, Boost off this cycle
+  const t = Date.parse((sug && sug.timestamp) || (d && d.loop && d.loop.timestamp) || (d && d.created_at));
+  return isFinite(t) ? t : null;
+}
+function systemOf(d) {
+  if (!d) return null;
+  if (d.loop && typeof d.loop === "object" && !d.openaps) return "Loop";
+  const sug = d.openaps && d.openaps.suggested;
+  if (!sug) return null;   // a pump or phone record with no loop decision says nothing about the system
+  const cfg = d.configuration && d.configuration.apsConfiguration;
+  const ver = (sug.boost && sug.boost.version) || sug.boostVersion || (cfg && cfg.boostVersion);
+  if (ver) return /^6\.4\.4(\D|$)/.test(String(ver)) ? BOOST_644 : "Boost " + String(ver).split("+")[0];
+  if (sug.boost || Object.keys(sug).some(k => k.indexOf("boostV5_") === 0)) return "Boost (older version)";
+  if (/^trio/i.test(String(d.device || ""))) return "Trio";
+  if (/^openaps:\/\//i.test(String(d.device || ""))) return "AAPS";
   return "unknown";
 }
 
-// Dataset-level detection, per fetched dataset (never a user toggle). mixed = uploader switched
-// mid-window; the analysis stays per-cycle so each segment is handled in its own mode.
-function detectSources(dsList) {
-  const counts = { aaps: 0, trio: 0, unknown: 0 };
-  for (const d of dsList) {
-    const s = classifyRecordSource(d);
-    if (s) counts[s]++;
+/* ---- 2. Periods of one system, and which one to compare with ---- */
+// recs: [{ts, sys}] ascending. A run shorter than 6 hours joins the period before it (or after it, at the start).
+function buildEras(recs) {
+  const runs = [];
+  for (const r of recs) {
+    const last = runs[runs.length - 1];
+    if (last && last.sys === r.sys) { last.to = r.ts; last.n++; }
+    else runs.push({ sys: r.sys, from: r.ts, to: r.ts, n: 1 });
   }
-  const mode = counts.aaps && counts.trio ? "mixed" : counts.trio ? "trio" : counts.aaps ? "aaps" : "none";
-  return { counts, mode };
+  // A run lasts until the next one starts, so a switch-over gap counts towards the earlier system.
+  runs.forEach((r, i) => { r.len = (i + 1 < runs.length ? runs[i + 1].from : r.to) - r.from; });
+  const eras = [];
+  for (const r of runs) {
+    const last = eras[eras.length - 1];
+    if (last && (r.len < H6 || last.sys === r.sys)) { last.to = r.to; last.n += r.n; continue; }
+    eras.push({ sys: r.sys, from: r.from, to: r.to, n: r.n });
+  }
+  if (eras.length > 1 && (eras[1].from - eras[0].from) < H6) {
+    eras[1].from = eras[0].from; eras[1].n += eras[0].n; eras.shift();
+  }
+  return eras;
+}
+function chooseComparator(eras) {
+  const current = eras.length ? eras[eras.length - 1] : null;
+  if (!current) return { current: null, comparator: null, boostEra: null, mode: "none" };
+  if (current.sys === BOOST_644) {
+    const comparator = eras.slice(0, -1).reverse().find(e => e.sys !== BOOST_644) || null;
+    return { current, comparator, boostEra: current, mode: comparator ? "switched" : "no-earlier" };
+  }
+  const boostEra = eras.slice().reverse().find(e => e.sys === BOOST_644) || null;
+  return { current, comparator: current, boostEra, mode: "replay-only" };
 }
 
-// Trio uploads suggested.ISF in mg/dL·U⁻¹; guard against a profile-unit leak (mmol ISFs are <15).
-function trioIsfMgdl(v) { return v === null ? null : (v < 15 ? v * 18.016 : v); }
-
-// Contiguous same-source runs over the (sorted, deduped) cycles, for the mixed-site banner.
-function sourceSegments(cycles) {
-  const segs = [];
-  for (const c of cycles) {
-    const s = c.src || "unknown";
-    if (s === "unknown") continue;
-    const last = segs.length ? segs[segs.length - 1] : null;
-    if (last && last.src === s) { last.toTs = c.ts; last.n++; }
-    else segs.push({ src: s, fromTs: c.ts, toTs: c.ts, n: 1 });
+/* ---- 3. Glucose change, the way AAPS works it out (DeltaCalculator.calculateDeltas) ----
+   es: [{t, bg}] ascending, mg/dL. Each earlier reading gives (now - then) / minutesAgo * 5.
+   delta averages readings 2.5-7.5 min ago (the short average when there are none), the short
+   average 2.5-17.5 min, the long average 17.5-42.5 min. Readings at 39 mg/dL or below are skipped. */
+function glucoseStatusAt(es, t) {
+  const i = lastAtOrBefore(es, t, e => e.t);
+  if (i < 0 || t - es[i].t > 7 * MIN) return null;
+  const now = es[i], last = [], short = [], long = [];
+  for (let j = i - 1; j >= 0; j--) {
+    const e = es[j];
+    if (!(e.bg > 39)) continue;
+    const ago = (now.t - e.t) / MIN;
+    if (ago <= 0) continue;   // a duplicate reading has no time difference
+    const d = (now.bg - e.bg) / ago * 5;
+    if (ago >= 2.5 && ago <= 7.5) last.push(d);
+    if (ago >= 2.5 && ago <= 17.5) short.push(d);
+    if (ago >= 17.5 && ago <= 42.5) long.push(d); else if (ago > 42.5) break;
   }
-  return segs;
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+  const shortAvgDelta = avg(short);
+  return { t: now.t, bg: now.bg, delta: last.length ? avg(last) : shortAvgDelta, shortAvgDelta, longAvgDelta: avg(long), index: i };
+}
+// Sensor readings as [{t, bg}], ascending, one per minute at most.
+function cleanEntries(entries) {
+  const seen = new Set(), out = [];
+  for (const e of entries) {
+    if (!e || typeof e.sgv !== "number" || !(e.sgv > 20) || !isFinite(e.date)) continue;
+    const k = Math.round(e.date / MIN);
+    if (seen.has(k)) continue;
+    seen.add(k); out.push({ t: e.date, bg: e.sgv });
+  }
+  return out.sort((a, b) => a.t - b.t);
 }
 
-function parseCycles(dsList) {
-  // devicestatus -> one record per openaps.suggested, newest or oldest order tolerated
-  const out = [];
-  for (const d of dsList) {
-    const sug = d && d.openaps && d.openaps.suggested;
-    if (!sug || !sug.timestamp) continue;
-    const ts = Date.parse(sug.timestamp);
-    if (!isFinite(ts)) continue;
-    const reason = String(sug.reason || "");
-    const src = classifyRecordSource(d) || "unknown";
-    if (src === "trio") {
-      // Trio record: everything Boost comes from the reason tag; no structured fields exist.
-      const tag = parseTrioTag(reason);
-      out.push({
-        ts, bg: numOrNull(sug.bg),
-        units: numOrNull(sug.units),          // trio-oref's suggested SMB; absent = no SMB decided
-        state: tag ? tag.state : null,
-        age: null,                            // no age in the tag — reconstructed from state runs below
-        score: tag ? tag.score : null,
-        budget: null,                         // AAPS-only telemetry
-        fd: tag ? tag.wouldSMB : null,
-        active: !!tag && tag.mode === "active",
-        gates: null,                          // AAPS-only telemetry
-        boostActive: undefined,
-        isf: trioIsfMgdl(numOrNull(sug.ISF)),
-        ccap: null, fcap: null,               // AAPS-only telemetry
-        ml: tag ? { hypo: tag.mlHypo, meal: tag.mlMeal } : null,
-        src, reason
-      });
-      continue;
-    }
-    out.push({
-      src,
-      ts, bg: numOrNull(sug.bg),
-      units: numOrNull(sug.units),
-      state: sug.boostV5_state || null,
-      age: numOrNull(sug.boostV5_age),
-      score: numOrNull(sug.boostV5_score),
-      budget: numOrNull(sug.boostV5_budget),
-      fd: numOrNull(sug.boostV5_finalDose),
-      // Per-cycle mode: the boostV5_active flag is recent — older V6-ACTIVE records lack it, so a
-      // global majority-vote misclassifies long lookbacks. Fall back to the reason-text markers
-      // that V6-active builds have always written.
-      active: sug.boostV5_active === true || /V6-ACTIVE drove|V6 suppressed \(|V6 override skipped/.test(String(sug.reason || "")),
-      gates: sug.boostV5_gateReduction || null,
-      boostActive: sug.boostActive,
-      isf: numOrNull(sug.variable_sens),
-      ccap: numOrNull(sug.boostV5_committedCap),
-      fcap: numOrNull(sug.boostV5_confirmedCap),
-      // 2026-07 telemetry: floorWouldAdd = the shadow composed-floor's would-be uplift this cycle
-      // (evidence of mid-meal brake-stack collapse); confirmGate = "pass"/"blocked"/"n/a" — whether
-      // a confirm-eligible OBSERVING cycle's dose-adequacy gate passed (distinguishes a gated confirm
-      // from a score fade). Powers the brake-floor + confirm-gate lever hints.
-      floorWouldAdd: numOrNull(sug.boostV5_floorWouldAdd),
-      confirmGate: sug.boostV5_confirmGate || null,
-      primer: parsePrimer(reason),
-      // AAPS 4.0 dropped the devicestatus configuration block, so 6.3.0 writes the version on
-      // suggested.boostVersion. On 3.4 it rides on configuration.apsConfiguration (every 12th record).
-      ver: sug.boostVersion || (d.configuration && d.configuration.apsConfiguration &&
-        d.configuration.apsConfiguration.boostVersion) || null,
-      reason
-    });
-  }
-  out.sort((a, b) => a.ts - b.ts);
-  // dedupe to 5-min buckets (first record per bucket)
-  const seen = new Set(); const ded = [];
-  for (const c of out) {
-    const b = Math.floor(c.ts / 300000);
-    if (seen.has(b)) continue;
-    seen.add(b); ded.push(c);
-  }
-  // Trio: reconstruct the state age (cycles spent in the current consecutive state run) — the tag
-  // carries no boostV5_age, and the commit-shot stats key on age === 0 (first CONFIRMED cycle).
-  let prev = null;
-  for (const c of ded) {
-    if (c.src === "trio" && c.state !== null)
-      c.age = (prev && prev.src === "trio" && prev.state === c.state && prev.age !== null)
-        ? prev.age + 1 : 0;
-    prev = c;
-  }
-  return ded;
+/* ---- 4. The Nightscout profile in force ----
+   profile.json is a list of documents {startDate, defaultProfile, store: {name: {sens, basal, carbratio,
+   target_low, target_high, units}}}; each schedule is [{time "HH:MM", timeAsSeconds, value}]. */
+function profileDocTime(doc) {
+  const t = Date.parse(doc.startDate || doc.created_at);
+  return isFinite(t) ? t : (numOrNull(doc.mills) || 0);
 }
-
-// Boost version on the newest record that names one, e.g. "6.3.0+dev.c8ce6355d0". at63 is true for
-// 6.3.0 or later, false for earlier, null when no record names a version.
-function boostVersionOf(cycles) {
-  const c = cycles.filter(x => x.ver).pop();
-  if (!c) return { ver: null, at63: null };
-  const m = String(c.ver).match(/^(\d+)\.(\d+)/);
-  return { ver: c.ver, at63: m ? (+m[1] > 6 || (+m[1] === 6 && +m[2] >= 3)) : null };
+function scheduleValue(arr, secOfDay) {
+  if (!Array.isArray(arr) || !arr.length) return null;
+  const secs = b => b.timeAsSeconds != null ? +b.timeAsSeconds
+    : (() => { const m = String(b.time || "00:00").match(/^(\d+):(\d+)/); return m ? (+m[1]) * 3600 + (+m[2]) * 60 : 0; })();
+  const sorted = arr.slice().sort((a, b) => secs(a) - secs(b));
+  let v = sorted[0];
+  for (const b of sorted) if (secs(b) <= secOfDay) v = b;
+  return numOrNull(+v.value);
 }
-
-function numOrNull(v) { return (typeof v === "number" && isFinite(v)) ? v : null; }
-
-// Pair each cycle into {v1, v6}. Returns null for unpaired.
-// On Trio records "v1" is the ACTING trio-oref SMB and "v6" the tag's shadow wouldSMB.
-function pairDoses(c) {
-  if (c.fd === null) return null;                    // no V6 telemetry
-  const v6 = c.fd;
-  if (c.src === "trio") {
-    // shadow: trio-oref delivered; absent suggested.units = oref decided NO SMB (0), not missing data
-    if (!c.active) return { v1: c.units === null ? 0 : c.units, v6 };
-    // Boost-ACTIVE Trio cycle: the oref counterfactual isn't logged on Trio — unpaired
-    return null;
-  }
-  if (!c.active) {
-    // shadow build: delivered units ARE V1's dose
-    return (c.units === null) ? null : { v1: c.units, v6 };
-  }
-  // V6-active build: V1 comes from the reason text
-  const m = c.reason.match(/base would=([\d.]+)\s*U/);
-  if (m) return { v1: parseFloat(m[1]), v6 };
-  // 6.3.0: V6 never overrides a V1 low suspend, so both engines' dose is V1's (no SMB).
-  if (/lowSuspend=1/.test(c.reason)) return { v1: c.units || 0, v6: c.units || 0 };
-  // suppression branches: units delivered were V1's base dose
-  if (/V6 (suppressed|override skipped)/.test(c.reason) && c.units !== null)
-    return { v1: c.units, v6 };
-  return null;
-}
-
-function glycaemia(entries) {
-  // entries: [{date(ms), sgv}]
-  const v = entries.map(e => e.sgv).filter(x => typeof x === "number" && x > 20);
-  const n = v.length;
-  if (!n) return null;
-  const mean = v.reduce((a, b) => a + b, 0) / n;
-  const inR = v.filter(x => x >= 70 && x <= 180).length;
-  const ting = v.filter(x => x >= 63 && x <= 140).length;
-  const lo = v.filter(x => x < 70).length, lo54 = v.filter(x => x < 54).length;
-  const lo63 = v.filter(x => x < 63).length;   // for the composed-floor hypo-gate (TBR<63)
-  const hi = v.filter(x => x > 180).length;
-  const sd = Math.sqrt(v.reduce((a, b) => a + (b - mean) * (b - mean), 0) / n);
-  return {
-    n, mean, gmi: 3.31 + 0.02392 * mean,
-    tir: 100 * inR / n, ting: 100 * ting / n,
-    below70: 100 * lo / n, below54: 100 * lo54 / n, below63: 100 * lo63 / n, above180: 100 * hi / n,
-    cv: 100 * sd / mean
+function makeProfileLookup(docs) {
+  const list = (docs || []).filter(d => d && d.store).map(d => ({ t: profileDocTime(d), doc: d })).sort((a, b) => a.t - b.t);
+  return function profileAt(ts) {
+    if (!list.length) return null;
+    const i = Math.max(0, lastAtOrBefore(list, ts, x => x.t));
+    const doc = list[i].doc;
+    const store = doc.store[doc.defaultProfile] || doc.store[Object.keys(doc.store)[0]];
+    if (!store) return null;
+    const d = new Date(ts), sec = d.getHours() * 3600 + d.getMinutes() * 60;
+    const mmol = /mmol/i.test(String(store.units || doc.units || ""));
+    const g = v => v === null ? null : (mmol ? v * MGDL_PER_MMOL : v);
+    const lo = g(scheduleValue(store.target_low, sec)), hi = g(scheduleValue(store.target_high, sec));
+    return {
+      isf: g(scheduleValue(store.sens, sec)),
+      basal: scheduleValue(store.basal, sec),
+      cr: scheduleValue(store.carbratio, sec),
+      target: lo !== null && hi !== null ? (lo + hi) / 2 : (lo !== null ? lo : hi)
+    };
   };
 }
 
-function detectEpisodes(entries) {
-  // entries sorted asc by date; find local-min onsets followed by >=50 mg/dL rise within 90 min
-  const es = entries.filter(e => typeof e.sgv === "number" && e.sgv > 20)
-                    .map(e => ({ t: e.date, bg: e.sgv })).sort((a, b) => a.t - b.t);
+/* ---- 5. Treatments: insulin given ----
+   A bolus is any treatment with insulin > 0. An automatic bolus is marked isSMB, type "SMB" (AAPS),
+   automatic (Loop, Trio) or an "SMB" event type. A temp basal is eventType "Temp Basal" with absolute
+   or rate in U/h (or percent of basal) and duration in minutes. */
+function treatmentTime(t) {
+  const x = numOrNull(t.mills) || Date.parse(t.created_at || t.timestamp) || numOrNull(t.date);
+  return isFinite(x) ? x : null;
+}
+function isAutoBolus(t) {
+  return t.isSMB === true || t.type === "SMB" || t.automatic === true || /\bsmb\b/i.test(String(t.eventType || ""));
+}
+function prepareTreatments(raw) {
+  const seen = new Set(), bol = [], temps = [], carbs = [];
+  for (const t of raw || []) {
+    const ts = t && treatmentTime(t);
+    if (ts === null) continue;
+    const key = [t.eventType, ts, t.insulin, t.absolute, t.rate, t.carbs].join("|");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const u = numOrNull(t.insulin);
+    if (u !== null && u > 0) bol.push({ ts, u, auto: isAutoBolus(t) });
+    if (/temp basal/i.test(String(t.eventType || ""))) {
+      const dur = numOrNull(t.duration) !== null ? t.duration
+        : (numOrNull(t.durationInMilliseconds) !== null ? t.durationInMilliseconds / MIN : 0);
+      const abs = numOrNull(t.absolute) !== null ? t.absolute : numOrNull(t.rate);
+      temps.push({ ts, dur, abs, pct: numOrNull(t.percent) });
+    }
+    const c = numOrNull(t.carbs);
+    if (c !== null && c > 0) carbs.push({ ts, g: c });
+  }
+  const by = (a, b) => a.ts - b.ts;
+  return { bol: bol.sort(by), temps: temps.sort(by), carbs: carbs.sort(by) };
+}
+// Insulin over [from, to). Basal is summed in 5-minute steps: the newest temp basal that started at or
+// before the step applies until it ends, and the profile basal applies at all other times.
+// basal is null when a step needs the profile and there is none.
+function insulinTotals(tr, from, to, profileAt) {
+  let bolus = 0, auto = 0;
+  for (const b of tr.bol) if (b.ts >= from && b.ts < to) { bolus += b.u; if (b.auto) auto += b.u; }
+  let basal = 0, missing = 0;
+  for (let t = from; t < to; t += 5 * MIN) {
+    const i = lastAtOrBefore(tr.temps, t, x => x.ts);
+    const tb = i >= 0 ? tr.temps[i] : null;
+    const prof = profileAt ? profileAt(t) : null;
+    let rate = null;
+    if (tb && t < tb.ts + tb.dur * MIN) {
+      rate = tb.abs !== null ? tb.abs : (tb.pct !== null && prof && prof.basal !== null ? prof.basal * (1 + tb.pct / 100) : null);
+    } else if (prof && prof.basal !== null) rate = prof.basal;
+    if (rate === null) { missing++; continue; }
+    basal += rate * Math.min(5 * MIN, to - t) / 3600000;
+  }
+  return { bolus, auto, basal: missing ? null : basal, days: (to - from) / DAY };
+}
+// Mean total daily insulin of the up to 7 whole local days before each day, as a lookup by time.
+function makeTddLookup(tr, from, to, profileAt) {
+  const start = new Date(from); start.setHours(0, 0, 0, 0);
+  const days = [];
+  for (let d = start.getTime(); d < to; d += DAY) {
+    const x = insulinTotals(tr, d, d + DAY, profileAt);
+    if (d >= from && d + DAY <= to && x.basal !== null) days.push({ d, total: x.bolus + x.basal });
+  }
+  return ts => {
+    const use = days.filter(x => x.d + DAY <= ts && x.d + 8 * DAY > ts);
+    return use.length ? use.reduce((a, x) => a + x.total, 0) / use.length : null;
+  };
+}
+
+/* ---- 6. Loop cycles ---- */
+function iobOf(d) {
+  if (d.loop) return d.loop.iob ? numOrNull(d.loop.iob.iob) : null;
+  const o = d.openaps && d.openaps.iob;
+  const x = Array.isArray(o) ? o[0] : o;
+  return x ? numOrNull(x.iob) : null;
+}
+// One cycle per 5-minute bucket (the first record in it). units is the automatic bolus the record
+// decided; boost is the Boost 6.4.4 record when there is one. eventual is the glucose the system
+// predicted (mg/dL) and insulinReq the insulin it worked out from that prediction, before any SMB
+// rule. Loop writes no insulinReq, so predMin, the lowest point of its forecast, stands in.
+function buildCycles(dsList) {
+  const out = [];
+  for (const d of dsList) {
+    const sys = systemOf(d);
+    const ts = sys && recordTime(d);
+    if (!ts) continue;
+    if (d.loop && !d.openaps) {
+      const l = d.loop;
+      const units = l.enacted && numOrNull(l.enacted.bolusVolume) !== null ? l.enacted.bolusVolume
+        : (l.automaticDoseRecommendation ? numOrNull(l.automaticDoseRecommendation.bolusVolume) : null);
+      const pv = l.predicted && Array.isArray(l.predicted.values) ? l.predicted.values.filter(v => numOrNull(v) !== null) : [];
+      out.push({ ts, sys, bg: null, iob: iobOf(d), cob: l.cob ? numOrNull(l.cob.cob) : null,
+        isfLogged: null, target: null, units, boost: null,
+        eventual: pv.length ? pv[pv.length - 1] : null, insulinReq: null, predMin: pv.length ? Math.min(...pv) : null });
+      continue;
+    }
+    const sug = d.openaps.suggested, b = sug.boost && typeof sug.boost === "object" ? sug.boost : null;
+    const g = b && b.glucose, isf = b && b.isf;
+    out.push({
+      ts, sys,
+      bg: g && numOrNull(g.bg) !== null ? g.bg : numOrNull(sug.bg),
+      iob: g && numOrNull(g.iobU) !== null ? g.iobU : iobOf(d),
+      cob: g && numOrNull(g.cobG) !== null ? g.cobG : numOrNull(sug.COB),
+      // Boost and AAPS (variable_sens) write their ISF in mg/dL; Trio may write suggested.ISF in mmol/L.
+      isfLogged: isf && numOrNull(isf.dosing) !== null ? isf.dosing
+        : isf && numOrNull(isf.current) !== null ? isf.current
+        : numOrNull(sug.variable_sens) !== null ? sug.variable_sens : isfMgdl(numOrNull(sug.ISF)),
+      profileIsf: isf ? numOrNull(isf.profile) : null,
+      // AAPS writes targetBG. Trio writes current_target, in mmol/L for a person who uses mmol/L.
+      target: targetMgdl(numOrNull(sug.targetBG) !== null ? sug.targetBG : numOrNull(sug.current_target)),
+      eventual: g && numOrNull(g.eventual) !== null ? g.eventual : numOrNull(sug.eventualBG),
+      insulinReq: numOrNull(sug.insulinReq), predMin: null,
+      units: numOrNull(sug.units),
+      boost: sys === BOOST_644 ? b : null
+    });
+  }
+  out.sort((a, b) => a.ts - b.ts);
+  const seen = new Set(), ded = [];
+  for (const c of out) {
+    const k = Math.floor(c.ts / (5 * MIN));
+    if (seen.has(k)) continue;
+    seen.add(k); ded.push(c);
+  }
+  return ded;
+}
+// Sum each automatic bolus into the cycle that decided it: the newest cycle that started no more
+// than 1 minute after the bolus and less than 5 minutes before it.
+function attributeAutoBoluses(cycles, bol) {
+  const got = new Array(cycles.length).fill(0);
+  for (const b of bol) {
+    if (!b.auto) continue;
+    const i = lastAtOrBefore(cycles, b.ts + MIN, c => c.ts);
+    if (i >= 0 && b.ts - cycles[i].ts < 5 * MIN) got[i] += b.u;
+  }
+  return got;
+}
+
+/* ---- 7. Settings for the replay ---- */
+const DEFAULTS_644 = {
+  tdd: 40, tddAdj: 1.0, useTdd: false, peak: 55, normTarget: 99, bgCap: 210, velocity: 1.0,
+  adjustSens: false, sensRatio: 1.0, scale: 1.0, boostMaxIob: 12, smbMaxIob: 3.0, bolusMax: 2.5,
+  insulinReqPct: 0.5, smbMin: 15, uamSmbMin: 20, percentScale: true, percentScaleVal: 200,
+  activityState: "normal", activityPct: 80, inactivityPct: 130, postExercise: false,
+  nightMode: false, nightOffset: 27, nightModeCob: false, nightStart: "22:00", nightEnd: "07:00",
+  cr: 10, cumSmbCap: 10, tempTarget: false, highTtSens: false, lowTtSens: false,
+  v6Aggression: 1.0, v6HypoCaution: 1.0, v6Sensitivity: 1.0, confirmedCap: 2.5, committedCap: 0.5,
+  primerCapU: 0, fastCarbConfirm: true
+};
+// Boost preference key -> [engine field, how to read it]. The record holds a "glucose" key in the
+// person's own units once they have set it, and the mg/dL default until then, and it does not say
+// which. A target or a cap under 36 is mmol/L, the test AAPS itself uses. The night offset can be
+// that small in mg/dL too, so it needs the profile's units: no mmol/L offset is above 5.
+const SETTING_KEYS = {
+  boost_v5_aggression: ["v6Aggression"], boost_v5_hypo_caution: ["v6HypoCaution"],
+  boost_v5_sensitivity: ["v6Sensitivity"], boost_v5_confirmed_cap_u: ["confirmedCap"],
+  boost_v5_committed_cap_u: ["committedCap"], boost_v5_primer_cap_u: ["primerCapU"],
+  boost_v5_fast_carb_confirm: ["fastCarbConfirm", "bool"], boost_max_iob: ["boostMaxIob"],
+  openapsmb_max_iob: ["smbMaxIob"], boost_bolus_cap: ["bolusMax"],
+  boost_insulin_req_pct: ["insulinReqPct", "pct"], boost_scale_value: ["scale"],
+  smbmaxminutes: ["smbMin"], uamsmbmaxminutes: ["uamSmbMin"],
+  boost_night_mode_enabled: ["nightMode", "bool"], boost_night_mode_bg_offset: ["nightOffset", "glucose"],
+  boost_night_mode_disable_with_cob: ["nightModeCob", "bool"],
+  boost_night_mode_start: ["nightStart", "text"], boost_night_mode_end: ["nightEnd", "text"],
+  boost_use_tdd: ["useTdd", "bool"], boost_adjust_sensitivity: ["adjustSens", "bool"],
+  boost_dynisf_normal_target: ["normTarget", "glucose"], boost_dynisf_velocity: ["velocity", "pct"],
+  boost_dynisf_bg_cap: ["bgCap", "glucose"], boost_DynISFAdjust: ["tddAdj", "pct"],
+  boost_inactivity_pct: ["inactivityPct"], boost_activity_pct: ["activityPct"],
+  boost_cumulative_smb_cap_60min: ["cumSmbCap"]
+};
+function mapSettings(raw, mmolUser) {
+  const s = Object.assign({}, DEFAULTS_644), unmapped = [];
+  if (!raw) return { settings: s, unmapped };
+  for (const k of Object.keys(raw)) {
+    if (k === "autoConfigSet") continue;
+    const m = SETTING_KEYS[k], v = raw[k];
+    if (!m) { unmapped.push(k); continue; }
+    const kind = m[1];
+    if (kind === "bool") s[m[0]] = v === true || v === "true";
+    else if (kind === "text") s[m[0]] = String(v);
+    else {
+      const n = parseFloat(v);
+      if (!isFinite(n)) { unmapped.push(k); continue; }
+      const mmol = kind === "glucose" && (m[0] === "nightOffset" ? mmolUser && n <= 5 : n < 36);
+      s[m[0]] = kind === "pct" ? n / 100 : mmol ? n * MGDL_PER_MMOL : n;
+    }
+  }
+  return { settings: s, unmapped: unmapped.sort() };
+}
+// The newest settings any Boost 6.4.4 record carried (they ride on a record every 15 minutes).
+function newestBoostSettings(cycles) {
+  for (let i = cycles.length - 1; i >= 0; i--) {
+    const b = cycles[i].boost;
+    if (b && b.settings && typeof b.settings === "object") return { raw: b.settings, ts: cycles[i].ts };
+  }
+  return null;
+}
+function inClockWindow(ts, start, end) {
+  const p = x => { const m = String(x || "").match(/^(\d{1,2}):(\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+  const a = p(start), b = p(end);
+  if (a === null || b === null || a === b) return false;
+  const d = new Date(ts), m = d.getHours() * 60 + d.getMinutes();
+  return a < b ? (m >= a && m < b) : (m >= a || m < b);
+}
+
+/* ---- 8. The replay ----
+   Runs BoostEngine.step once per usable cycle, in time order, carrying the state it returns. All
+   glucose inputs are mg/dL. ctx: {es (clean entries), profileAt, tddAt, carbs (sorted [{ts}])}. */
+function replayCycles(cycles, ctx, s, engine) {
+  engine = engine || BoostEngine;
+  const rows = [], skipped = { glucose: 0, iob: 0, profile: 0, prediction: 0 };
+  let state = engine.freshState();
+  const given = [];   // the replay's own doses, for its 60-minute cumulative cap
+  const maxIob = Math.min(s.boostMaxIob, s.smbMaxIob);
+  for (const c of cycles) {
+    const gs = glucoseStatusAt(ctx.es, c.ts);
+    if (!gs) { skipped.glucose++; continue; }
+    if (c.iob === null) { skipped.iob++; continue; }
+    const prof = ctx.profileAt(c.ts);
+    const profIsf = prof && prof.isf !== null ? prof.isf : c.profileIsf;
+    if (!prof || profIsf == null || prof.basal === null) { skipped.profile++; continue; }
+    if (c.eventual == null) { skipped.prediction++; continue; }
+    const target = c.target !== null ? c.target : (prof.target !== null ? prof.target : 100);
+    // The base dose is sized from predicted glucose, which is how insulin on board is allowed for.
+    // The record's insulinReq is turned back into mg/dL above target, so the replay sizes the same
+    // prediction with its own ISF. It is a modelling choice: an insulinReq the earlier system cut
+    // to its own max IOB is carried over as it was.
+    const sizingBg = c.predMin != null ? c.predMin
+      : target + Math.max(0, c.insulinReq || 0) * (c.isfLogged != null ? c.isfLogged : profIsf);
+    let low = gs.bg;
+    for (let j = gs.index; j >= 0 && ctx.es[j].t >= gs.t - 60 * MIN; j--) low = Math.min(low, ctx.es[j].bg);
+    const ci = lastAtOrBefore(ctx.carbs, c.ts, x => x.ts);
+    while (given.length && given[0].ts <= c.ts - 60 * MIN) given.shift();
+    const night = inClockWindow(c.ts, s.nightStart, s.nightEnd);
+    const tdd = ctx.tddAt ? ctx.tddAt(c.ts) : null;
+    const ml = c.boost && c.boost.ml;
+    const cycle = {
+      bg: gs.bg, delta: gs.delta, shortAvgDelta: gs.shortAvgDelta, longAvgDelta: gs.longAvgDelta,
+      target, sizingBg, eventualBG: c.eventual,
+      iob: c.iob, cob: c.cob || 0, lastCarbAge: ci >= 0 ? (c.ts - ctx.carbs[ci].ts) / MIN : 999,
+      recentLowBg: low,
+      mlMealLikely: ml && numOrNull(ml.mealLikely) !== null ? ml.mealLikely : null,
+      mlHypoRisk: ml && numOrNull(ml.hypoRisk) !== null ? ml.hypoRisk : 0,
+      hour: new Date(c.ts).getHours(), nowMs: c.ts,
+      recentSmbVolume60Min: given.reduce((a, x) => a + x.u, 0),
+      profIsf, basal: prof.basal, cr: prof.cr !== null ? prof.cr : s.cr, maxIob,
+      // In 6.4.4 the night window closes Boost's gate whatever night mode says, which leaves the base
+      // oref dose. Night mode, when it is on, also blocks that dose near target.
+      nightActive: night, boostInactive: night,
+    };
+    if (tdd !== null) cycle.tdd = tdd;
+    const out = engine.step(state, cycle, s);
+    state = out.state;
+    const dose = out.decision.dose || 0;
+    if (dose > 0) given.push({ ts: c.ts, u: dose });
+    rows.push({ ts: c.ts, bg: gs.bg, isf: c.isfLogged !== null ? c.isfLogged : profIsf, night,
+      replay: dose, state: out.decision.state, cycle: c });
+  }
+  return { rows, skipped };
+}
+
+/* ---- 9. How close the replay is to what Boost 6.4.4 really decided ---- */
+function fidelitySummary(rows) {
+  const use = rows.filter(r => r.cycle.boost && r.cycle.boost.dose);
+  if (!use.length) return null;
+  let dosed = 0, within = 0, stN = 0, stSame = 0, rep = 0, act = 0, del = 0;
+  for (const r of use) {
+    const d = r.cycle.boost.dose;
+    const a = numOrNull(d.proposedSmbU) !== null ? d.proposedSmbU : 0;
+    // Cycles where neither side dosed agree by default, so they are not counted.
+    if (r.replay > 0 || a > 0) { dosed++; if (Math.abs(r.replay - a) <= 0.05 + 1e-9) within++; }
+    rep += r.replay; act += a; del += numOrNull(d.deliveredSmbU) || 0;
+    const ms = r.cycle.boost.meal && r.cycle.boost.meal.state;
+    if (ms) { stN++; if (ms === r.state) stSame++; }
+  }
+  const days = Math.max((use[use.length - 1].ts - use[0].ts) / DAY, 1 / 288);
+  return { n: use.length, dosed, withinPct: dosed ? 100 * within / dosed : null, statePct: stN ? 100 * stSame / stN : null,
+    replayPerDay: rep / days, actualPerDay: act / days, deliveredPerDay: del / days, days };
+}
+
+/* ---- 10. Glucose outcomes for a period ---- */
+function glycaemia(es) {
+  const v = es.map(e => e.bg);
+  const n = v.length;
+  if (!n) return null;
+  const mean = v.reduce((a, b) => a + b, 0) / n;
+  const pc = f => 100 * v.filter(f).length / n;
+  const sd = Math.sqrt(v.reduce((a, b) => a + (b - mean) * (b - mean), 0) / n);
+  return { n, mean, gmi: 3.31 + 0.02392 * mean, cv: 100 * sd / mean,
+    tir: pc(x => x >= 70 && x <= 180), titr: pc(x => x >= 70 && x <= 140),
+    below70: pc(x => x < 70), below54: pc(x => x < 54), above180: pc(x => x > 180), above250: pc(x => x > 250) };
+}
+function tirBands(es) {
+  const v = es.map(e => e.bg), n = v.length || 1;
+  const pc = f => 100 * v.filter(f).length / n;
+  return { vlow: pc(x => x < 54), low: pc(x => x >= 54 && x < 70), inR: pc(x => x >= 70 && x <= 180),
+    high: pc(x => x > 180 && x <= 250), vhigh: pc(x => x > 250) };
+}
+// Rises of 50 mg/dL or more within 90 minutes, from a low point. es: [{t, bg}] ascending.
+function detectEpisodes(es) {
   const eps = [];
   let i = 0;
   while (i < es.length) {
     const onset = es[i];
-    // find peak within 90 min
     let peak = onset, j = i + 1;
-    while (j < es.length && es[j].t - onset.t <= 90 * 60000) {
-      if (es[j].bg > peak.bg) peak = es[j];
-      j++;
-    }
+    while (j < es.length && es[j].t - onset.t <= 90 * MIN) { if (es[j].bg > peak.bg) peak = es[j]; j++; }
     if (peak.bg - onset.bg >= 50) {
-      // extend end: until BG returns to onset+20 or 4h
       let end = peak, k = j;
-      while (k < es.length && es[k].t - onset.t <= 240 * 60000) {
-        end = es[k];
-        if (es[k].bg <= onset.bg + 20) break;
-        k++;
-      }
+      while (k < es.length && es[k].t - onset.t <= 240 * MIN) { end = es[k]; if (es[k].bg <= onset.bg + 20) break; k++; }
       eps.push({ onsetT: onset.t, onsetBg: onset.bg, peakT: peak.t, peakBg: peak.bg, endT: end.t });
-      // skip past the episode
       while (i < es.length && es[i].t <= end.t) i++;
       continue;
     }
@@ -474,431 +714,286 @@ function detectEpisodes(entries) {
   }
   return eps;
 }
-
-function isNightLocal(ts) { const h = new Date(ts).getHours(); return h >= 22 || h < 7; }
-
-function analyse(cycles, entries, episodes) {
-  const gly = glycaemia(entries);
-  // Site mode + series labels: AAPS = V1 acting / V6 shadow; Trio = trio-oref acting / Boost V6
-  // shadow (from the reason tag). All maths below is per-cycle, so mixed sites are analysed
-  // correctly segment-by-segment for free — the labels just have to say so.
-  const sources = { aaps: 0, trio: 0, unknown: 0 };
-  for (const c of cycles) sources[c.src || "unknown"]++;
-  const siteMode = sources.aaps && sources.trio ? "mixed"
-                 : sources.trio ? "trio" : sources.aaps ? "aaps" : "none";
-  const labels = siteMode === "trio" ? { v1: "Trio oref", v6: "Boost V6" }
-               : siteMode === "mixed" ? { v1: "V1/oref", v6: "Boost V6" }
-               : { v1: "V1", v6: "V6" };
-  const paired = [];
-  let unpaired = 0, withV6 = 0;
-  const stateCount = {}; const gateCount = {};
-  let activeCount = 0;
-  for (const c of cycles) {
-    if (c.fd !== null) withV6++;
-    if (c.active) activeCount++;
-    if (c.state) stateCount[c.state] = (stateCount[c.state] || 0) + 1;
-    if (c.gates && c.gates !== "none")
-      for (const g of c.gates.split(",")) {
-        const tag = g.split(":")[0].trim();
-        if (tag) gateCount[tag] = (gateCount[tag] || 0) + 1;
-      }
-    const p = pairDoses(c);
-    if (p) paired.push({ ts: c.ts, ...p, state: c.state });
-    else if (c.fd !== null) unpaired++;
-  }
-  const sum = a => a.reduce((x, y) => x + y, 0);
-  const mk = rows => ({
-    n: rows.length,
-    v1: sum(rows.map(r => r.v1)), v6: sum(rows.map(r => r.v6)),
-    v6MoreN: rows.filter(r => r.v6 - r.v1 > 0.1).length,
-    v1MoreN: rows.filter(r => r.v1 - r.v6 > 0.1).length,
-  });
-  const night = paired.filter(r => isNightLocal(r.ts));
-  const day = paired.filter(r => !isNightLocal(r.ts));
-  const inEp = ts => episodes.some(e => ts >= e.onsetT - 15 * 60000 && ts <= e.endT);
-  const meal = paired.filter(r => inEp(r.ts));
-  // confirm stats
-  const confirms = cycles.filter(c => c.state === "CONFIRMED" && c.age === 0);
-  const commitShots = confirms.map(c => c.fd).filter(x => x !== null);
-  // episode enrichment
-  const eps = episodes.map(e => {
-    const win = cycles.filter(c => c.ts >= e.onsetT - 15 * 60000 && c.ts <= e.endT);
-    const pw = win.map(pairDoses).map((p, ix) => p ? { ...p, ts: win[ix].ts } : null).filter(Boolean);
-    const conf = win.find(c => c.state === "CONFIRMED");
-    return {
-      ...e, cycles: win,
-      v1: sum(pw.map(r => r.v1)), v6: sum(pw.map(r => r.v6)),
-      confirmLatencyMin: conf ? Math.round((conf.ts - e.onsetT) / 60000) : null,
-      commitShot: conf ? conf.fd : null,
-      commitCap: conf ? conf.fcap : null
-    };
-  });
-  const bv = boostVersionOf(cycles);
-  const days = cycles.length ? (cycles[cycles.length - 1].ts - cycles[0].ts) / 86400000 : 0;
-  const activeMode = (cycles.filter(c=>c.active).length) > cycles.length/2;
-  const cfDeltas = counterfactualDeltas(cycles);
-  const nearMiss = nearMissAnalysis(cycles, entries, cfDeltas, labels);
-  const modelStub = { episodes: eps, nearMiss, night: mk(night), gly, at63: bv.at63 };
-  const hints = leverHints(modelStub, cycles, activeMode, labels);
-  const cfSeries = counterfactualSeries(entries, cycles);
-  // Acceleration primer. Counted separately from the paired dose comparison, because the primer is
-  // additive only up to its base and the excess is netted off the commit-shot, so folding it into a
-  // V6 total would double-count insulin the commit-shot has already given up.
-  const primed = cycles.filter(c => c.primer);
-  const primerDelivered = primed.filter(c => c.primer.delivered);
-  const primerSummary = {
-    cycles: primed.length,
-    delivered: primerDelivered.length,
-    units: sum(primerDelivered.map(c => c.primer.units)),
-    bolus: primed.filter(c => c.primer.mode === "bolus").length,
-    tbr: primed.filter(c => c.primer.mode === "tbr").length,
-    notDelivered: primed.filter(c => !c.primer.delivered).length,
-    perDay: days > 0 ? primerDelivered.length / days : null
-  };
-  return {
-    primer: primerSummary,
-    boostVersion: bv.ver, at63: bv.at63,
-    siteMode, sources, labels, segments: sourceSegments(cycles),
-    cfN: cfDeltas.length,
-    nearMiss,
-    cfPeaks: counterfactualPeaks(cycles, entries, cfDeltas, labels),
-    hints,
-    dailyAgp: { act: agpBins(cfSeries, x => x.bg), cf: agpBins(cfSeries, x => x.cf) },
-    cfGly: cfGlycaemia(cfSeries),
-    tirBands: tirBands(entries),
-    mealDose: mealDoseCurves(eps),
-    _activeMode: activeMode,
-    gly, cycles: cycles.length, withV6, paired: paired.length, unpaired,
-    activeShare: cycles.length ? activeCount / cycles.length : 0,
-    days, stateCount, gateCount,
-    totals: mk(paired), night: mk(night), dayStats: mk(day), meal: mk(meal),
-    deltas: paired.map(r => r.v6 - r.v1),
-    confirms: confirms.length, commitShots,
-    episodes: eps
-  };
+function periodOutcomes(es, tr, from, to, profileAt) {
+  const w = es.filter(e => e.t >= from && e.t < to);
+  const g = glycaemia(w);
+  const night = glycaemia(w.filter(e => new Date(e.t).getHours() < 6));
+  const eps = detectEpisodes(w);
+  // Minutes from the peak until the first reading under 180, for rises that went above 180.
+  const back = eps.filter(e => e.peakBg > 180).map(e => {
+    const after = w.find(x => x.t > e.peakT && x.bg < 180 && x.t - e.peakT <= 6 * 60 * MIN);
+    return after ? (after.t - e.peakT) / MIN : null;
+  }).filter(x => x !== null);
+  const ins = insulinTotals(tr, from, to, profileAt);
+  const days = (to - from) / DAY;
+  return { from, to, days, gly: g, nightTir: night ? night.tir : null,
+    meals: { n: eps.length, perDay: eps.length / days, medianPeak: median(eps.map(e => e.peakBg)), medianBack180: median(back) },
+    insulin: { bolusPerDay: ins.bolus / days, basalPerDay: ins.basal === null ? null : ins.basal / days,
+      totalPerDay: ins.basal === null ? null : (ins.bolus + ins.basal) / days } };
+}
+// The two periods to set side by side: the same number of days from each (the shorter one, up to 30).
+// The comparator's days are the ones nearest the change; Boost 6.4.4's are its most recent days.
+function outcomeWindows(comparator, boostEra) {
+  const nDays = Math.min(30, (comparator.to - comparator.from) / DAY, (boostEra.to - boostEra.from) / DAY);
+  const len = nDays * DAY;
+  const cmpBefore = comparator.to <= boostEra.from;
+  const cmp = cmpBefore ? { from: comparator.to - len, to: comparator.to } : { from: comparator.from, to: comparator.from + len };
+  return { nDays, cmp, boost: { from: boostEra.to - len, to: boostEra.to }, cmpSide: cmpBefore ? "end" : "start" };
 }
 
-// ---- Likely-avoided / likely-caused lows (first-order estimate) ----
-// Absorbed fraction of a dose t minutes after delivery: triangular insulin-activity model,
-// peak 75 min, tail 300 min (DIA 5h). Returns cumulative fraction in [0,1].
+/* ---- 11. The counterfactual: what the replayed doses might have done ----
+   rows: [{ts, bg, isf, actual, replay}]. Two corrections over a plain sum of dose differences:
+   1. Insulin on board: each replayed dose was worked out against the insulin your system really
+      gave. Had Boost 6.4.4 given its earlier doses, its later doses would shrink by the extra
+      insulin still acting (and grow when it is behind).
+   2. Low glucose: no further extra insulin once projected glucose is at or below 90 mg/dL. */
 function absorbedFrac(tMin) {
   if (tMin <= 0) return 0;
   if (tMin >= 300) return 1;
-  // triangle area: rise 0..75, fall 75..300; total area normalised to 1
-  // activity(t) = t/75 rising, (300−t)/225 falling (unit peak); total area = 150
-  const T = 150;
+  const T = 150;   // triangle: rises to 75 min, falls to 300 min, area 150
   if (tMin <= 75) return (tMin * tMin / 150) / T;
   const f = tMin - 75;
   return (37.5 + f - (f * f) / 450) / T;
 }
-
-function findNadirs(entries) {
-  const es = entries.filter(e => typeof e.sgv === "number" && e.sgv > 20)
-                    .map(e => ({ t: e.date, bg: e.sgv })).sort((a, b) => a.t - b.t);
-  const nadirs = [];
+function counterfactualDeltas(rows) {
+  const raw = rows.filter(r => r.isf).slice().sort((a, b) => a.ts - b.ts);
+  const out = [];
+  for (const r of raw) {
+    let outstanding = 0, shift = 0;
+    for (let i = out.length - 1; i >= 0; i--) {
+      const dt = (r.ts - out[i].ts) / MIN;
+      if (dt >= 300) break;
+      const af = absorbedFrac(dt);
+      outstanding += out[i].d * (1 - af);
+      shift += out[i].d * out[i].isf * af;
+    }
+    let d = Math.max(0, r.replay - outstanding) - r.actual;
+    const cfBg = (r.bg !== null ? r.bg : 120) - shift;
+    if (cfBg <= 90 && d > 0) d = 0;
+    out.push({ ts: r.ts, d, isf: r.isf });
+  }
+  return out;
+}
+function counterfactualSeries(es, deltas) {
+  let lo = 0; const out = [];
+  for (const e of es) {
+    while (lo < deltas.length && deltas[lo].ts < e.t - 300 * MIN) lo++;
+    let shift = 0;
+    for (let i = lo; i < deltas.length && deltas[i].ts < e.t; i++)
+      shift += deltas[i].d * deltas[i].isf * absorbedFrac((e.t - deltas[i].ts) / MIN);
+    out.push({ t: e.t, bg: e.bg, cf: e.bg - shift });
+  }
+  return out;
+}
+function agpBins(series, get) {
+  const bins = Array.from({ length: 48 }, () => []);   // 30-minute bins
+  for (const s of series) { const d = new Date(s.t); bins[Math.floor((d.getHours() * 60 + d.getMinutes()) / 30)].push(get(s)); }
+  return bins.map(a => ({ p25: quantile(a, 0.25), p50: quantile(a, 0.5), p75: quantile(a, 0.75), n: a.length }));
+}
+function localExtremes(es, test, better) {
+  const out = [];
   for (let i = 2; i < es.length - 2; i++) {
     const c = es[i];
-    if (c.bg > 95) continue;                                    // candidates: nadir ≤ 95
-    if (es[i-1].bg < c.bg || es[i+1].bg < c.bg) continue;       // local minimum
-    if (nadirs.length && c.t - nadirs[nadirs.length-1].t < 60*60000) {
-      if (c.bg < nadirs[nadirs.length-1].bg) nadirs[nadirs.length-1] = c;   // keep deeper within 1h
-      continue;
-    }
-    nadirs.push({ t: c.t, bg: c.bg });
+    if (!test(c.bg) || better(es[i - 1].bg, c.bg) || better(es[i + 1].bg, c.bg)) continue;
+    const last = out[out.length - 1];
+    if (last && c.t - last.t < 60 * MIN) { if (better(c.bg, last.bg)) out[out.length - 1] = { t: c.t, bg: c.bg }; continue; }
+    out.push({ t: c.t, bg: c.bg });
   }
-  return nadirs;
+  return out;
 }
-
-// For each nadir: net counterfactual-minus-actual insulin in the prior 3h, absorption-weighted
-// to the nadir, × median logged ISF → projected nadir shift. active=true → counterfactual is V1.
-function nearMissAnalysis(cycles, entries, deltas, labels) {
-  const L = labels || { v1: "V1", v6: "V6" };
-  const nadirs = findNadirs(entries);
+const findNadirs = es => localExtremes(es, bg => bg <= 95, (a, b) => a < b);
+const findPeaks = es => localExtremes(es, bg => bg >= 180, (a, b) => a > b);
+function eventShift(deltas, t) {
+  const win = deltas.filter(x => x.ts >= t - 180 * MIN && x.ts < t);
+  if (win.length < 6) return null;
+  let extra = 0;
+  for (const x of win) extra += x.d * absorbedFrac((t - x.ts) / MIN);
+  if (Math.abs(extra) < 0.25) return null;
+  const isf = median(win.map(x => x.isf));
+  return { extra, isf, shiftHi: extra * isf, shiftLo: extra * isf * 0.5 };
+}
+// L: {act: the comparator's name, cf: "Boost 6.4.4"}. extra > 0 means Boost 6.4.4 would have given more.
+function nearMissAnalysis(es, deltas, L) {
   const events = [];
-  for (const nd of nadirs) {
-    const win = deltas.filter(x => x.ts >= nd.t - 180 * 60000 && x.ts < nd.t);
-    if (win.length < 6) continue;
-    let extra = 0, v6MinusV1 = 0;
-    for (const x of win) {
-      const w = absorbedFrac((nd.t - x.ts) / 60000);
-      extra += x.d * w;
-      v6MinusV1 += (x.active ? -x.d : x.d) * w;
-    }
-    if (Math.abs(extra) < 0.25) continue;
-    const activeMode = win.filter(x => x.active).length > win.length / 2;
-    const isfs = win.map(x => x.isf).sort((a, b) => a - b);
-    const isf = isfs[Math.floor(isfs.length / 2)];
-    const shiftHi = extra * isf, shiftLo = shiftHi * 0.5;
-    const projHi = nd.bg - shiftHi, projLo = nd.bg - shiftLo;
-    const pf = x => x < 40 ? "<40" : String(Math.round(x));
-    const projRange = (projHi < 40 && projLo < 40) ? "well under 40" : ("~" + pf(Math.min(projHi, projLo)) + "\u2013" + pf(Math.max(projHi, projLo)));
+  for (const nd of findNadirs(es)) {
+    const s = eventShift(deltas, nd.t);
+    if (!s) continue;
+    const projHi = nd.bg - s.shiftHi, projLo = nd.bg - s.shiftLo;
+    const pf = x => x < 40 ? "under 40" : String(Math.round(x));
+    const projRange = (projHi < 40 && projLo < 40) ? "well under 40" : "about " + pf(Math.min(projHi, projLo)) + " to " + pf(Math.max(projHi, projLo));
     let verdict = null;
-    const cf = activeMode ? L.v1 : L.v6, ran = activeMode ? L.v6 : L.v1;
-    if (extra > 0) {
-      if (nd.bg >= 54 && projHi < 54) verdict = `${ran} likely avoided a SEVERE low (${cf} pressure → ${projRange})`;
-      else if (nd.bg >= 70 && projHi < 70) verdict = `${ran} likely avoided a low (${cf} pressure → ${projRange})`;
-      else if (nd.bg < 70) verdict = `actual low — ${cf} would likely have made it worse (${projRange})`;
+    if (s.extra > 0) {
+      if (nd.bg >= 54 && projHi < 54) verdict = `${L.cf} would have pushed this towards a severe low (${projRange})`;
+      else if (nd.bg >= 70 && projHi < 70) verdict = `${L.cf} would have pushed this towards a low (${projRange})`;
+      else if (nd.bg < 70) verdict = `a real low, which ${L.cf} would likely have made deeper (${projRange})`;
     } else {
-      if (nd.bg < 70 && projLo >= 70) verdict = `${cf} would likely have avoided this low (${projRange})`;
-      else if (nd.bg < 70) verdict = `actual low — ${cf} pressure was lower (${projRange})`;
+      if (nd.bg < 70 && projLo >= 70) verdict = `${L.cf} would likely have avoided this low (${projRange})`;
+      else if (nd.bg < 70) verdict = `a real low, with less insulin from ${L.cf} (${projRange})`;
     }
     if (!verdict) continue;
-    events.push({ t: nd.t, nadir: nd.bg, extra, v6ExtraU: v6MinusV1, isf, projLo, projHi, projRange, verdict, avoided: extra > 0 && nd.bg >= 70 });
+    events.push({ t: nd.t, nadir: nd.bg, extra: s.extra, isf: s.isf, projRange, verdict, better: s.extra < 0 });
   }
   return events;
 }
-
-// ---- Counterfactual peaks: would the other engine have run higher/lower? ----
-function findPeaks(entries) {
-  const es = entries.filter(e => typeof e.sgv === "number" && e.sgv > 20)
-                    .map(e => ({ t: e.date, bg: e.sgv })).sort((a, b) => a.t - b.t);
-  const peaks = [];
-  for (let i = 2; i < es.length - 2; i++) {
-    const c = es[i];
-    if (c.bg < 180) continue;
-    if (es[i-1].bg > c.bg || es[i+1].bg > c.bg) continue;
-    if (peaks.length && c.t - peaks[peaks.length-1].t < 60*60000) {
-      if (c.bg > peaks[peaks.length-1].bg) peaks[peaks.length-1] = c;
-      continue;
-    }
-    peaks.push({ t: c.t, bg: c.bg });
-  }
-  return peaks;
-}
-
-function counterfactualPeaks(cycles, entries, deltas, labels) {
-  const L = labels || { v1: "V1", v6: "V6" };
+function counterfactualPeaks(es, deltas, L) {
   const out = [];
-  for (const pk of findPeaks(entries)) {
-    const win = deltas.filter(x => x.ts >= pk.t - 180 * 60000 && x.ts < pk.t);
-    if (win.length < 6) continue;
-    let extra = 0;
-    for (const x of win) extra += x.d * absorbedFrac((pk.t - x.ts) / 60000);
-    if (Math.abs(extra) < 0.25) continue;
-    const activeMode = win.filter(x => x.active).length > win.length / 2;
-    const isfs = win.map(x => x.isf).sort((a, b) => a - b);
-    const isf = isfs[Math.floor(isfs.length / 2)];
-    const shiftHi = extra * isf, shiftLo = shiftHi * 0.5;
-    const projHi = pk.bg - shiftHi, projLo = pk.bg - shiftLo;
-    const cf = activeMode ? L.v1 : L.v6, ran = activeMode ? L.v6 : L.v1;
-    const rng = "~" + Math.round(Math.min(projHi, projLo)) + "\u2013" + Math.round(Math.max(projHi, projLo));
-    let verdict;
-    if (extra < 0)
-      verdict = `${ran} likely reduced this high — ${cf} would have peaked ${rng}`;
-    else
-      verdict = `${cf} would likely have peaked lower (${rng}) — ${ran} traded peak height for descent safety; check the lows panel`;
-    out.push({ t: pk.t, peak: pk.bg, extra, isf, projRange: rng, verdict, reduced: extra < 0 });
+  for (const pk of findPeaks(es)) {
+    const s = eventShift(deltas, pk.t);
+    if (!s) continue;
+    const a = pk.bg - s.shiftHi, b = pk.bg - s.shiftLo;
+    const rng = "about " + Math.round(Math.min(a, b)) + " to " + Math.round(Math.max(a, b));
+    const verdict = s.extra > 0
+      ? `${L.cf} would likely have peaked lower (${rng}); check the lows above for the cost`
+      : `${L.cf} gave less insulin here and would likely have peaked higher (${rng})`;
+    out.push({ t: pk.t, peak: pk.bg, extra: s.extra, isf: s.isf, projRange: rng, verdict, better: s.extra > 0 });
   }
   return out;
 }
-
-// ---- Lever hints: map observed patterns to the user-adjustable Boost settings ----
-function leverHints(model, cycles, activeMode, labels) {
-  const L = labels || { v1: "V1", v6: "V6" };
-  const hints = [];
-  const eps = model.episodes || [];
-  // sharp onset helper: max BG step in the first 30 min of the episode
-  const sharp = e => {
-    const c2 = (e.cycles || []).filter(c => c.bg !== null && c.ts <= e.onsetT + 30*60000).map(c => c.bg);
-    for (let i = 1; i < c2.length; i++) if (c2[i] - c2[i-1] >= 8) return true;
-    return false;
-  };
-  // 1. slow confirm on sharp meals → fast-carb confirm
-  const slow = eps.filter(e => e.peakBg >= 200 && e.confirmLatencyMin !== null && e.confirmLatencyMin >= 25 && sharp(e));
-  if (slow.length >= 2)
-    hints.push({ lever: "Fast-carb confirm (Advanced)", dir: "enable / review",
-      why: `${slow.length} sharp rises peaked ≥200 with CONFIRMED arriving ≥25 min after onset (median ${median(slow.map(e=>e.confirmLatencyMin))} min). The fast path confirms sharp+accelerating rises in one cycle.` });
-  // 2. confirmed cap binding. Each shot is tested against the cap in force when it fired, and only
-  //    a cap at or above today's counts: a clip at a cap the user has since raised says nothing now.
-  const fc = cycles.filter(c => c.fcap !== null).pop();
-  if (fc) {
-    const clipped = eps.filter(e => e.commitShot !== null && e.commitCap !== null && e.commitCap >= fc.fcap &&
-      e.commitShot >= 0.95 * e.commitCap && e.peakBg >= 200);
-    if (clipped.length >= 2)
-      hints.push({ lever: "Confirmed cap (U)", dir: "consider a modest raise",
-        why: `${clipped.length} commit-shots were clipped at the cap (now ${fc.fcap}U) on episodes that still peaked ≥200.` });
-  }
-  // 3. committed cap binding while still rising high (same per-cycle rule as 2). From 6.3.0 the
-  //    committed cap also holds RECOVERING, so those cycles count only when the data says 6.3.0+.
-  const cc = cycles.filter(c => c.ccap !== null).pop();
-  if (cc) {
-    const capped = s => s === "COMMITTED" || (model.at63 === true && s === "RECOVERING");
-    const pinned = cycles.filter(c => capped(c.state) && c.fd !== null && c.ccap !== null && c.ccap >= cc.ccap &&
-      c.fd >= 0.95 * c.ccap && (c.bg || 0) > 180);
-    if (pinned.length >= 4)
-      hints.push({ lever: "Committed cap (U)", dir: "consider a modest raise",
-        why: `${pinned.length} ${model.at63 === true ? "COMMITTED or RECOVERING" : "COMMITTED holding"} cycles were pinned at the cap (now ${cc.ccap}U) while BG was above 180.` });
-  }
-  // 4. events where V6's dosing was the low-side pressure → gentler V6 (v6ExtraU is the
-  //    absorbed V6-minus-V1 insulin before the nadir, computed per-cycle — mode-independent)
-  const v6Pressure = (model.nearMiss || []).filter(e => e.v6ExtraU > 0.2 && e.nadir < 80);
-  if (v6Pressure.length >= 1)
-    hints.push({ lever: "Aggression ↓ or Hypo Caution ↑", dir: "gentler",
-      why: `${v6Pressure.length} low/near-low event(s) where ${L.v6}'s extra dosing was the low-side pressure — see the lows panel for the occasions.` });
-  // 5. maxIOB clamp binding during highs
-  const iobClamp = cycles.filter(c => (c.gates || "").includes("maxIOB") && (c.bg || 0) > 200).length;
-  if (iobClamp >= 3)
-    hints.push({ lever: "Max IOB", dir: "review (safety setting — small steps)",
-      why: `the maxIOB clamp was the binding constraint on ${iobClamp} cycles while BG was above 200.` });
-  // 5b. mid-meal dose "strangling" the composed brake-floor would fix → enable IF hypo-safe.
-  //     boostV5_floorWouldAdd logs exactly where the shadow floor would have added dose; the SAME 14d
-  //     hypo-gate the engine enforces (TBR<63<2.0% AND TBR<70<3.5%) decides eligibility here, so the
-  //     hint only suggests the floor when the engine would actually let it engage.
-  const floorC = cycles.filter(c => c.floorWouldAdd !== null && c.floorWouldAdd > 0.05);
-  const gl = model.gly;
-  if (floorC.length >= 4 && gl && gl.below63 != null) {
-    const totalWould = floorC.reduce((a, c) => a + c.floorWouldAdd, 0);
-    const hypoSafe = gl.below63 < 2.0 && gl.below70 < 3.5;
-    hints.push(hypoSafe
-      ? { lever: "Composed brake-floor (Advanced)", dir: "eligible — consider enabling",
-          why: `${floorC.length} cycles where the soft-brake stack collapsed the dose to ~0 mid-meal (shadow floor would have added ${fmt2(totalWould)}U total). Your low exposure (TBR<63 ${gl.below63.toFixed(1)}%, <70 ${gl.below70.toFixed(1)}%) is under the safety gate, so the floor may engage.` }
-      : { lever: "Composed brake-floor (Advanced)", dir: "not eligible yet",
-          why: `${floorC.length} cycles showed the mid-meal dose collapse the floor targets, but your low exposure (TBR<63 ${gl.below63.toFixed(1)}%, <70 ${gl.below70.toFixed(1)}%) is over the gate (needs <2.0% AND <3.5%) — the floor stays suppressed until it drops.` });
-  }
-  // 5c. confirm blocked by the dose-adequacy gate (not a score fade) → caps too low for the meal.
-  const gatedBlocked = cycles.filter(c => c.confirmGate === "blocked").length;
-  if (gatedBlocked >= 3)
-    hints.push({ lever: "Confirmed / Committed cap (U)", dir: "review — the confirm gate is blocking",
-      why: `${gatedBlocked} confirm-eligible cycles were blocked by the dose-adequacy gate (the prospective shot fell below the confirm floor) — the meal was recognised but the caps held the shot back.` });
-  // 6. nights running high while V6 held back
-  const nightHi = model.night && model.night.n > 24 && model.gly && model.night.v6 < model.night.v1 - 1.0;
-  if (nightHi)
-    hints.push({ lever: "Night mode window / basal profile", dir: "review",
-      why: `overnight, ${L.v6} decided ${fmt2(model.night.v1 - model.night.v6)}U less than ${L.v1} (by design — the night gate). If nights run high, the fix is the night window end or basal, not Boost aggression.` });
-  // 7. nothing binding → profile, not Boost
-  const bigPeaks = eps.filter(e => e.peakBg >= 220).length;
-  if (bigPeaks >= 3 && hints.length === 0)
-    hints.push({ lever: "Profile (ISF / basal / CR)", dir: "look outside Boost",
-      why: `${bigPeaks} peaks ≥220 with no Boost cap or gate binding — the engine delivered what its budget allowed, which points at profile strength rather than Boost settings.` });
-  return hints;
-}
-function median(a){ const s=a.slice().sort((x,y)=>x-y); return s.length? s[Math.floor(s.length/2)] : 0; }
-function fmt2(x){ return (Math.round(x*100)/100).toFixed(2); }
-
-// ---- Self-consistent counterfactual deltas (ONE model used by the daily series AND the
-// low/high event windows) ----
-// Two corrections over the naive sum-of-intents, both validated against a user's REAL V1-era data:
-//  1. IOB FEEDBACK LEDGER: each logged intent was computed against the ACTUAL delivered IOB. Had
-//     the other engine delivered its earlier (different) doses, its later intents would shrink
-//     ~1:1 with the counterfactual insulin still unabsorbed (and grow when it is BEHIND — so V1
-//     catches up after a V6 commit-shot). Without this the projection compounds absurdly.
-//  2. LGS GATE: further counterfactual insulin suspends once projected BG ≤ 90 (the engine would
-//     have zero-temped / failed minGuard, not kept dosing into a low).
-function counterfactualDeltas(cycles) {
-  const raw = [];
-  for (const c of cycles) {
-    const p = pairDoses(c);
-    if (!p || !c.isf) continue;
-    raw.push({ ts: c.ts, bg: c.bg, isf: c.isf, active: c.active,
-               other: c.active ? p.v1 : p.v6, actual: c.active ? p.v6 : p.v1 });
-  }
-  raw.sort((a, b) => a.ts - b.ts);
-  const out = [];
-  for (let j = 0; j < raw.length; j++) {
-    let outstanding = 0, shift = 0;
-    for (let i = out.length - 1; i >= 0; i--) {
-      const dt = (raw[j].ts - out[i].ts) / 60000;
-      if (dt >= 300) break;
-      const af = absorbedFrac(dt);
-      outstanding += out[i].d * (1 - af);           // counterfactual insulin still on board
-      shift += out[i].d * out[i].isf * af;          // BG shift already realised
-    }
-    const r = raw[j];
-    const cfIntent = Math.max(0, r.other - outstanding);   // feedback: ahead → wants less; behind → wants more
-    let d = cfIntent - r.actual;
-    const cfBg = (r.bg !== null ? r.bg : 120) - shift;
-    if (cfBg <= 90 && d > 0) d = 0;                        // LGS gate: no further counterfactual SMBs into a low
-    // NOTE: no zero-temp basal credit — tried and it oscillates (5h absorption tail + threshold
-    // gating rings). Its absence is one reason the low-side projection OVERSTATES; see the banner.
-    out.push({ ts: r.ts, d, isf: r.isf, active: r.active });
-  }
-  return out;
-}
-
-function counterfactualSeries(entries, cycles) {
-  const pre = counterfactualDeltas(cycles);
-  const es = entries.filter(e => typeof e.sgv === "number" && e.sgv > 20).sort((a, b) => a.date - b.date);
-  let lo = 0; const out = [];
-  for (const e of es) {
-    while (lo < pre.length && pre[lo].ts < e.date - 300 * 60000) lo++;
-    let shift = 0;
-    for (let i = lo; i < pre.length && pre[i].ts < e.date; i++)
-      shift += pre[i].d * pre[i].isf * absorbedFrac((e.date - pre[i].ts) / 60000);
-    out.push({ t: e.date, bg: e.sgv, cf: e.sgv - shift });
-  }
-  return out;
-}
-
-function quantile(a, p) {
-  if (!a.length) return null;
-  const s = a.slice().sort((x, y) => x - y);
-  return s[Math.min(s.length - 1, Math.floor(p * s.length))];
-}
-
-// 30-min time-of-day bins (LOCAL time) of any series value
-function agpBins(series, get, binMin = 30) {
-  const nb = Math.round(1440 / binMin);
-  const bins = Array.from({ length: nb }, () => []);
-  for (const s of series) {
-    const d = new Date(s.t);
-    bins[Math.floor((d.getHours() * 60 + d.getMinutes()) / binMin)].push(get(s));
-  }
-  return bins.map(a => ({ p25: quantile(a, 0.25), p50: quantile(a, 0.5), p75: quantile(a, 0.75), n: a.length }));
-}
-
-// Mean CUMULATIVE dose per engine vs time-from-onset, averaged across all meal episodes.
-// This is the "how does dosing differ over a meal, on average" curve: V6's shape is
-// hold → commit-shot step → taper; V1's is a steadier ramp.
-function mealDoseCurves(episodes) {
+// Mean cumulative dose of each system against minutes from the start of a rise.
+function mealDoseCurves(episodes, rows) {
   const LO = -30, HI = 180, BIN = 5, nb = (HI - LO) / BIN + 1;
-  const sum1 = new Array(nb).fill(0), sum6 = new Array(nb).fill(0), cnt = new Array(nb).fill(0);
+  const sA = new Array(nb).fill(0), sR = new Array(nb).fill(0), cnt = new Array(nb).fill(0);
   const st = Array.from({ length: nb }, () => ({}));
+  const out = [];
   for (const ep of episodes) {
-    let c1 = 0, c6 = 0;
+    const win = rows.filter(r => r.ts >= ep.onsetT + LO * MIN && r.ts <= ep.onsetT + HI * MIN);
+    if (!win.length) continue;
+    let ca = 0, cr = 0;
     const covered = new Array(nb).fill(null);
-    const cyc = (ep.cycles || []).slice().sort((a, b) => a.ts - b.ts);
-    for (const c of cyc) {
-      const off = (c.ts - ep.onsetT) / 60000;
-      if (off < LO || off > HI) continue;
-      const b = Math.round((off - LO) / BIN);
-      const p = pairDoses(c);
-      if (p) { c1 += p.v1; c6 += p.v6; }
-      covered[b] = { c1, c6 };
-      if (c.state) st[b][c.state] = (st[b][c.state] || 0) + 1;
+    for (const r of win) {
+      const b = Math.round(((r.ts - ep.onsetT) / MIN - LO) / BIN);
+      ca += r.actual; cr += r.replay;
+      covered[b] = { ca, cr };
+      if (r.state) st[b][r.state] = (st[b][r.state] || 0) + 1;
     }
-    let last = null;                                  // carry cumulative forward across gaps
+    let last = null;
     for (let b = 0; b < nb; b++) { if (covered[b]) last = covered[b]; else if (last) covered[b] = last; }
-    for (let b = 0; b < nb; b++) if (covered[b]) { sum1[b] += covered[b].c1; sum6[b] += covered[b].c6; cnt[b]++; }
+    for (let b = 0; b < nb; b++) if (covered[b]) { sA[b] += covered[b].ca; sR[b] += covered[b].cr; cnt[b]++; }
+    out.push({ ...ep, actual: ca, replay: cr });
   }
   return {
-    LO, HI, BIN, n: Math.max(0, ...cnt),
-    v1: sum1.map((v, i) => cnt[i] ? v / cnt[i] : null),
-    v6: sum6.map((v, i) => cnt[i] ? v / cnt[i] : null),
+    LO, HI, BIN, n: Math.max(0, ...cnt), episodes: out,
+    act: sA.map((v, i) => cnt[i] ? v / cnt[i] : null), rep: sR.map((v, i) => cnt[i] ? v / cnt[i] : null),
     modal: st.map(o => { let best = null, bn = 0; for (const k in o) if (o[k] > bn) { bn = o[k]; best = k; } return best; })
   };
 }
-
-// Consensus CGM bands for the standard TIR bar
-function tirBands(entries) {
-  const v = entries.map(e => e.sgv).filter(x => typeof x === "number" && x > 20);
-  const n = v.length || 1;
-  const pc = f => 100 * v.filter(f).length / n;
-  return {
-    vlow: pc(x => x < 54), low: pc(x => x >= 54 && x < 70), inR: pc(x => x >= 70 && x <= 180),
-    high: pc(x => x > 180 && x <= 250), vhigh: pc(x => x > 250)
-  };
+function doseTotals(rows) {
+  const sum = f => rows.reduce((a, r) => a + f(r), 0);
+  return { n: rows.length, act: sum(r => r.actual), rep: sum(r => r.replay),
+    repMoreN: rows.filter(r => r.replay - r.actual > 0.1).length, actMoreN: rows.filter(r => r.actual - r.replay > 0.1).length };
 }
 
-// Glycaemia of the PROJECTED other-engine series — the stat that shows what medians hide
-function cfGlycaemia(cfSeries) {
-  const v = cfSeries.map(x => x.cf).filter(x => isFinite(x));
-  const a = cfSeries.map(x => x.bg);
-  const n = v.length || 1;
-  const pc = (arr, f) => 100 * arr.filter(f).length / (arr.length || 1);
-  return {
-    below70: pc(v, x => x < 70), below54: pc(v, x => x < 54), tir: pc(v, x => x >= 70 && x <= 180),
-    actBelow70: pc(a, x => x < 70), actBelow54: pc(a, x => x < 54)
+/* ---- 12. Boost 6.4.4 at work, read from suggested.boost ---- */
+const PRIMER_RAISES = ["primer_bolus", "primer_temp"];
+function boostAtWork(cycles, es) {
+  const use = cycles.filter(c => c.boost);
+  const count = f => { const o = {}; for (const c of use) { const k = f(c); if (k) o[k] = (o[k] || 0) + 1; } return o; };
+  const states = count(c => c.boost.meal && c.boost.meal.state);
+  const closedBy = count(c => c.boost.gate && c.boost.gate.open === false ? (c.boost.gate.closedBy || "closed") : null);
+  const limitedBy = count(c => c.boost.dose ? c.boost.dose.limitedBy : null);
+  const confirms = use.filter(c => c.boost.meal && c.boost.meal.state === "CONFIRMED" && c.boost.meal.ageCycles === 0);
+  const shots = confirms.map(c => numOrNull(c.boost.dose && c.boost.dose.proposedSmbU)).filter(x => x !== null);
+  const primed = use.filter(c => c.boost.dose && Array.isArray(c.boost.dose.raisedBy) && c.boost.dose.raisedBy.some(x => PRIMER_RAISES.indexOf(x) >= 0));
+  const days = use.length ? Math.max((use[use.length - 1].ts - use[0].ts) / DAY, 1 / 288) : 0;
+  const eps = es ? detectEpisodes(es).map(e => {
+    const win = use.filter(c => c.ts >= e.onsetT - 15 * MIN && c.ts <= e.endT);
+    const conf = win.find(c => c.boost.meal && c.boost.meal.state === "CONFIRMED");
+    return { ...e, cycles: win, confirmLatencyMin: conf ? Math.round((conf.ts - e.onsetT) / MIN) : null,
+      capped: win.some(c => c.boost.dose && c.boost.dose.limitedBy === "confirmed_cap") };
+  }).filter(e => e.cycles.length) : [];
+  return { n: use.length, days, states, closedBy, limitedBy, confirms: confirms.length, shots,
+    primer: { cycles: primed.length, perDay: days ? primed.length / days : null }, episodes: eps,
+    levers: boostLevers(use, eps) };
+}
+function boostLevers(use, eps) {
+  const hints = [];
+  const lim = (c, set) => c.boost.dose && set.indexOf(c.boost.dose.limitedBy) >= 0;
+  const bg = c => (c.boost.glucose && c.boost.glucose.bg) || 0;
+  const sharp = e => {
+    const v = e.cycles.filter(c => c.ts <= e.onsetT + 30 * MIN).map(bg);
+    for (let i = 1; i < v.length; i++) if (v[i] - v[i - 1] >= 8) return true;
+    return false;
   };
+  const slow = eps.filter(e => e.peakBg >= 200 && e.confirmLatencyMin !== null && e.confirmLatencyMin >= 25 && sharp(e));
+  if (slow.length >= 2)
+    hints.push({ lever: "Fast-carb confirm (Advanced)", dir: "turn on, or check it is on",
+      why: `${slow.length} sharp rises went to 200 or more, and Boost confirmed the meal 25 minutes or more after the rise started (median ${median(slow.map(e => e.confirmLatencyMin))} min).` });
+  const clipped = eps.filter(e => e.capped && e.peakBg >= 200);
+  if (clipped.length >= 2)
+    hints.push({ lever: "Confirmed dose cap (U)", dir: "think about a small raise",
+      why: `${clipped.length} meals where the confirmed dose was held at the cap still went to 200 or more.` });
+  const pinned = use.filter(c => lim(c, ["committed_cap"]) && bg(c) > 180);
+  if (pinned.length >= 4)
+    hints.push({ lever: "Committed dose cap (U)", dir: "think about a small raise",
+      why: `${pinned.length} cycles were held at the committed cap while glucose was above 180.` });
+  const iob = use.filter(c => lim(c, ["max_iob", "max_iob_headroom"]) && bg(c) > 200);
+  if (iob.length >= 3)
+    hints.push({ lever: "Boost Max IOB or Max IOB for SMB", dir: "review (a safety setting, small steps only)",
+      why: `the insulin on board limit decided the dose on ${iob.length} cycles while glucose was above 200.` });
+  const big = eps.filter(e => e.peakBg >= 220).length;
+  if (big >= 3 && !hints.length)
+    hints.push({ lever: "Profile (ISF, basal, carb ratio)", dir: "look outside Boost",
+      why: `${big} peaks of 220 or more with no Boost cap or limit deciding the dose. That points at the profile rather than at Boost settings.` });
+  return hints;
+}
+
+/* ---- 13. Everything together ---- */
+// data: {entries, ds, treatments, profiles}; form: settings typed on the page (or null).
+function analyseAll(data, form) {
+  const es = cleanEntries(data.entries);
+  const cycles = buildCycles(data.ds);
+  const known = cycles.filter(c => c.sys !== "unknown");
+  const eras = buildEras(known.map(c => ({ ts: c.ts, sys: c.sys })));
+  const pick = chooseComparator(eras);
+  const tr = prepareTreatments(data.treatments);
+  const profileAt = makeProfileLookup(data.profiles);
+  const from = es.length ? es[0].t : (cycles.length ? cycles[0].ts : 0);
+  const to = es.length ? es[es.length - 1].t + 5 * MIN : (cycles.length ? cycles[cycles.length - 1].ts : 0);
+  const tddAt = makeTddLookup(tr, from, to, profileAt);
+  const ctx = { es, profileAt, tddAt, carbs: tr.carbs };
+  const found = newestBoostSettings(cycles);
+  const mmolUser = (data.profiles || []).some(p => p && p.store && Object.values(p.store).some(x => /mmol/i.test(String(x && x.units))));
+  const mapped = mapSettings(found ? found.raw : null, mmolUser);
+  const s = Object.assign({}, mapped.settings, form || {});
+  // The period's own cycles: a short run of another system inside it is left out.
+  const inEra = e => known.filter(c => c.sys === e.sys && c.ts >= e.from && c.ts <= e.to);
+  const model = { eras, pick, unknownN: cycles.length - known.length, settings: s, settingsFound: found,
+    unmapped: mapped.unmapped, profileMissing: !(data.profiles || []).some(p => p && p.store) };
+
+  if (pick.comparator && pick.boostEra) {
+    const w = outcomeWindows(pick.comparator, pick.boostEra);
+    model.outcomesShort = w.nDays < 1;   // under a day, the time of day decides the figures
+    if (!model.outcomesShort) model.outcomes = { w, cmp: periodOutcomes(es, tr, w.cmp.from, w.cmp.to, profileAt),
+      boost: periodOutcomes(es, tr, w.boost.from, w.boost.to, profileAt) };
+  }
+  if (pick.boostEra) {
+    const bc = inEra(pick.boostEra);
+    const rep = replayCycles(bc, ctx, s);
+    model.fidelity = fidelitySummary(rep.rows);
+    model.work = boostAtWork(bc, es.filter(e => e.t >= pick.boostEra.from && e.t <= pick.boostEra.to));
+  }
+  if (pick.comparator) {
+    const cc = inEra(pick.comparator);
+    const att = attributeAutoBoluses(cc, tr.bol);
+    const fromTreatments = tr.bol.some(b => b.auto && b.ts >= pick.comparator.from && b.ts <= pick.comparator.to);
+    const rep = replayCycles(cc, ctx, s);
+    const idx = new Map(cc.map((c, i) => [c, i]));
+    const rows = rep.rows.map(r => Object.assign(r, { actual: fromTreatments ? att[idx.get(r.cycle)] : (r.cycle.units || 0) }));
+    const L = { act: pick.comparator.sys, cf: BOOST_644 };
+    const ces = es.filter(e => e.t >= pick.comparator.from && e.t <= pick.comparator.to);
+    const deltas = counterfactualDeltas(rows);
+    const series = counterfactualSeries(ces, deltas);
+    const eps = detectEpisodes(ces);
+    const days = rows.length ? Math.max((rows[rows.length - 1].ts - rows[0].ts) / DAY, 1 / 288) : 0;
+    model.cf = { L, rows, skipped: rep.skipped, cycles: cc.length, fromTreatments, days,
+      totals: doseTotals(rows), night: doseTotals(rows.filter(r => r.night)), day: doseTotals(rows.filter(r => !r.night)),
+      meal: doseTotals(rows.filter(r => eps.some(e => r.ts >= e.onsetT - 15 * MIN && r.ts <= e.endT))),
+      deltas: rows.map(r => r.replay - r.actual), netDiff: deltas.reduce((a, x) => a + x.d, 0), mealDose: mealDoseCurves(eps, rows),
+      gly: glycaemia(ces), tirBands: tirBands(ces),
+      dailyAgp: { act: agpBins(series, x => x.bg), cf: agpBins(series, x => x.cf) },
+      nearMiss: nearMissAnalysis(ces, deltas, L), cfPeaks: counterfactualPeaks(ces, deltas, L) };
+  }
+  return model;
 }
 
 /* =============================== ENDCORE =============================== */
@@ -907,59 +1002,61 @@ function cfGlycaemia(cfSeries) {
 async function nsGet(base, token, path, params) {
   const q = new URLSearchParams({ ...params, token });
   const r = await fetch(`${base}/api/v1/${path}?${q}`, { headers: { Accept: "application/json" } });
-  if (r.status === 401 || r.status === 403) throw new Error("Nightscout rejected the token (401/403). Check the token and that it has read access.");
+  if (r.status === 401 || r.status === 403) throw new Error("Nightscout did not accept the token (401/403). Check the token and that it can read.");
   if (!r.ok) throw new Error(`Nightscout returned HTTP ${r.status} for ${path}.`);
   return r.json();
 }
-
+// Pages backwards through one collection on its time field.
+async function pageBack(base, token, path, field, since, first, nextLt, label, progress) {
+  const out = [];
+  let lt = first;
+  for (let p = 0; p < 400; p++) {
+    const batch = await nsGet(base, token, path, { count: 1000, [`find[${field}][$gte]`]: since, [`find[${field}][$lt]`]: lt });
+    out.push(...batch);
+    progress(`Reading ${label}: ${out.length}`);
+    if (batch.length < 1000) break;
+    const next = nextLt(batch);
+    if (next === lt) break;
+    lt = next;
+  }
+  return out;
+}
 async function fetchAll(base, token, sinceMs, progress) {
-  // entries: page backwards on date(ms)
-  const entries = [];
-  let lt = Date.now() + 60000;
-  for (let p = 0; p < 60; p++) {
-    const batch = await nsGet(base, token, "entries/sgv.json",
-      { count: 1000, "find[date][$gte]": sinceMs, "find[date][$lt]": lt });
-    entries.push(...batch);
-    progress(`Fetching BG… ${entries.length} readings`);
-    if (batch.length < 1000) break;
-    lt = Math.min(...batch.map(e => e.date));
-  }
-  // devicestatus: page backwards on created_at (ISO)
-  const ds = [];
-  let ltIso = new Date(Date.now() + 60000).toISOString();
-  const sinceIso = new Date(sinceMs).toISOString();
-  for (let p = 0; p < 120; p++) {
-    const batch = await nsGet(base, token, "devicestatus.json",
-      { count: 1000, "find[created_at][$gte]": sinceIso, "find[created_at][$lt]": ltIso });
-    ds.push(...batch);
-    progress(`Fetching device status… ${ds.length} records`);
-    if (batch.length < 1000) break;
-    ltIso = batch.map(d => d.created_at).sort()[0];
-  }
-  entries.sort((a, b) => a.date - b.date);
-  return { entries, ds };
+  const nowMs = Date.now() + 60000, sinceIso = new Date(sinceMs).toISOString(), nowIso = new Date(nowMs).toISOString();
+  const oldestIso = b => b.map(d => d.created_at).filter(Boolean).sort()[0];
+  const entries = await pageBack(base, token, "entries/sgv.json", "date", sinceMs, nowMs,
+    b => Math.min(...b.map(e => e.date)), "sensor readings", progress);
+  const ds = await pageBack(base, token, "devicestatus.json", "created_at", sinceIso, nowIso, oldestIso, "loop records", progress);
+  const treatments = await pageBack(base, token, "treatments.json", "created_at", sinceIso, nowIso, oldestIso, "treatments", progress);
+  progress("Reading profiles");
+  const profiles = await nsGet(base, token, "profile.json", { count: 1000 });
+  return { entries, ds, treatments, profiles: Array.isArray(profiles) ? profiles : [] };
 }
 
 /* ------------------------------ rendering ----------------------------- */
 const $ = id => document.getElementById(id);
 const fmtU = x => (Math.round(x * 100) / 100).toFixed(2);
-const mmol = mgdl => (mgdl / 18.016).toFixed(1);
+const mmol = mgdl => (mgdl / MGDL_PER_MMOL).toFixed(1);
+const show = (id, on) => { $(id).style.display = on ? "block" : "none"; };
+const dateStr = t => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const whenStr = t => { const d = new Date(t); return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) +
+  " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+const signed = (x, dp, unit) => x === null || !isFinite(x) ? "n/a" : (x > 0 ? "+" : x < 0 ? "-" : "") + Math.abs(x).toFixed(dp) + (unit || "");
+const table = rows => rows.map((r, i) =>
+  `<tr>${r.map((c, j) => `<t${i ? "d" : "h"}${j ? ' class="num"' : ""}>${c}</t${i ? "d" : "h"}>`).join("")}</tr>`).join("");
 
-function stat(k, v, cls = "", sub = "") {
-  return `<div class="stat ${cls}"><div class="k">${k}</div><div class="v">${v}${sub ? ` <small>${sub}</small>` : ""}</div></div>`;
+function stat(k, v, cls, sub) {
+  return `<div class="stat ${cls || ""}"><div class="k">${k}</div><div class="v">${v}${sub ? ` <small>${sub}</small>` : ""}</div></div>`;
 }
 
 function drawHist(canvas, deltas) {
   const edges = [-Infinity, -1, -0.5, -0.2, -0.05, 0.05, 0.2, 0.5, 1, Infinity];
-  const labels = ["<−1", "−1..−.5", "−.5..−.2", "−.2..−.05", "≈0", ".05...2", ".2...5", ".5..1", ">1"];
+  const labels = ["< -1", "-1 to -.5", "-.5 to -.2", "-.2 to -.05", "about 0", ".05 to .2", ".2 to .5", ".5 to 1", "> 1"];
   const bins = new Array(labels.length).fill(0);
-  for (const d of deltas) for (let i = 0; i < labels.length; i++)
-    if (d > edges[i] && d <= edges[i + 1]) { bins[i]++; break; }
-  const ctx = canvas.getContext("2d");
-  const W = canvas.width, H = canvas.height;
+  for (const d of deltas) for (let i = 0; i < labels.length; i++) if (d > edges[i] && d <= edges[i + 1]) { bins[i]++; break; }
+  const ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height;
   ctx.clearRect(0, 0, W, H);
-  const max = Math.max(...bins, 1);
-  const bw = W / labels.length;
+  const max = Math.max(...bins, 1), bw = W / labels.length;
   ctx.font = "12px system-ui"; ctx.textAlign = "center";
   bins.forEach((b, i) => {
     const h = (H - 46) * b / max;
@@ -974,323 +1071,303 @@ function drawHist(canvas, deltas) {
 const STATE_COLORS = { IDLE: "#475569", OBSERVING: "#eab308", CONFIRMED: "#ef4444", COMMITTED: "#f97316", RECOVERING: "#3b82f6" };
 
 function drawMealDose(canvas, md) {
-  const ctx = canvas.getContext("2d");
-  const W = canvas.width, H = canvas.height;
+  const ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height;
   ctx.clearRect(0, 0, W, H);
-  const nb = md.v1.length;
-  const X = i => 46 + (W - 58) * i / (nb - 1);
-  const vals = md.v1.concat(md.v6).filter(x => x !== null);
-  if (!vals.length || md.n === 0) { ctx.fillStyle = "#9aa0ad"; ctx.font = "13px system-ui"; ctx.fillText("No meal episodes with paired dosing in this window", 60, 40); return; }
-  const vMax = Math.max(0.5, ...vals) * 1.1;
-  const chartH = H - 66;
-  const Y = v => 10 + chartH * (1 - v / vMax);
-  // shaded gap between the curves: cyan where V6 ahead, amber where V1 ahead
+  const nb = md.act.length, X = i => 46 + (W - 58) * i / (nb - 1);
+  const vals = md.act.concat(md.rep).filter(x => x !== null);
+  if (!vals.length || md.n === 0) { ctx.fillStyle = "#9aa0ad"; ctx.font = "13px system-ui"; ctx.fillText("No meal rises with replayed cycles in this period", 60, 40); return; }
+  const vMax = Math.max(0.5, ...vals) * 1.1, chartH = H - 66, Y = v => 10 + chartH * (1 - v / vMax);
   for (let i = 0; i < nb - 1; i++) {
-    const a1 = md.v1[i], a6 = md.v6[i], b1 = md.v1[i + 1], b6 = md.v6[i + 1];
+    const a1 = md.act[i], a6 = md.rep[i], b1 = md.act[i + 1], b6 = md.rep[i + 1];
     if (a1 === null || a6 === null || b1 === null || b6 === null) continue;
-    ctx.beginPath();
-    ctx.moveTo(X(i), Y(a6)); ctx.lineTo(X(i + 1), Y(b6));
-    ctx.lineTo(X(i + 1), Y(b1)); ctx.lineTo(X(i), Y(a1));
-    ctx.closePath();
+    ctx.beginPath(); ctx.moveTo(X(i), Y(a6)); ctx.lineTo(X(i + 1), Y(b6)); ctx.lineTo(X(i + 1), Y(b1)); ctx.lineTo(X(i), Y(a1)); ctx.closePath();
     ctx.fillStyle = (a6 + b6) / 2 >= (a1 + b1) / 2 ? "rgba(0,212,255,0.16)" : "rgba(234,179,8,0.18)";
     ctx.fill();
   }
-  // the two cumulative curves
-  for (const [arr, col] of [[md.v1, "#94a3b8"], [md.v6, "#00d4ff"]]) {
+  for (const [arr, col] of [[md.act, "#94a3b8"], [md.rep, "#00d4ff"]]) {
     ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); let started = false;
-    for (let i = 0; i < nb; i++) {
-      if (arr[i] === null) { started = false; continue; }
-      const f = started ? "lineTo" : "moveTo"; ctx[f](X(i), Y(arr[i])); started = true;
-    }
+    for (let i = 0; i < nb; i++) { if (arr[i] === null) { started = false; continue; } ctx[started ? "lineTo" : "moveTo"](X(i), Y(arr[i])); started = true; }
     ctx.stroke();
   }
   ctx.lineWidth = 1;
-  // onset line
   const onsetI = Math.round(-md.LO / md.BIN);
-  ctx.strokeStyle = "#64748b"; ctx.setLineDash([3, 3]); ctx.beginPath();
-  ctx.moveTo(X(onsetI), 10); ctx.lineTo(X(onsetI), H - 40); ctx.stroke(); ctx.setLineDash([]);
-  // modal state ribbon
+  ctx.strokeStyle = "#64748b"; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X(onsetI), 10); ctx.lineTo(X(onsetI), H - 40); ctx.stroke(); ctx.setLineDash([]);
   const rY = H - 36;
   for (let i = 0; i < nb; i++) if (md.modal[i]) {
     ctx.fillStyle = STATE_COLORS[md.modal[i]] || "#333";
     ctx.fillRect(X(i) - (W - 58) / (nb - 1) / 2, rY, (W - 58) / (nb - 1) + 1, 9);
   }
-  // axes
   ctx.fillStyle = "#9aa0ad"; ctx.font = "11px system-ui"; ctx.textAlign = "right";
   [0, vMax / 2, vMax].forEach(v => ctx.fillText(v.toFixed(1) + "U", 42, Y(v) + 4));
   ctx.textAlign = "center";
-  for (let t = md.LO; t <= md.HI; t += 30)
-    ctx.fillText((t > 0 ? "+" : "") + t + "m", X((t - md.LO) / md.BIN), H - 8);
-  ctx.textAlign = "left";
-  ctx.fillText(`${md.n} meals averaged`, 50, 20);
+  for (let t = md.LO; t <= md.HI; t += 30) ctx.fillText((t > 0 ? "+" : "") + t + "m", X((t - md.LO) / md.BIN), H - 8);
+  ctx.textAlign = "left"; ctx.fillText(`${md.n} meals averaged`, 50, 20);
 }
 
 function drawDailyAgp(canvas, act, cf) {
-  const ctx = canvas.getContext("2d");
-  const W = canvas.width, H = canvas.height;
+  const ctx = canvas.getContext("2d"), W = canvas.width, H = canvas.height;
   ctx.clearRect(0, 0, W, H);
-  const nb = act.length;
-  const X = i => 44 + (W - 56) * i / (nb - 1);
+  const nb = act.length, X = i => 44 + (W - 56) * i / (nb - 1);
   const vals = act.flatMap(b => [b.p25, b.p75]).concat(cf.map(b => b.p50)).filter(x => x !== null);
   if (!vals.length) return;
   const vMax = Math.max(200, ...vals) + 10, vMin = Math.max(40, Math.min(...vals) - 10);
   const Y = v => 10 + (H - 44) * (1 - (v - vMin) / (vMax - vMin));
-  // guides 70 / 180
-  for (const g of [70, 180]) {
-    ctx.strokeStyle = g === 70 ? "#4a3535" : "#513a3a"; ctx.setLineDash([4, 4]);
-    ctx.beginPath(); ctx.moveTo(44, Y(g)); ctx.lineTo(W - 12, Y(g)); ctx.stroke(); ctx.setLineDash([]);
-  }
-  // other-engine projected band (p25–p75, faint cyan)
-  ctx.beginPath(); let cfStarted = false;
-  for (let i = 0; i < nb; i++) if (cf[i].p75 !== null) { const f = cfStarted ? "lineTo" : "moveTo"; ctx[f](X(i), Y(cf[i].p75)); cfStarted = true; }
-  for (let i = nb - 1; i >= 0; i--) if (cf[i].p25 !== null) ctx.lineTo(X(i), Y(cf[i].p25));
-  ctx.closePath(); ctx.fillStyle = "rgba(0,212,255,0.10)"; ctx.fill();
-  // AMBER low tail: wherever the other engine's p25 dips under 70, fill 70→p25 —
-  // this is the hypo risk a lower median hides
+  for (const g of [70, 180]) { ctx.strokeStyle = "#513a3a"; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(44, Y(g)); ctx.lineTo(W - 12, Y(g)); ctx.stroke(); ctx.setLineDash([]); }
+  const band = (arr, fill) => {
+    ctx.beginPath(); let st = false;
+    for (let i = 0; i < nb; i++) if (arr[i].p75 !== null) { ctx[st ? "lineTo" : "moveTo"](X(i), Y(arr[i].p75)); st = true; }
+    for (let i = nb - 1; i >= 0; i--) if (arr[i].p25 !== null) ctx.lineTo(X(i), Y(arr[i].p25));
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+  };
+  const line = (arr, col, dash) => {
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash(dash); ctx.beginPath(); let st = false;
+    for (let i = 0; i < nb; i++) if (arr[i].p50 !== null) { ctx[st ? "lineTo" : "moveTo"](X(i), Y(arr[i].p50)); st = true; }
+    ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+  };
+  band(cf, "rgba(0,212,255,0.10)");
   for (let i = 0; i < nb - 1; i++) {
     const c0 = cf[i].p25, c1 = cf[i + 1].p25;
     if (c0 === null || c1 === null || (c0 >= 70 && c1 >= 70)) continue;
     ctx.beginPath();
-    ctx.moveTo(X(i), Y(Math.min(70, Math.max(c0, vMin))));
-    ctx.lineTo(X(i + 1), Y(Math.min(70, Math.max(c1, vMin))));
-    ctx.lineTo(X(i + 1), Y(70)); ctx.lineTo(X(i), Y(70));
-    ctx.closePath(); ctx.fillStyle = "rgba(234,179,8,0.45)"; ctx.fill();
+    ctx.moveTo(X(i), Y(Math.min(70, Math.max(c0, vMin)))); ctx.lineTo(X(i + 1), Y(Math.min(70, Math.max(c1, vMin))));
+    ctx.lineTo(X(i + 1), Y(70)); ctx.lineTo(X(i), Y(70)); ctx.closePath(); ctx.fillStyle = "rgba(234,179,8,0.45)"; ctx.fill();
   }
-  // actual band + median
-  ctx.beginPath(); let started = false;
-  for (let i = 0; i < nb; i++) if (act[i].p75 !== null) { const f = started ? "lineTo" : "moveTo"; ctx[f](X(i), Y(act[i].p75)); started = true; }
-  for (let i = nb - 1; i >= 0; i--) if (act[i].p25 !== null) ctx.lineTo(X(i), Y(act[i].p25));
-  ctx.closePath(); ctx.fillStyle = "rgba(74,222,128,0.14)"; ctx.fill();
-  ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 2; ctx.beginPath(); started = false;
-  for (let i = 0; i < nb; i++) if (act[i].p50 !== null) { const f = started ? "lineTo" : "moveTo"; ctx[f](X(i), Y(act[i].p50)); started = true; }
-  ctx.stroke();
-  // counterfactual median (dashed)
-  ctx.strokeStyle = "#00d4ff"; ctx.setLineDash([6, 4]); ctx.beginPath(); started = false;
-  for (let i = 0; i < nb; i++) if (cf[i].p50 !== null) { const f = started ? "lineTo" : "moveTo"; ctx[f](X(i), Y(cf[i].p50)); started = true; }
-  ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
-  // axes
+  band(act, "rgba(74,222,128,0.14)");
+  line(act, "#4ade80", []);
+  line(cf, "#00d4ff", [6, 4]);
   ctx.fillStyle = "#9aa0ad"; ctx.font = "11px system-ui"; ctx.textAlign = "right";
   [70, 180, Math.round(vMax)].forEach(v => ctx.fillText(String(v), 40, Y(v) + 4));
   ctx.textAlign = "center";
-  for (let h = 0; h <= 24; h += 3)
-    ctx.fillText(String(h).padStart(2, "0") + ":00", X(Math.min(nb - 1, h * 2)), H - 8);
+  for (let h = 0; h <= 24; h += 3) ctx.fillText(String(h).padStart(2, "0") + ":00", X(Math.min(nb - 1, h * 2)), H - 8);
 }
 
-function render(model, entries) {
-  const g = model.gly;
-  const L = model.labels || { v1: "V1", v6: "V6" };
-  const isTrio = model.siteMode === "trio", isMixed = model.siteMode === "mixed";
-  // Detected-mode banner (per fetched dataset — never a toggle)
-  const mb = $("modeBanner");
-  if (isTrio) {
-    mb.style.display = "block";
-    mb.innerHTML = `<b>Detected: Trio (oref acting) + Boost V6 shadow.</b> The acting engine on this site is
-      stock trio-oref; Boost V6's decision is parsed from the <code>boostV5[…]</code> tag it appends to each
-      cycle's reason. The comparison below answers: <b>how would the dose decisions have differed if Boost V6
-      drove the SMB instead of oref?</b> As everywhere on this page, that is a dose-decision comparison, not a
-      glucose-outcome simulation. AAPS-only telemetry (Phase-3 gate fields, caps, the “base would=”
-      counterfactual) is shown as n/a.`;
-  } else if (isMixed) {
-    const segName = s => (s.src === "trio" ? "Trio" : "AAPS") + " " +
-      new Date(s.fromTs).toLocaleDateString(undefined, { month: "short", day: "numeric" }) + "–" +
-      new Date(s.toTs).toLocaleDateString(undefined, { month: "short", day: "numeric" }) + ` (${s.n} cycles)`;
-    const segs = (model.segments || []).slice(0, 6).map(segName).join(" · ");
-    mb.style.display = "block";
-    mb.innerHTML = `<b>Detected: MIXED window — AAPS and Trio records</b> (${model.sources.aaps} AAPS +
-      ${model.sources.trio} Trio cycles; the uploader switched mid-window). Every cycle is analysed in its own
-      mode and all the maths is per-cycle, so totals remain valid. On Trio segments the acting engine is stock
-      trio-oref; on AAPS segments it is Boost V1 — Boost V6 is the shadow on both.
-      Segments: ${segs}${(model.segments || []).length > 6 ? " · …" : ""}.`;
-  } else if (model.siteMode === "aaps") {
-    mb.style.display = "block";
-    // 6.3.0 has one Boost plugin and V6 always drives, so the acting engine follows the data.
-    mb.innerHTML = `<b>Detected: AAPS Boost build${model.boostVersion ? " " + String(model.boostVersion).replace(/[<>&"]/g, "") : ""}</b>: ` +
-      (model.activeShare > 0.5 ? "Boost V6 acting, V1 read from the reason text" : "V1 acting, Boost V6 shadow") +
-      ` (structured <code>boostV5_*</code> telemetry).`;
-  } else { mb.style.display = "none"; }
-  // Relabel the static series text on Trio/mixed sites (AAPS keeps the original wording untouched)
-  if (isTrio || isMixed) {
-    $("doseHead").textContent = `Dose decisions: ${L.v1} (acting) vs ${L.v6} (shadow)`;
-    $("histLegend").textContent = `Per-cycle dose difference (${L.v6} − ${L.v1}), all paired cycles. ` +
-      `Left of centre = ${L.v6} decided less insulin than ${L.v1}; right = more. The big bar at zero is both engines agreeing.`;
-    $("splitLegend").textContent = `Night = 22:00–07:00 in your browser's timezone. “${L.v6} extra at night, ` +
-      `unannounced” is the pattern the Boost night gate (July 2026) suppresses on current builds.`;
-    $("mealBlurb").innerHTML = `All auto-detected rises (≥50 mg/dL within 90 min) aligned at onset. Lines are the
-      <b>mean cumulative insulin</b> each engine decided from 30 min before onset — the shape difference IS the
-      story: ${L.v6} holds, fires its commit-shot, then tapers; ${L.v1} ramps steadily. The gap is shaded
-      (<span style="color:var(--accent)">cyan</span> where ${L.v6} has delivered more,
-      <span style="color:var(--amber)">amber</span> where ${L.v1} has). Modal ${L.v6} state underneath.`;
-    $("mealLegend").innerHTML = `<span><span class="dot" style="background:#94a3b8"></span>${L.v1} cumulative (mean)</span>
-      <span><span class="dot" style="background:#00d4ff"></span>${L.v6} cumulative (mean)</span>
-      <span>ribbon: modal ${L.v6} state</span>`;
+function renderEras(m) {
+  const p = m.pick, days = e => ((e.to - e.from) / DAY).toFixed(1);
+  const role = e => e === p.current ? (e === p.comparator ? "now; compared with the replay" : "now")
+    : e === p.comparator ? "compared with Boost 6.4.4" : (e === p.boostEra ? "Boost 6.4.4 period used" : "");
+  $("eraTable").innerHTML = table([["System", "From", "To", "Days", "Role"]].concat(
+    m.eras.slice().reverse().map(e => [esc(e.sys), dateStr(e.from), dateStr(e.to), days(e), role(e)])));
+  let line;
+  if (!p.current) line = "No loop records were found in this period, so there is nothing to compare.";
+  else if (p.mode === "switched") line = `You use Boost 6.4.4 now. It is compared with ${esc(p.comparator.sys)}, the system you used before it.`;
+  else if (p.mode === "no-earlier") line = "You use Boost 6.4.4 now, and there is no earlier system in this period. Choose a longer look-back to find the system you used before.";
+  else line = `You use ${esc(p.current.sys)} now. Boost 6.4.4 is replayed on your ${esc(p.current.sys)} history and compared with it.`;
+  if (m.unknownN) line += ` ${m.unknownN} cycles came from a system this page could not name, and were left out.`;
+  if (m.outcomesShort) line += " There is less than 1 day of one of the two systems, so glucose before and after is not compared.";
+  $("eraLine").innerHTML = line;
+}
+
+function renderOutcomes(m) {
+  const o = m.outcomes;
+  show("secOutcomes", !!o);
+  if (!o) return;
+  const cn = esc(m.pick.comparator.sys), w = o.w;
+  $("outWindow").innerHTML = `${w.nDays.toFixed(1)} days from each: ${cn} from ${dateStr(w.cmp.from)} to ${dateStr(w.cmp.to)}
+    (its ${w.cmpSide === "end" ? "last" : "first"} days, nearest the change), and Boost 6.4.4 from ${dateStr(w.boost.from)}
+    to ${dateStr(w.boost.to)} (its most recent days). Difference is Boost 6.4.4 minus ${cn}.` + (w.nDays < 7 ? " With fewer than 7 days each, the difference is very uncertain." : "");
+  const a = o.cmp, b = o.boost, ga = a.gly || {}, gb = b.gly || {};
+  const row = (name, x, y, dp, unit) => [name, x == null ? "n/a" : x.toFixed(dp) + (unit || ""), y == null ? "n/a" : y.toFixed(dp) + (unit || ""),
+    x == null || y == null ? "n/a" : signed(y - x, dp, unit)];
+  const basalNote = a.insulin.basalPerDay === null || b.insulin.basalPerDay === null;
+  $("outTable").innerHTML = table([["", cn, "Boost 6.4.4", "Difference"],
+    row("Time 70 to 180", ga.tir, gb.tir, 1, "%"), row("Time 70 to 140", ga.titr, gb.titr, 1, "%"),
+    row("Time below 70", ga.below70, gb.below70, 1, "%"), row("Time below 54", ga.below54, gb.below54, 1, "%"),
+    row("Time above 180", ga.above180, gb.above180, 1, "%"), row("Time above 250", ga.above250, gb.above250, 1, "%"),
+    row("Mean glucose (mg/dL)", ga.mean, gb.mean, 0), row("GMI", ga.gmi, gb.gmi, 1, "%"), row("CV", ga.cv, gb.cv, 1, "%"),
+    row("Overnight 00:00 to 06:00, time 70 to 180", a.nightTir, b.nightTir, 1, "%"),
+    row("Meal rises per day", a.meals.perDay, b.meals.perDay, 1), row("Median rise peak (mg/dL)", a.meals.medianPeak, b.meals.medianPeak, 0),
+    row("Median minutes from peak back under 180", a.meals.medianBack180, b.meals.medianBack180, 0),
+    row("Bolus insulin per day, with automatic (U)", a.insulin.bolusPerDay, b.insulin.bolusPerDay, 1),
+    row("Basal insulin per day (U)", a.insulin.basalPerDay, b.insulin.basalPerDay, 1),
+    row("Total insulin per day (U)", a.insulin.totalPerDay, b.insulin.totalPerDay, 1)]) +
+    (basalNote ? `<tr><td colspan="4" class="muted">Basal insulin could not be worked out for at least one period, because no Nightscout profile basal was found for some times.</td></tr>` : "");
+}
+
+function renderSettings(m) {
+  const s = m.settings;
+  $("f-agg").value = s.v6Aggression; $("f-hypo").value = s.v6HypoCaution; $("f-bmaxiob").value = s.boostMaxIob;
+  $("f-smbmaxiob").value = s.smbMaxIob; $("f-bolus").value = s.bolusMax; $("f-ccap").value = s.confirmedCap;
+  $("f-kcap").value = s.committedCap; $("f-nstart").value = s.nightStart; $("f-nend").value = s.nightEnd;
+  $("settingsSource").textContent = m.settingsFound
+    ? `These start from your own Boost 6.4.4 settings, as last sent on ${whenStr(m.settingsFound.ts)}. Change any of them and replay again.`
+    : "No Boost 6.4.4 settings were found in this period, so these are the Boost 6.4.4 defaults. Change them to the values you would use and replay again.";
+  $("unmappedList").textContent = m.unmapped.length ? m.unmapped.join(", ") : "None. Every setting sent was used.";
+  show("unmappedBox", !!m.settingsFound);
+}
+function readForm() {
+  const n = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : undefined; };
+  const f = { v6Aggression: n("f-agg"), v6HypoCaution: n("f-hypo"), boostMaxIob: n("f-bmaxiob"), smbMaxIob: n("f-smbmaxiob"),
+    bolusMax: n("f-bolus"), confirmedCap: n("f-ccap"), committedCap: n("f-kcap"),
+    nightStart: $("f-nstart").value.trim() || undefined, nightEnd: $("f-nend").value.trim() || undefined };
+  Object.keys(f).forEach(k => f[k] === undefined && delete f[k]);
+  return f;
+}
+
+function renderFidelity(m) {
+  const f = m.fidelity;
+  show("secFidelity", !!f);
+  show("fidNone", !f);
+  if (!f) return;
+  $("fidStats").innerHTML = [
+    stat("Cycles within 0.05 U", f.withinPct === null ? "n/a" : f.withinPct.toFixed(0) + "%", f.withinPct !== null && f.withinPct >= 90 ? "good" : "warn", f.dosed + " cycles with a dose"),
+    stat("Same meal state", f.statePct === null ? "n/a" : f.statePct.toFixed(0) + "%", f.statePct !== null && f.statePct >= 85 ? "good" : "warn"),
+    stat("Replayed", fmtU(f.replayPerDay) + " U/d", "hi"),
+    stat("Boost 6.4.4 decided", fmtU(f.actualPerDay) + " U/d", "", "given " + fmtU(f.deliveredPerDay) + " U/d"),
+  ].join("");
+  $("fidLine").textContent = `Over ${f.days.toFixed(1)} days and ${f.n} cycles of Boost 6.4.4. "Cycles within 0.05 U" counts only the cycles where the replay or Boost 6.4.4 gave a dose. "Decided" is the automatic bolus Boost 6.4.4 proposed in each cycle; "given" is what the pump reported. ` +
+    "The replay cannot see steps, heart rate, the meal model's answers when they were not sent, or the confirm tranche, so some difference is expected.";
+}
+
+function renderCf(m) {
+  const c = m.cf;
+  show("secCf", !!c);
+  $("cfNone").style.display = c ? "none" : "block";
+  if (!c) {
+    $("cfNone").textContent = m.pick.mode === "no-earlier"
+      ? "There is no earlier system in this period to replay Boost 6.4.4 against. Choose a longer look-back."
+      : "There is no history to replay.";
+    return;
   }
-  // Time in Ranges — Clarity-style: thin rounded bar + legend rows (chip, name, range, %, h/min per day)
-  const tb = model.tirBands;
+  const A = `${esc(c.L.act)} (actual)`, B = "Boost 6.4.4 (replayed)";
+  $("doseHead").innerHTML = `Dose decisions: ${A} and ${B}`;
+  const sk = c.skipped, skippedN = sk.glucose + sk.iob + sk.profile + sk.prediction;
+  $("cfLine").innerHTML = `${c.rows.length} of ${c.cycles} cycles replayed over ${c.days.toFixed(1)} days.` +
+    (skippedN ? ` Left out: ${sk.glucose} with no recent sensor reading, ${sk.iob} with no insulin on board, ${sk.profile} with no profile, ${sk.prediction} with no predicted glucose.` : "") +
+    ` The actual automatic boluses come from ${c.fromTreatments ? "your treatments, each set against the cycle that decided it" : "the dose each loop record decided"}.` +
+    " Each replayed dose is worked out against the insulin your system really gave, so the plain totals count doses Boost 6.4.4 would have made smaller after its own earlier ones. The Difference figure allows for that, and it also stops adding insulin once the projected glucose is at or below 90 mg/dL." +
+    (m.profileMissing ? " No Nightscout profile was found, so nothing could be replayed." : "") +
+    (c.totals.act < 0.05 ? ` ${esc(c.L.act)} gave no automatic boluses here. Any insulin it gave by temporary basal rates is not part of this comparison.` : "");
+  const t = c.totals, perDay = x => c.days ? x / c.days : 0;
+  $("doseStats").innerHTML = [
+    stat(A, fmtU(perDay(t.act)) + " U/d", "", "total " + fmtU(t.act)),
+    stat(B, fmtU(perDay(t.rep)) + " U/d", "hi", "total " + fmtU(t.rep)),
+    stat("Difference", signed(perDay(c.netDiff), 2, " U/d"), Math.abs(c.netDiff) / Math.max(t.act, 0.1) > 0.2 ? "warn" : "", `plain sum ${signed(perDay(t.rep - t.act), 2)}`),
+    stat("Cycles Boost gave more", String(t.repMoreN), "", `${esc(c.L.act)} more: ${t.actMoreN}`),
+  ].join("");
+  drawHist($("histCanvas"), c.deltas);
+  $("histLegend").innerHTML = `Dose difference in each cycle (Boost 6.4.4 minus ${esc(c.L.act)}), in units. Left of the centre, Boost 6.4.4 would have given less; right, more. The bar in the middle is the cycles where both agree.`;
+  const r = (name, x) => [name, x.n, fmtU(x.act), fmtU(x.rep), signed(x.rep - x.act, 2)];
+  $("splitTable").innerHTML = table([["", "cycles", `${esc(c.L.act)} (U)`, "Boost 6.4.4 (U)", "Difference (U)"],
+    r("Night window", c.night), r("Day", c.day), r("During meal rises", c.meal)]);
+  $("splitLegend").textContent = `Night window ${m.settings.nightStart} to ${m.settings.nightEnd}, from the replay settings. In the night window Boost 6.4.4 stands aside and gives only the base dose (none when night mode blocks it near target).`;
+  const md = c.mealDose;
+  $("epCount").textContent = `(${md.episodes.length} rises)`;
+  $("mealBlurb").innerHTML = `Every rise of 50 mg/dL or more within 90 minutes, lined up at its start. The lines are the mean
+    insulin each system gave (or would have given) from 30 minutes before the start. The gap is shaded
+    <span style="color:var(--accent)">blue</span> where Boost 6.4.4 is ahead and <span style="color:var(--amber)">amber</span>
+    where ${esc(c.L.act)} is ahead. The coloured strip underneath is the replayed Boost meal state seen most often.`;
+  $("mealLegend").innerHTML = `<span><span class="dot" style="background:#94a3b8"></span>${A}, mean total</span>
+    <span><span class="dot" style="background:#00d4ff"></span>${B}, mean total</span>`;
+  drawMealDose($("mealDoseCanvas"), md);
+  $("epTable").innerHTML = `<tr><th>when</th><th class="num">rise</th><th class="num">${esc(c.L.act)} (U)</th><th class="num">Boost 6.4.4 (U)</th></tr>` +
+    md.episodes.slice().reverse().map(ep => `<tr><td>${whenStr(ep.onsetT)}</td><td class="num">${Math.round(ep.onsetBg)} to ${Math.round(ep.peakBg)}</td>
+      <td class="num">${fmtU(ep.actual)}</td><td class="num">${fmtU(ep.replay)}</td></tr>`).join("");
+  renderTir(c);
+  $("agpBlurb").innerHTML = `Your real glucose on ${esc(c.L.act)} by time of day (<span style="color:var(--green)">green</span>,
+    median and middle half) against the same readings shifted by the replayed dose difference (<span style="color:var(--accent)">blue</span>,
+    dashed median). Where the projected lower quarter falls under 70 mg/dL, the area is filled <span style="color:var(--amber)">amber</span>:
+    a lower median can hide more lows. The shift uses the dose difference, how much of it would have acted, and your logged
+    sensitivity, with two corrections: later replayed doses are cut by the extra insulin still on board, and no extra
+    insulin is added once the projected glucose is at or below 90 mg/dL. Rescue carbs and the basal cut Boost 6.4.4 would make
+    cannot be modelled, so the low side is overstated. Read amber as where low pressure gathers, not as predicted time below range.`;
+  $("agpLegend").innerHTML = `<span><span class="dot" style="background:#4ade80"></span>${A}, median and middle half</span>
+    <span><span class="dot" style="background:#00d4ff"></span>${B}, projected median and middle half</span>
+    <span><span class="dot" style="background:#eab308"></span>projected lower quarter under 70</span>`;
+  const amber = c.dailyAgp.cf.filter(b => b.p25 !== null && b.p25 < 70).length;
+  const lower = c.dailyAgp.cf.filter((b, i) => b.p50 !== null && c.dailyAgp.act[i].p50 !== null && b.p50 < c.dailyAgp.act[i].p50 - 10).length;
+  $("cfStats").innerHTML = [
+    stat("Actual time under 70", c.gly ? c.gly.below70.toFixed(1) + "%" : "n/a", c.gly && c.gly.below70 < 4 ? "good" : "warn"),
+    stat("Hours with low pressure", (amber / 2).toFixed(1) + " h/day", amber ? "warn" : "good", "projected lower quarter under 70"),
+    stat("Hours Boost runs lower", (lower / 2).toFixed(1) + " h/day", "", "median 10 or more lower"),
+  ].join("");
+  drawDailyAgp($("dailyAgpCanvas"), c.dailyAgp.act, c.dailyAgp.cf);
+  const evTable = (list, head, val) => `<div class="card scroll"><table><tr><th>when</th><th class="num">${head}</th>
+    <th class="num">dose difference acted (3 h)</th><th class="num">ISF</th><th class="num">projected</th><th>reading</th></tr>` +
+    list.map(e => `<tr><td>${whenStr(e.t)}</td><td class="num">${Math.round(val(e))}</td><td class="num">${signed(e.extra, 2, " U")}</td>
+      <td class="num">${Math.round(e.isf)}</td><td class="num">${e.projRange}</td>
+      <td><b style="color:var(--${e.better ? "green" : "amber"})">●</b> ${e.verdict}</td></tr>`).join("") + "</table></div>";
+  $("nearMiss").innerHTML = c.nearMiss.length ? evTable(c.nearMiss, "real low point", e => e.nadir)
+    : `<div class="card muted">No low point of 95 mg/dL or less had a dose difference of 0.25 U or more acting in the 3 hours before it.</div>`;
+  $("cfPeaks").innerHTML = c.cfPeaks.length ? evTable(c.cfPeaks, "real peak", e => e.peak)
+    : `<div class="card muted">No peak of 180 mg/dL or more had a dose difference of 0.25 U or more acting in the 3 hours before it.</div>`;
+}
+
+function renderTir(c) {
+  const tb = c.tirBands, g = c.gly;
   const BANDS = [
-    { k: "vhigh", col: "#f97316", name: "Very High", rng: "&gt;13.9", mg: "&gt;250" },
-    { k: "high",  col: "#eab308", name: "High",      rng: "10.0–13.9", mg: "181–250" },
-    { k: "inR",   col: "#4ade80", name: "Target Range", rng: "3.9–10.0", mg: "70–180", green: true },
-    { k: "low",   col: "#ef4444", name: "Low",       rng: "3.0–3.8", mg: "54–69" },
-    { k: "vlow",  col: "#7f1d1d", name: "Very Low",  rng: "&lt;3.0", mg: "&lt;54" },
+    { k: "vhigh", col: "#f97316", name: "Very high", rng: "&gt;13.9", mg: "&gt;250" },
+    { k: "high", col: "#eab308", name: "High", rng: "10.0 to 13.9", mg: "181 to 250" },
+    { k: "inR", col: "#4ade80", name: "In range", rng: "3.9 to 10.0", mg: "70 to 180", green: true },
+    { k: "low", col: "#ef4444", name: "Low", rng: "3.0 to 3.8", mg: "54 to 69" },
+    { k: "vlow", col: "#7f1d1d", name: "Very low", rng: "&lt;3.0", mg: "&lt;54" },
   ];
-  const bandPerDay = pct => {
-    const mins = Math.round(pct * 1440 / 100);
-    return (mins >= 60 ? Math.floor(mins / 60) + "h " : "") + (mins % 60) + "min/day avg";
-  };
-  if (tb) {
-    $("tirBar").innerHTML = BANDS.map(b =>
-      `<div style="flex:${Math.max(tb[b.k], 0.8)} 0 0;background:${b.col}"></div>`).join("");
-    $("tirLegend").innerHTML = BANDS.map(b =>
-      `<div style="display:flex;align-items:baseline;gap:10px;padding:3px 0">
-        <span class="dot" style="background:${b.col};width:13px;height:13px;border-radius:3px;flex:0 0 13px;align-self:center"></span>
-        <span style="flex:0 0 108px;${b.green ? "color:var(--green);font-weight:600" : "font-weight:600"}">${b.name}</span>
-        <span class="muted" style="flex:0 0 84px">${b.rng}<br><span style="font-size:0.8em">${b.mg} mg/dL</span></span>
-        <span style="flex:0 0 66px;font-weight:700;font-size:1.15em">${tb[b.k].toFixed(1)}%</span>
-        <span class="muted">${bandPerDay(tb[b.k])}</span>
-      </div>`).join("");
-  }
-  $("glyStats").innerHTML = !g ? "<div class='muted'>No BG entries found.</div>" : [
-    stat("TING 63–140", g.ting.toFixed(0) + "%", "hi", "3.5–7.8 mmol"),
-    stat("Mean BG", Math.round(g.mean), "", mmol(g.mean) + " mmol"),
+  const perDay = pct => { const mins = Math.round(pct * 1440 / 100); return (mins >= 60 ? Math.floor(mins / 60) + "h " : "") + (mins % 60) + "min a day"; };
+  $("tirBar").innerHTML = BANDS.map(b => `<div style="flex:${Math.max(tb[b.k], 0.8)} 0 0;background:${b.col}"></div>`).join("");
+  $("tirLegend").innerHTML = BANDS.map(b => `<div style="display:flex;align-items:baseline;gap:10px;padding:3px 0;flex-wrap:wrap">
+      <span class="dot" style="background:${b.col};width:13px;height:13px;border-radius:3px;flex:0 0 13px;align-self:center"></span>
+      <span style="flex:0 0 80px;font-weight:600;${b.green ? "color:var(--green)" : ""}">${b.name}</span>
+      <span class="muted" style="flex:0 0 84px">${b.rng} mmol/L<br><span style="font-size:0.8em">${b.mg} mg/dL</span></span>
+      <span style="flex:0 0 60px;font-weight:700;font-size:1.15em">${tb[b.k].toFixed(1)}%</span>
+      <span class="muted">${perDay(tb[b.k])}</span></div>`).join("");
+  $("glyStats").innerHTML = !g ? "<div class='muted'>No sensor readings found.</div>" : [
+    stat("Time 70 to 140", g.titr.toFixed(0) + "%", "hi", "3.9 to 7.8 mmol/L"),
+    stat("Mean glucose", Math.round(g.mean), "", mmol(g.mean) + " mmol/L"),
     stat("GMI", g.gmi.toFixed(1) + "%"),
     stat("CV", g.cv.toFixed(0) + "%", g.cv <= 36 ? "good" : "warn"),
   ].join("");
-  const shr = model.activeShare;
-  let mode;
-  if (isTrio) {
-    mode = model.withV6 === 0 ? "Trio site, but no boostV5[…] tag found — enable Boost shadow mode in Trio"
-         : shr > 0.85 ? "Trio — Boost V6 ACTIVE (oref counterfactual not logged on Trio; those cycles are unpaired)"
-         : shr < 0.15 ? "Trio — oref acting, Boost V6 in shadow (tag-parsed)"
-         : `Trio — Boost drove ${(100 * shr).toFixed(0)}% of cycles (only shadow cycles pair; active ones are unpaired)`;
-  } else if (isMixed) {
-    mode = `MIXED SITE — ${model.sources.aaps} AAPS + ${model.sources.trio} Trio cycles, each analysed in its own mode (see banner above)`;
-  } else {
-    mode = model.withV6 === 0 ? "no V6 telemetry found — update your Boost build"
-         : shr > 0.85 ? "V6 ACTIVE (V1 reconstructed from reason text)"
-         : shr < 0.15 ? "V1 active, V6 running in shadow"
-         : `MIXED — V6 was the active doser on ${(100 * shr).toFixed(0)}% of cycles (all maths is per-cycle, so this is handled correctly)`;
-  }
-  $("modeLine").textContent =
-    `${model.days.toFixed(1)} days · ${model.cycles} cycles (5-min deduped) · mode: ${mode} · paired dose decisions: ${model.paired}` +
-    (model.unpaired ? ` (${model.unpaired} unpaired excluded)` : "");
-  const t = model.totals, perDay = x => model.days ? x / model.days : 0;
-  $("doseStats").innerHTML = [
-    stat(`${L.v1} decided`, fmtU(perDay(t.v1)) + " U/d", "", "total " + fmtU(t.v1)),
-    stat(`${L.v6} decided`, fmtU(perDay(t.v6)) + " U/d", "hi", "total " + fmtU(t.v6)),
-    stat(`${L.v6} vs ${L.v1}`, (t.v6 >= t.v1 ? "+" : "") + fmtU(perDay(t.v6 - t.v1)) + " U/d",
-         Math.abs(t.v6 - t.v1) / Math.max(t.v1, 0.1) > 0.2 ? "warn" : ""),
-    stat(`Cycles ${L.v6} > ${L.v1}`, String(t.v6MoreN), "", `${L.v1} &gt; ${L.v6}: ${t.v1MoreN}`),
-  ].join("");
-  drawHist($("histCanvas"), model.deltas);
-  const rows = [["", "cycles", `${L.v1} (U)`, `${L.v6} (U)`, `${L.v6}−${L.v1} (U)`],
-    ["Night (22–07)", model.night.n, fmtU(model.night.v1), fmtU(model.night.v6), fmtU(model.night.v6 - model.night.v1)],
-    ["Day (07–22)", model.dayStats.n, fmtU(model.dayStats.v1), fmtU(model.dayStats.v6), fmtU(model.dayStats.v6 - model.dayStats.v1)],
-    ["In meal episodes", model.meal.n, fmtU(model.meal.v1), fmtU(model.meal.v6), fmtU(model.meal.v6 - model.meal.v1)]];
-  $("splitTable").innerHTML = rows.map((r, i) =>
-    `<tr>${r.map((c, j) => `<t${i ? "d" : "h"}${j ? ' class="num"' : ""}>${c}</t${i ? "d" : "h"}>`).join("")}</tr>`).join("");
-  // meal dose-difference curves + compact episode table
-  $("epCount").textContent = `(${model.episodes.length} detected)`;
-  drawMealDose($("mealDoseCanvas"), model.mealDose);
-  $("epTable").innerHTML = `<tr><th>when</th><th class="num">rise</th><th class="num">${L.v1} (U)</th><th class="num">${L.v6} (U)</th><th class="num">confirmed</th><th class="num">shot (U)</th></tr>` +
-    model.episodes.slice().reverse().map(ep => {
-      const d = new Date(ep.onsetT);
-      const when = d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) +
-        " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
-      return `<tr><td>${when}</td><td class="num">${Math.round(ep.onsetBg)}→${Math.round(ep.peakBg)}</td>
-        <td class="num">${fmtU(ep.v1)}</td><td class="num">${fmtU(ep.v6)}</td>
-        <td class="num">${ep.confirmLatencyMin !== null ? "+" + ep.confirmLatencyMin + " min" : "—"}</td>
-        <td class="num">${ep.commitShot !== null ? fmtU(ep.commitShot) : "—"}</td></tr>`;
-    }).join("");
-  // daily counterfactual AGP + the medians-hide-risk stats
-  const cg = model.cfGly;
-  const amberBins = model.dailyAgp.cf.filter(b => b.p25 !== null && b.p25 < 70).length;
-  const cyanBins = model.dailyAgp.cf.filter((b, i) => b.p50 !== null && model.dailyAgp.act[i].p50 !== null && b.p50 < model.dailyAgp.act[i].p50 - 10).length;
-  $("cfStats").innerHTML = !cg ? ""
-    : ((isTrio || isMixed) && !model.cfN)
-    ? `<div class="muted" style="grid-column:1/-1">Counterfactual projection n/a — this dataset has no per-cycle
-       ISF telemetry to project with (the cyan band below simply mirrors your actual BG).</div>`
-    : [
-    stat("Actual time <70", cg.actBelow70.toFixed(1) + "%", cg.actBelow70 < 4 ? "good" : "warn"),
-    stat("Low-side pressure window", (amberBins / 2).toFixed(1) + " h/day", amberBins ? "warn" : "good", "other engine p25 < 70"),
-    stat("Other engine runs lower", (cyanBins / 2).toFixed(1) + " h/day", "", "median gap ≥ 10"),
-  ].join("");
-  drawDailyAgp($("dailyAgpCanvas"), model.dailyAgp.act, model.dailyAgp.cf);
-  // near-miss events
-  const nm = model.nearMiss || [];
-  $("nearMiss").innerHTML = nm.length ? `<div class="card"><table>
-      <tr><th>when</th><th class="num">actual nadir</th><th class="num">net Δdose (3h, absorbed)</th><th class="num">ISF</th><th class="num">projected nadir</th><th>assessment</th></tr>` +
-    nm.map(e => {
-      const d = new Date(e.t);
-      const when = d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}) +
-        " " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
-      const badge = e.avoided ? `<b style="color:var(--green)">●</b> ` : `<b style="color:var(--amber)">●</b> `;
-      return `<tr><td>${when}</td><td class="num">${Math.round(e.nadir)}</td>
-        <td class="num">${e.extra>0?"+":""}${fmtU(e.extra)} U</td><td class="num">${Math.round(e.isf)}</td>
-        <td class="num">${e.projRange}</td><td>${badge}${e.verdict}</td></tr>`;
-    }).join("") + `</table></div>`
-    : `<div class="card muted">No events found: no nadir ≤95 mg/dL had a material (≥0.4U absorbed) dose difference
-       between the engines in the preceding 3 hours. That itself is informative — the engines' disagreements didn't
-       coincide with your low-side excursions in this window.</div>`;
+}
 
-  // counterfactual peaks
-  const cp = model.cfPeaks || [];
-  $("cfPeaks").innerHTML = cp.length ? `<div class="card"><table>
-      <tr><th>when</th><th class="num">actual peak</th><th class="num">net Δdose (3h, absorbed)</th><th class="num">ISF</th><th class="num">other engine's peak</th><th>assessment</th></tr>` +
-    cp.map(e => {
-      const d = new Date(e.t);
-      const when = d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"}) +
-        " " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
-      const badge = e.reduced ? `<b style="color:var(--green)">●</b> ` : `<b style="color:var(--blue)">●</b> `;
-      return `<tr><td>${when}</td><td class="num">${Math.round(e.peak)}</td>
-        <td class="num">${e.extra>0?"+":""}${fmtU(e.extra)} U</td><td class="num">${Math.round(e.isf)}</td>
-        <td class="num">${e.projRange}</td><td>${badge}${e.verdict}</td></tr>`;
-    }).join("") + `</table></div>`
-    : `<div class="card muted">No peaks ≥180 mg/dL had a material dose difference between the engines in the
-       preceding 3 hours.</div>`;
-  // levers
-  const hv = model.hints || [];
-  $("levers").innerHTML = hv.length ? hv.map(h =>
-      `<div class="card"><b style="color:var(--accent)">${h.lever}</b> — ${h.dir}<br>
-       <span class="muted">${h.why}</span></div>`).join("")
-    : `<div class="card muted">No lever pattern stood out in this window: confirms arrived promptly, no cap or gate
-       was persistently binding, and neither tail flagged. If results still aren't where you want them, the
-       <a href="boost_tuning_guide.html">Tuning Guide</a> walks the settings from conservative to aggressive.</div>`;
-
-  // states + gates
-  const sc = model.stateCount, total = Object.values(sc).reduce((a, b) => a + b, 0) || 1;
-  $("stateTable").innerHTML = `<tr><th>${L.v6} state</th><th class="num">cycles</th><th class="num">share</th></tr>` +
+function renderWork(m) {
+  const w = m.work;
+  show("secWork", !!(w && w.n));
+  if (!w || !w.n) return;
+  $("workRange").textContent = `(${w.n} cycles over ${w.days.toFixed(1)} days)`;
+  const total = Object.values(w.states).reduce((a, b) => a + b, 0) || 1;
+  $("stateTable").innerHTML = `<tr><th>Meal state</th><th class="num">cycles</th><th class="num">share</th></tr>` +
     ["IDLE", "OBSERVING", "CONFIRMED", "COMMITTED", "RECOVERING"].map(s =>
-      `<tr><td><span class="dot" style="background:${STATE_COLORS[s]}"></span>${s}</td><td class="num">${sc[s] || 0}</td><td class="num">${(100 * (sc[s] || 0) / total).toFixed(1)}%</td></tr>`).join("");
-  const gc = Object.entries(model.gateCount).sort((a, b) => b[1] - a[1]);
-  $("gateTable").innerHTML = `<tr><th>Phase-3 gate fired</th><th class="num">cycles</th></tr>` +
-    (gc.length ? gc.map(([k, v]) => `<tr><td>${k}</td><td class="num">${v}</td></tr>`).join("")
-               : `<tr><td class="muted" colspan="2">${isTrio ? "n/a on Trio sites — gate telemetry is AAPS-only" : "none recorded"}</td></tr>`);
-  const shots = model.commitShots;
-  $("confirmLine").textContent = model.confirms
-    ? `CONFIRMED commit-shots: ${model.confirms} (${(model.confirms / Math.max(model.days, 0.1)).toFixed(1)}/day) · ` +
-      `median shot ${fmtU(shots.slice().sort((a, b) => a - b)[Math.floor(shots.length / 2)] || 0)}U · largest ${fmtU(Math.max(0, ...shots))}U`
-    : "No CONFIRMED transitions in this window.";
-  // Acceleration primer. Reported apart from the dose comparison: the base is additive but the
-  // velocity-scaled excess is netted off the commit-shot, so the primer's units are not simply
-  // extra insulin and must not be read as though they were.
-  const pr = model.primer;
-  $("primerLine").textContent = !pr || pr.cycles === 0
-    ? "Acceleration primer: not seen in this window (cap 0, or no qualifying accelerating rise)."
-    : `Acceleration primer: ${pr.delivered} delivered` +
-      (pr.perDay != null ? ` (${pr.perDay.toFixed(1)}/day)` : "") +
-      ` · ${fmtU(pr.units)}U total · ${pr.bolus} as bolus, ${pr.tbr} as temp basal` +
-      (pr.notDelivered ? ` · ${pr.notDelivered} computed but not delivered` : "") +
-      ". The base is additive; any velocity-scaled excess is netted off the commit-shot.";
+      `<tr><td><span class="dot" style="background:${STATE_COLORS[s]}"></span>${s}</td><td class="num">${w.states[s] || 0}</td><td class="num">${(100 * (w.states[s] || 0) / total).toFixed(1)}%</td></tr>`).join("");
+  const list = (o, head, none) => `<tr><th>${head}</th><th class="num">cycles</th></tr>` + (Object.keys(o).length
+    ? Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v}</td></tr>`).join("")
+    : `<tr><td class="muted" colspan="2">${none}</td></tr>`);
+  $("gateTable").innerHTML = list(w.closedBy, "Boost stood aside because", "never");
+  $("limitTable").innerHTML = list(w.limitedBy, "What decided the dose", "none recorded");
+  const s = w.shots;
+  $("confirmLine").textContent = w.confirms
+    ? `Meals confirmed: ${w.confirms} (${(w.confirms / Math.max(w.days, 0.1)).toFixed(1)} a day). Median first confirmed dose ${fmtU(median(s) || 0)} U, largest ${fmtU(Math.max(0, ...s))} U.`
+    : "No meal was confirmed in this period.";
+  $("primerLine").textContent = w.primer.cycles
+    ? `Early meal primer: raised the dose on ${w.primer.cycles} cycles` + (w.primer.perDay != null ? ` (${w.primer.perDay.toFixed(1)} a day)` : "") + "."
+    : "Early meal primer: not seen in this period (its cap is 0, or no rise qualified).";
+  $("levers").innerHTML = w.levers.length ? w.levers.map(h =>
+      `<div class="card"><span style="color:var(--accent);font-weight:600">${h.lever}</span>: ${h.dir}<br><span class="muted">${h.why}</span></div>`).join("")
+    : `<div class="card muted">No pattern stood out: meals were confirmed in good time and no cap or limit decided the dose often while glucose was high.
+       The <a href="boost_tuning_guide.html">Tuning Guide</a> goes through the settings from gentle to strong.</div>`;
+}
+
+function render(m) {
+  renderEras(m);
+  renderOutcomes(m);
+  show("secReplay", !!(m.pick.comparator || m.pick.boostEra));
+  renderSettings(m);
+  renderFidelity(m);
+  renderCf(m);
+  renderWork(m);
   $("results").style.display = "block";
 }
 
 /* ------------------------------ wiring ------------------------------ */
+let DATA = null;
 (function init() {
   try {
     const saved = JSON.parse(localStorage.getItem("boostAnalyser") || "null");
     if (saved) { $("nsurl").value = saved.url || ""; $("nstoken").value = saved.token || ""; $("remember").checked = true; }
   } catch (_) {}
   $("go").onclick = run;
+  $("rerun").onclick = () => {
+    if (!DATA) return;
+    $("rerun").disabled = true;
+    setTimeout(() => { try { render(analyseAll(DATA, readForm())); } catch (e) { $("error").textContent = e.message || String(e); } finally { $("rerun").disabled = false; } }, 10);
+  };
 })();
 
 async function run() {
@@ -1298,25 +1375,24 @@ async function run() {
   const token = $("nstoken").value.trim();
   const days = parseInt($("days").value, 10);
   $("error").textContent = "";
-  if (!/^https:\/\//.test(base)) { $("error").textContent = "URL must start with https://"; return; }
-  if (!token) { $("error").textContent = "A read token is required."; return; }
-  if ($("remember").checked) localStorage.setItem("boostAnalyser", JSON.stringify({ url: base, token }));
-  else localStorage.removeItem("boostAnalyser");
-  $("go").disabled = true;
-  const progress = m => { $("progress").textContent = m; };
+  if (!/^https:\/\//.test(base)) { $("error").textContent = "The URL must start with https://"; return; }
+  if (!token) { $("error").textContent = "A read token is needed."; return; }
   try {
-    const sinceMs = Date.now() - days * 86400000;
-    const { entries, ds } = await fetchAll(base, token, sinceMs, progress);
-    progress(`Analysing ${ds.length} device statuses / ${entries.length} BG readings…`);
-    const cycles = parseCycles(ds);
-    if (!cycles.length) throw new Error("No AAPS or Trio device status with openaps.suggested found in this window.");
-    const episodes = detectEpisodes(entries);
-    const model = analyse(cycles, entries, episodes);
-    render(model, entries);
-    progress(`Done — ${model.cycles} cycles analysed.`);
+    if ($("remember").checked) localStorage.setItem("boostAnalyser", JSON.stringify({ url: base, token }));
+    else localStorage.removeItem("boostAnalyser");
+  } catch (_) {}
+  $("go").disabled = true;
+  const progress = msg => { $("progress").textContent = msg; };
+  try {
+    DATA = await fetchAll(base, token, Date.now() - days * DAY, progress);
+    progress(`Working through ${DATA.ds.length} loop records and ${DATA.entries.length} sensor readings`);
+    const model = analyseAll(DATA, null);
+    if (!model.eras.length) throw new Error("No loop records from Boost, AAPS, Trio or Loop were found in this period.");
+    render(model);
+    progress("Done.");
   } catch (e) {
     $("error").textContent = (e && e.message) ? e.message +
-      (String(e).includes("Failed to fetch") ? "\nLikely causes: wrong URL, no HTTPS, or the site blocks cross-origin requests (standard Nightscout allows them)." : "") : String(e);
+      (String(e).includes("Failed to fetch") ? "\nThe URL may be wrong, or the site may block requests from other pages (standard Nightscout allows them)." : "") : String(e);
     $("progress").textContent = "";
   } finally {
     $("go").disabled = false;
