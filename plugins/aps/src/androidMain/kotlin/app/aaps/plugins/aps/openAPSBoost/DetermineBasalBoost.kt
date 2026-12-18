@@ -54,6 +54,13 @@ class DetermineBasalBoost @Inject constructor(
         const val LOW_SUSPEND_TAG = "lowSuspend=1; "
 
         /**
+         * Start of the reason text when determine_basal gives up a run because a value in it is not a number.
+         * The V6 override in OpenAPSBoostPlugin reads it and leaves the cycle alone, so no meal dose is given
+         * on a run the base engine could not finish.
+         */
+        const val NON_FINITE_ABORT = "Aborting run: "
+
+        /**
          * Graduated fast-carb/rebound scale as a function of BG alone: 0.3 below 120 mg/dL,
          * linear 0.3 → 1.0 over 120..170, 1.0 at and above 170 (no suppression).
          * Shared by the in-tier fast-carb scaling and the composed post-rescue rebound
@@ -98,13 +105,22 @@ class DetermineBasalBoost @Inject constructor(
     fun round_basal(value: Double): Double = value
 
     fun round(value: Double, digits: Int): Double {
-        if (value.isNaN()) return Double.NaN
+        // Infinity must pass through too: Math.round turns it into a large normal number and hides it from the checks below.
+        if (!value.isFinite()) return value
         val scale = 10.0.pow(digits.toDouble())
         return Math.round(value * scale) / scale
     }
 
     fun Double.withoutZeros(): String = DecimalFormat("0.##").format(this)
-    fun round(value: Double): Int = value.roundToInt()
+    fun round(value: Double): Int =
+        // roundToInt() throws on NaN. The name=value text is what PersistenceLayerImpl.reportNonFiniteRtFields looks for.
+        if (!value.isFinite()) {
+            consoleError.add("round(): non-finite value substituted with 0 (roundNonFinite=$value)")
+            0
+        } else value.roundToInt()
+
+    /** max(this, minimum), but a value that is not a number gives the minimum. kotlin.math.max would give NaN. */
+    private fun Double.coerceAtLeastFinite(minimum: Double): Double = if (isFinite()) max(this, minimum) else minimum
 
     fun calculate_expected_delta(targetBg: Double, eventualBg: Double, bgi: Double): Double {
         val fiveMinBlocks = (2 * 60) / 5
@@ -212,6 +228,12 @@ class DetermineBasalBoost @Inject constructor(
     fun setTempBasal(_rate: Double, duration: Int, profile: OapsProfileBoost, rT: RT, currenttemp: CurrentTemp): RT {
         val maxSafeBasal = getMaxSafeBasal(profile)
         var rate = _rate
+        // A rate that is not a number passes both limits below, because every comparison with NaN is false.
+        // Profile basal is used, not zero: zero would hold back basal for the whole temp.
+        if (!rate.isFinite()) {
+            consoleError.add("setTempBasal: setTempBasalRate=$_rate is not finite, using profile basal instead")
+            rate = profile.current_basal
+        }
         if (rate < 0) rate = 0.0
         else if (rate > maxSafeBasal) rate = maxSafeBasal
 
@@ -243,6 +265,38 @@ class DetermineBasalBoost @Inject constructor(
             rT.rate = suggestedRate
             return rT
         }
+    }
+
+    /**
+     * The end of a run that cannot dose: a running temp above [basal] is set to [basal], a zero temp longer than
+     * 30 minutes is cut to 30 minutes, and anything else is left alone. Used for bad CGM data and by [abortNonFinite].
+     */
+    private fun endRunWithoutDose(rT: RT, currenttemp: CurrentTemp, basal: Double, deliverAt: Long): RT {
+        if (currenttemp.rate > basal) {
+            rT.reason.append(". Replacing high temp basal of ${currenttemp.rate} with neutral temp of $basal")
+            rT.deliverAt = deliverAt
+            rT.duration = 30
+            rT.rate = basal
+        } else if (currenttemp.rate == 0.0 && currenttemp.duration > 30) {
+            rT.reason.append(". Shortening ${currenttemp.duration}m long zero temp to 30m. ")
+            rT.deliverAt = deliverAt
+            rT.duration = 30
+            rT.rate = 0.0
+        } else {
+            rT.reason.append(". Temp ${currenttemp.rate} <= current basal ${round(basal, 2)}U/hr; doing nothing. ")
+        }
+        return rT
+    }
+
+    /**
+     * Gives up the run when a value in it is not a number, so that it never becomes a dose or a rate. Kept out of
+     * determine_basal (REVIEW.md item 4). The name=value text is what PersistenceLayerImpl.reportNonFiniteRtFields
+     * looks for.
+     */
+    private fun abortNonFinite(name: String, value: Double, rT: RT, currenttemp: CurrentTemp, basal: Double, deliverAt: Long): RT {
+        consoleError.add("$NON_FINITE_ABORT$name=$value")
+        rT.reason.append("$NON_FINITE_ABORT$name=$value")
+        return endRunWithoutDose(rT, currenttemp, basal, deliverAt)
     }
 
     // =====================================================================
@@ -318,22 +372,7 @@ class DetermineBasalBoost @Inject constructor(
             rT.reason.append("Error: CGM data is unchanged for the past ~45m")
         }
         if (bg <= 10 || bg == 38.0 || noise >= 3 || minAgo > 12 || minAgo < -5 || (bg > 60 && flatBGsDetected)) {
-            if (currenttemp.rate > basal) {
-                rT.reason.append(". Replacing high temp basal of ${currenttemp.rate} with neutral temp of $basal")
-                rT.deliverAt = deliverAt
-                rT.duration = 30
-                rT.rate = basal
-                return rT
-            } else if (currenttemp.rate == 0.0 && currenttemp.duration > 30) {
-                rT.reason.append(". Shortening ${currenttemp.duration}m long zero temp to 30m. ")
-                rT.deliverAt = deliverAt
-                rT.duration = 30
-                rT.rate = 0.0
-                return rT
-            } else {
-                rT.reason.append(". Temp ${currenttemp.rate} <= current basal ${round(basal, 2)}U/hr; doing nothing. ")
-                return rT
-            }
+            return endRunWithoutDose(rT, currenttemp, basal, deliverAt)
         }
 
         val max_iob = profile.max_iob
@@ -654,8 +693,10 @@ class DetermineBasalBoost @Inject constructor(
         var remainingCarbs = max(0.0, meal_data.mealCOB - totalCA)
         remainingCarbs = Math.min(remainingCarbsCap.toDouble(), remainingCarbs)
         val remainingCIpeak = remainingCarbs * csf * 5 / 60 / (remainingCATime / 2)
-        if (remainingCIpeak.isNaN()) {
-            throw Exception("remainingCarbs=$remainingCarbs remainingCATime=$remainingCATime csf=$csf")
+        // This used to throw. Nothing catches the throw, so the whole loop run was lost with nothing shown.
+        if (!remainingCIpeak.isFinite()) {
+            consoleError.add("remainingCarbs=$remainingCarbs remainingCATime=$remainingCATime csf=$csf")
+            return abortNonFinite("remainingCIpeak", remainingCIpeak, rT, currenttemp, basal, deliverAt)
         }
 
         val slopeFromMaxDeviation = round(meal_data.slopeFromMaxDeviation, 2)
@@ -725,8 +766,9 @@ class DetermineBasalBoost @Inject constructor(
             val predACI = max(0.0, max(0, aci) * (1 - COBpredBGs.size / max(acid * 2, 1.0)))
             val intervals = Math.min(COBpredBGs.size.toDouble(), ((remainingCATime * 12) - COBpredBGs.size))
             val remainingCI = Math.max(0.0, intervals / (remainingCATime / 2 * 12) * remainingCIpeak)
-            if (remainingCI.isNaN()) {
-                throw Exception("remainingCI=$remainingCI intervals=$intervals remainingCIpeak=$remainingCIpeak")
+            if (!remainingCI.isFinite()) {
+                consoleError.add("intervals=$intervals remainingCIpeak=$remainingCIpeak")
+                return abortNonFinite("remainingCI", remainingCI, rT, currenttemp, basal, deliverAt)
             }
             remainingCItotal += predCI + remainingCI
             remainingCIs.add(round(remainingCI))
@@ -765,28 +807,28 @@ class DetermineBasalBoost @Inject constructor(
             consoleError.add("remainingCIs:      " + remainingCIs.joinToString(separator = " "))
         }
         rT.predBGs = Predictions()
-        IOBpredBGs = IOBpredBGs.map { round(min(401.0, max(39.0, it)), 0) }.toMutableList()
+        IOBpredBGs = IOBpredBGs.map { round(min(401.0, it.coerceAtLeastFinite(39.0)), 0) }.toMutableList()
         for (i in IOBpredBGs.size - 1 downTo 13) {
             if (IOBpredBGs[i - 1] != IOBpredBGs[i]) break
             else IOBpredBGs.removeAt(IOBpredBGs.lastIndex)
         }
         rT.predBGs?.IOB = IOBpredBGs.map { it.toInt() }
         lastIOBpredBG = round(IOBpredBGs[IOBpredBGs.size - 1]).toDouble()
-        ZTpredBGs = ZTpredBGs.map { round(min(401.0, max(39.0, it)), 0) }.toMutableList()
+        ZTpredBGs = ZTpredBGs.map { round(min(401.0, it.coerceAtLeastFinite(39.0)), 0) }.toMutableList()
         for (i in ZTpredBGs.size - 1 downTo 7) {
             if (ZTpredBGs[i - 1] >= ZTpredBGs[i] || ZTpredBGs[i] <= target_bg) break
             else ZTpredBGs.removeAt(ZTpredBGs.lastIndex)
         }
         rT.predBGs?.ZT = ZTpredBGs.map { it.toInt() }
         if (meal_data.mealCOB > 0) {
-            aCOBpredBGs = aCOBpredBGs.map { round(min(401.0, max(39.0, it)), 0) }.toMutableList()
+            aCOBpredBGs = aCOBpredBGs.map { round(min(401.0, it.coerceAtLeastFinite(39.0)), 0) }.toMutableList()
             for (i in aCOBpredBGs.size - 1 downTo 13) {
                 if (aCOBpredBGs[i - 1] != aCOBpredBGs[i]) break
                 else aCOBpredBGs.removeAt(aCOBpredBGs.lastIndex)
             }
         }
         if (meal_data.mealCOB > 0 && (ci > 0 || remainingCIpeak > 0)) {
-            COBpredBGs = COBpredBGs.map { round(min(401.0, max(39.0, it)), 0) }.toMutableList()
+            COBpredBGs = COBpredBGs.map { round(min(401.0, it.coerceAtLeastFinite(39.0)), 0) }.toMutableList()
             for (i in COBpredBGs.size - 1 downTo 13) {
                 if (COBpredBGs[i - 1] != COBpredBGs[i]) break
                 else COBpredBGs.removeAt(COBpredBGs.lastIndex)
@@ -797,7 +839,7 @@ class DetermineBasalBoost @Inject constructor(
         }
         if (ci > 0 || remainingCIpeak > 0) {
             if (enableUAM) {
-                UAMpredBGs = UAMpredBGs.map { round(min(401.0, max(39.0, it)), 0) }.toMutableList()
+                UAMpredBGs = UAMpredBGs.map { round(min(401.0, it.coerceAtLeastFinite(39.0)), 0) }.toMutableList()
                 for (i in UAMpredBGs.size - 1 downTo 13) {
                     if (UAMpredBGs[i - 1] != UAMpredBGs[i]) break
                     else UAMpredBGs.removeAt(UAMpredBGs.lastIndex)
@@ -812,9 +854,12 @@ class DetermineBasalBoost @Inject constructor(
         consoleError.add("UAM Impact: $uci mg/dL per 5m; UAM Duration: $UAMduration hours")
         consoleLog.add("EventualBG is $eventualBG")
 
-        minIOBPredBG = max(39.0, minIOBPredBG)
-        minCOBPredBG = max(39.0, minCOBPredBG)
-        minUAMPredBG = max(39.0, minUAMPredBG)
+        // rT.eventualBG is stored and uploaded, and a prediction that is not a number is written as 0 mg/dL.
+        if (!eventualBG.isFinite()) return abortNonFinite("eventualBG", eventualBG, rT, currenttemp, basal, deliverAt)
+
+        minIOBPredBG = minIOBPredBG.coerceAtLeastFinite(39.0)
+        minCOBPredBG = minCOBPredBG.coerceAtLeastFinite(39.0)
+        minUAMPredBG = minUAMPredBG.coerceAtLeastFinite(39.0)
         minPredBG = round(minIOBPredBG, 0)
 
         // =====================================================================
@@ -860,7 +905,9 @@ class DetermineBasalBoost @Inject constructor(
         // =====================================================================
         // minPredBG calculation (same as standard oref1)
         // =====================================================================
-        val fractionCarbsLeft = meal_data.mealCOB / meal_data.carbs
+        // carbs counts only entries inside the absorption window, so it can be 0 while mealCOB is not.
+        // mealCOB / 0 is Infinity and made avgPredBG NaN. With 0.0 avgPredBG stays on the UAM prediction.
+        val fractionCarbsLeft = if (meal_data.carbs > 0.0) meal_data.mealCOB / meal_data.carbs else 0.0
         if (minUAMPredBG < 999 && minCOBPredBG < 999) {
             avgPredBG = round((1 - fractionCarbsLeft) * UAMpredBG!! + fractionCarbsLeft * COBpredBG!!, 0)
         } else if (minCOBPredBG < 999) {
@@ -890,6 +937,8 @@ class DetermineBasalBoost @Inject constructor(
             minGuardBGSource = "IOB"
         }
         minGuardBG = round(minGuardBG, 0)
+        // Every check that reads minGuardBG is a "<", which is false for NaN, so the low suspend would be skipped.
+        if (!minGuardBG.isFinite()) return abortNonFinite("minGuardBG", minGuardBG, rT, currenttemp, basal, deliverAt)
         // Expose V1's computed minGuardBG on RT so V5's silent shadow can use the
         // same predicted-low V1 chose for its hard-gate evaluation.
         rT.minGuardBG = minGuardBG
@@ -921,6 +970,8 @@ class DetermineBasalBoost @Inject constructor(
             minPredBG = round(max(minIOBPredBG, minZTUAMPredBG), 0)
         }
         minPredBG = min(minPredBG, avgPredBG)
+        // min() passes NaN on. No floor here: a low minPredBG makes insulinReq negative, and tier 5 gives basal for that.
+        if (!minPredBG.isFinite()) return abortNonFinite("minPredBG", minPredBG, rT, currenttemp, basal, deliverAt)
 
         consoleLog.add("minPredBG: $minPredBG minIOBPredBG: $minIOBPredBG minZTGuardBG: $minZTGuardBG")
         if (minCOBPredBG < 999) consoleLog.add(" minCOBPredBG: $minCOBPredBG")
@@ -1745,7 +1796,10 @@ class DetermineBasalBoost @Inject constructor(
                     durationReq = round(durationReq / 30.0) * 30
                     durationReq = min(60, max(0, durationReq))
                 } else {
-                    smbLowTempReq = round(basal * durationReq / 30.0, 2)
+                    // durationReq is the minutes of basal to hold back, and the temp is set for 30 minutes,
+                    // so the rate has to deliver the other 30 - durationReq minutes. oref has
+                    // basal * durationReq / 30, which is the wrong way round (AAPS issue #5082).
+                    smbLowTempReq = round(basal * (30 - durationReq) / 30.0, 2)
                     durationReq = 30
                 }
                 rT.reason.append(" insulinReq $insulinReq")

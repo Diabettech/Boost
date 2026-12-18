@@ -259,8 +259,8 @@ internal object BoostRecord {
             "none" -> "The full calculated amount"
             "v6_sizing" -> "Boost's meal sizing"
             "non_meal_cap" -> "No more than the standard dose until a meal is confirmed"
-            "confirmed_cap" -> "The meal-dose limit of $x U (setting: Confirmed dose cap (U))"
-            "committed_cap" -> "The meal-dose limit of $x U (setting: Committed dose cap (U))"
+            "confirmed_cap" -> "The meal-dose limit of $x U (setting: Meal dose cap, confirmed (U))"
+            "committed_cap" -> "The meal-dose limit of $x U (setting: Meal dose cap, committed (U))"
             "post_rescue" -> "Held back after a recent low"
             "max_iob" -> "Insulin on board at its limit ($x U, setting: Max IOB for SMB)"
             "max_bolus", "smb_minutes" -> "The per-dose limit of $x U (settings: Max minutes of basal to limit SMB, or UAM max minutes of basal to limit SMB)"
@@ -280,7 +280,7 @@ internal object BoostRecord {
             "smb_interval" -> "Too soon after the last bolus (the SMB interval)"
             "v6_brake" -> "Boost's brakes${brake?.let { " ($it)" } ?: ""}"
             "max_iob_headroom" -> "Boost's insulin-on-board ceiling (${u?.let { "$x U, " } ?: ""}settings: the lower of Boost Max IOB and Max IOB for SMB)"
-            "recovery_tt" -> "The limit under Boost's post-exercise recovery target (${u?.let { "$x U, settings: SMB Reduction Factor and Boost Bolus Cap" } ?: "setting: SMB Reduction Factor"})"
+            "recovery_tt" -> "The limit under Boost's post-exercise recovery target (${u?.let { "$x U, settings: SMB Reduction Factor and Standard dose cap (U)" } ?: "setting: SMB Reduction Factor"})"
             "high_tt" -> "A high temp target switched Boost off"
             else -> by
         }
@@ -291,7 +291,7 @@ internal object BoostRecord {
         "brake_floor" -> "Raised by the composed brake floor"
         "velocity_budget" -> "Raised by the high-glucose hold"
         "primer_bolus", "primer_temp" -> "Raised by the early meal primer"
-        "boost_scale" -> "Raised by V1's Boost scale (setting: Boost Scale Value)"
+        "boost_scale" -> "Raised by V1's Boost scale (setting: Standard dose scale)"
         else -> by
     }
 

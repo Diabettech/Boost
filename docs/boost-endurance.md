@@ -1,6 +1,6 @@
 # Boost-endurance: long rides and other low-step endurance exercise
 
-This branch, `boost-endurance-4.0.0`, is the Boost 6.4.4 release for AAPS 4.0 with three changes
+This branch, `boost-endurance-4.0.0`, is the Boost 6.4.5 release for AAPS 4.0 with three changes
 to how Boost handles long aerobic efforts that produce few steps, such as cycling, rowing or
 paddling. It is the AAPS 4.0 port of the `Boost-endurance` line on AAPS 3.4 and behaves the same.
 All three changes are live. Each can only reduce insulin. They need heart-rate integration
@@ -36,7 +36,7 @@ feed would have added up to 1.5 false bouts a week.
 The recovery window after exercise grows with the length of the bout: the configured window (2 h by
 default) times the bout length in hours, between 1 and 4 times, capped at 12 hours. A ride of four
 hours or more therefore gets 8 hours of recovery at the defaults, with a target of 144 mg/dL
-(8.0 mmol/L) and Boost's bolus cap and scale at 0.4. Bouts of an hour or less are unchanged. After
+(8.0 mmol/L) and the Standard dose cap and the Standard dose scale at 0.4. Bouts of an hour or less are unchanged. After
 an endurance bout the window applies even when Enable Post-Exercise Recovery is off, and its target
 is then never below your profile target; other exercise still follows that switch. A bout in which endurance was seen gets at least the endurance recovery
 when it ends: the longer window and the stronger scale of endurance and of whatever the bout ended

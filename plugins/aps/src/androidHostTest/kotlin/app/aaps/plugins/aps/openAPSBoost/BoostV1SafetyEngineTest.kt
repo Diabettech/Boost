@@ -1,6 +1,7 @@
 package app.aaps.plugins.aps.openAPSBoost
 
 import app.aaps.core.data.model.GlucoseUnit
+import app.aaps.core.interfaces.aps.APSResult
 import app.aaps.core.interfaces.aps.AutosensResult
 import app.aaps.core.interfaces.aps.CurrentTemp
 import app.aaps.core.interfaces.aps.GlucoseStatusSMB
@@ -9,6 +10,7 @@ import app.aaps.core.interfaces.aps.MealData
 import app.aaps.core.interfaces.aps.OapsProfileBoost
 import app.aaps.core.interfaces.aps.RT
 import app.aaps.core.interfaces.profile.ProfileUtil
+import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.anyOrNull
@@ -56,10 +58,11 @@ class BoostV1SafetyEngineTest {
         recentLowBG = recentLowBG, recentBrakingProduct = 0.0, dynIsfMode = true,
     )
 
-    private fun iob(iob: Double, activity: Double = 0.0): Array<IobTotal> {
-        val zt = IobTotal(time = now, iob = iob, activity = activity)
+    // laterActivity is the insulin activity of every tick after the first. The first tick has 0.
+    private fun iob(iob: Double, laterActivity: Double = 0.0): Array<IobTotal> {
+        val zt = IobTotal(time = now, iob = iob, activity = 0.0)
         return Array(48) { i ->
-            IobTotal(time = now + i * 5 * 60_000L, iob = iob, activity = activity, lastBolusTime = now - 3_600_000L, iobWithZeroTemp = zt)
+            IobTotal(time = now + i * 5 * 60_000L, iob = iob, activity = if (i == 0) 0.0 else laterActivity, lastBolusTime = now - 3_600_000L, iobWithZeroTemp = zt)
         }
     }
 
@@ -67,6 +70,7 @@ class BoostV1SafetyEngineTest {
         profile: OapsProfileBoost, bg: Double, delta: Double, shortAvg: Double, longAvg: Double, iobNow: Double,
         recentLowBG45Min: Double = 999.0,
         currentTemp: CurrentTemp = CurrentTemp(duration = 0, rate = 0.0, minutesrunning = 0),
+        mealData: MealData = MealData(), laterActivity: Double = 0.0,
     ): RT {
         val profileUtil = mock<ProfileUtil>()
         whenever(profileUtil.units).thenReturn(GlucoseUnit.MGDL)
@@ -75,10 +79,10 @@ class BoostV1SafetyEngineTest {
         return engine.determine_basal(
             glucose_status = GlucoseStatusSMB(glucose = bg, delta = delta, shortAvgDelta = shortAvg, longAvgDelta = longAvg, date = now),
             currenttemp = currentTemp,
-            iob_data_array = iob(iobNow),
+            iob_data_array = iob(iobNow, laterActivity),
             profile = profile,
             autosens_data = AutosensResult(),
-            meal_data = MealData(),
+            meal_data = mealData,
             microBolusAllowed = true,
             currentTime = now,
             flatBGsDetected = false,
@@ -202,5 +206,76 @@ class BoostV1SafetyEngineTest {
             }
         assertWithMessage("zero temps with a zero duration").that(fallThrough).isGreaterThan(0)
         assertWithMessage("zero temps under a running temp a lot above need").that(aLotLess).isGreaterThan(0)
+    }
+
+    // 6.4.5, the short low temp. BG 120 rising 2 with IOB 2.0: an SMB of 0.4 U is given and the worst case asks for
+    // 29 of the next 30 minutes of basal to be held back. The temp is set for 30 minutes, so its rate must deliver the
+    // one minute left: 1.0 U/h x 1/30 = 0.03 U/h. The old line gave 1.0 x 29/30 = 0.97 U/h, almost full basal.
+    @Test fun `a low temp shorter than 30 minutes delivers only the basal that is not held back`() {
+        val rt = run(profile(120.0), bg = 120.0, delta = 2.0, shortAvg = 2.0, longAvg = 2.0, iobNow = 2.0)
+        assertWithMessage(rt.describe()).that(rt.reason.toString()).contains("30m low temp of")
+        assertWithMessage(rt.describe()).that(rt.rate).isEqualTo(0.03)
+        assertWithMessage(rt.describe()).that(rt.duration).isEqualTo(30)
+    }
+
+    // 6.4.5. carbs counts entries inside the absorption window and mealCOB comes from autosens, so carbs can be 0
+    // with COB left. mealCOB / 0 was Infinity and the blended prediction NaN, which no "<" check catches.
+    @Test fun `COB left after the carbs aged out still gives a finite dose`() {
+        val rt = run(profile(150.0), bg = 150.0, delta = 5.0, shortAvg = 5.0, longAvg = 5.0, iobNow = 0.5,
+                     mealData = MealData(carbs = 0.0, mealCOB = 20.0))
+        // The fixture must reach the COB and UAM blend, or the test passes for the wrong reason.
+        assertWithMessage(rt.describe()).that(rt.reason.toString()).contains("COBpredBG")
+        assertWithMessage(rt.describe()).that(rt.reason.toString()).contains("UAMpredBG")
+        assertWithMessage(rt.describe()).that(rt.reason.toString()).doesNotContain(DetermineBasalBoost.NON_FINITE_ABORT)
+        assertWithMessage(rt.describe()).that(rt.insulinReq!!.isFinite()).isTrue()
+        assertWithMessage(rt.describe()).that(rt.consoleError!!.none { it.contains("NaN") }).isTrue()
+    }
+
+    // 6.4.5. An infinite COB makes the carb absorption NaN. The run stops, with the tag the V6 override reads. With
+    // no temp running the pump is left alone, a running high temp goes back to basal, not to zero, and a long zero
+    // temp is cut to 30 minutes.
+    @Test fun `a value that is not a number stops the run without a dose`() {
+        val meal = MealData(carbs = 20.0, mealCOB = Double.POSITIVE_INFINITY)
+        val rt = run(profile(150.0), bg = 150.0, delta = 5.0, shortAvg = 5.0, longAvg = 5.0, iobNow = 0.5, mealData = meal)
+        assertWithMessage(rt.describe()).that(rt.reason.toString()).contains(DetermineBasalBoost.NON_FINITE_ABORT)
+        assertWithMessage(rt.describe()).that(rt.rate).isNull()
+        assertWithMessage(rt.describe()).that(rt.duration).isNull()
+        assertWithMessage(rt.describe()).that(rt.units).isNull()
+        val high = run(profile(150.0), bg = 150.0, delta = 5.0, shortAvg = 5.0, longAvg = 5.0, iobNow = 0.5, mealData = meal,
+                       currentTemp = CurrentTemp(duration = 30, rate = 3.0, minutesrunning = 5))
+        assertWithMessage(high.describe()).that(high.reason.toString()).contains(DetermineBasalBoost.NON_FINITE_ABORT)
+        assertWithMessage(high.describe()).that(high.rate).isEqualTo(1.0)
+        assertWithMessage(high.describe()).that(high.duration).isEqualTo(30)
+        assertWithMessage(high.describe()).that(high.units).isNull()
+        val zero = run(profile(150.0), bg = 150.0, delta = 5.0, shortAvg = 5.0, longAvg = 5.0, iobNow = 0.5, mealData = meal,
+                       currentTemp = CurrentTemp(duration = 60, rate = 0.0, minutesrunning = 5))
+        assertWithMessage(zero.describe()).that(zero.reason.toString()).contains(DetermineBasalBoost.NON_FINITE_ABORT)
+        assertWithMessage(zero.describe()).that(zero.rate).isEqualTo(0.0)
+        assertWithMessage(zero.describe()).that(zero.duration).isEqualTo(30)
+        assertWithMessage(zero.describe()).that(zero.units).isNull()
+    }
+
+    // 6.4.5. The first tick is a number, so the guard minimums pass, and the later ticks make the blended prediction
+    // NaN. A floor on it gave a negative insulinReq, and tier 5 gives basal as a dose for that: 0.95 U here.
+    @Test fun `a prediction that is not a number later in the curve stops the run without a dose`() {
+        val nan = run(profile(150.0), bg = 150.0, delta = 6.0, shortAvg = 5.0, longAvg = 5.0, iobNow = 0.5, laterActivity = Double.NaN)
+        assertWithMessage(nan.describe()).that(nan.reason.toString()).contains(DetermineBasalBoost.NON_FINITE_ABORT)
+        assertWithMessage(nan.describe()).that(nan.units).isNull()
+        assertWithMessage(nan.describe()).that(nan.rate).isNull()
+        // An infinite activity does not abort here: round() turns the -Infinity UAM guard minimum into 0, which is a number
+        // and under the threshold, so this is a low suspend.
+        val inf = run(profile(150.0), bg = 150.0, delta = 6.0, shortAvg = 5.0, longAvg = 5.0, iobNow = 0.5, laterActivity = Double.POSITIVE_INFINITY)
+        assertWithMessage(inf.describe()).that(inf.reason.toString()).contains(DetermineBasalBoost.LOW_SUSPEND_TAG)
+        assertWithMessage(inf.describe()).that(inf.units).isNull()
+        assertWithMessage(inf.describe()).that(inf.rate).isEqualTo(0.0)
+    }
+
+    // 6.4.5. A NaN rate passes both limits in setTempBasal, since every comparison with NaN is false, and rT.rate
+    // becomes a pump command. Profile basal is used: zero would hold back basal for the whole temp.
+    @Test fun `setTempBasal uses profile basal for a rate that is not a number`() {
+        val engine = DetermineBasalBoost(mock<ProfileUtil>())
+        val rt = engine.setTempBasal(Double.NaN, 30, profile(150.0), RT(algorithm = APSResult.Algorithm.SMB, runningDynamicIsf = false), CurrentTemp(0, 0.0, null))
+        assertThat(rt.rate).isEqualTo(1.0)
+        assertThat(rt.duration).isEqualTo(30)
     }
 }

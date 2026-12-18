@@ -8,6 +8,7 @@ import app.aaps.plugins.aps.openAPSBoost.OpenAPSBoostPlugin.Companion.mealSessio
 import app.aaps.plugins.aps.openAPSBoost.OpenAPSBoostPlugin.Companion.preMealTargetBlock
 import app.aaps.plugins.aps.openAPSBoost.OpenAPSBoostPlugin.Companion.primerTbrAction
 import app.aaps.plugins.aps.openAPSBoost.OpenAPSBoostPlugin.Companion.sleepSignals
+import app.aaps.plugins.aps.openAPSBoost.OpenAPSBoostPlugin.Companion.usableDoseInputs
 import app.aaps.plugins.aps.openAPSBoost.SleepStateDetector.SleepState
 import com.google.common.truth.Truth.assertThat
 import org.junit.jupiter.api.Test
@@ -34,6 +35,16 @@ class SeamSafetyGatesTest {
         assertThat(mealSessionRecordable(inNightWindow = true, sleepState = SleepState.AWAKE)).isFalse()
         assertThat(mealSessionRecordable(inNightWindow = false, sleepState = SleepState.SLEEPING)).isFalse()
         assertThat(mealSessionRecordable(inNightWindow = false, sleepState = SleepState.PRE_SLEEP)).isFalse()
+    }
+
+    // ── 6.4.5: no run on inputs the engine cannot divide by ──
+
+    @Test fun `dose inputs - every value must be a number above zero`() {
+        assertThat(usableDoseInputs(50.0, 10.0, 1.0)).isTrue()
+        assertThat(usableDoseInputs(50.0, 0.0, 1.0)).isFalse()
+        assertThat(usableDoseInputs(50.0, 10.0, -1.0)).isFalse()
+        assertThat(usableDoseInputs(Double.NaN, 10.0, 1.0)).isFalse()
+        assertThat(usableDoseInputs(50.0, Double.POSITIVE_INFINITY, 1.0)).isFalse()
     }
 
     // ── #10 primer temp basal ──
