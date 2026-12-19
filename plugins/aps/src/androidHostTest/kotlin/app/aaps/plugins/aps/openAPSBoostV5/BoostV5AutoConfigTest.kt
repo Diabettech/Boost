@@ -162,7 +162,7 @@ class BoostV5AutoConfigTest {
         assertThat(s.rationale.any { it.contains("Aggression") }).isTrue()
         // Amendment (#6): the committedCap rationale is honest about BOTH terms — the
         // TDD/40 floor binds for most cohort users, not just "routine SMB size".
-        assertThat(s.rationale.any { it.contains("Committed cap") && it.contains("TDD/40") }).isTrue()
+        assertThat(s.rationale.any { it.contains("Meal dose cap, committed") && it.contains("TDD/40") }).isTrue()
     }
 
     // ── Application of the suggestion (BoostV5AutoConfigApply): per-key resolution ──

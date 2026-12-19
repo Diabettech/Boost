@@ -531,7 +531,7 @@
   <h1>Boost Plugin <span>Tuning Guide</span></h1>
   <p>What each setting does, and which direction gives more or less insulin. Measure before you tune: the <a href="boost_analyser.html" style="color:#6ee7b7">Analyser</a> reads your own Nightscout data and shows which settings the data points at.</p>
   <p style="font-size:0.75rem;color:#f59e0b;margin-top:6px">⚠️ Experimental research fork. This is not medical advice and not an approved product. Decisions about your diabetes are yours and your clinician's.</p>
-  <p style="font-size:0.8rem;margin-top:10px">This guide covers Boost 6.4.4 for AAPS 4.0.0 (<a href="https://github.com/Diabettech/Boost" style="color:#6ee7b7">Diabettech/Boost</a>). There is one Boost plugin, named Boost in Config Builder. The full list of Advanced settings, with every default and range, is in <a href="https://github.com/Diabettech/Boost/blob/dev/_docs/advanced-settings.md" style="color:#6ee7b7">advanced-settings.md</a>. This page explains how to tune the settings that matter most.</p>
+  <p style="font-size:0.8rem;margin-top:10px">This guide covers Boost 6.4.5 for AAPS 4.0.0 (<a href="https://github.com/Diabettech/Boost" style="color:#6ee7b7">Diabettech/Boost</a>). There is one Boost plugin, named Boost in Config Builder. The full list of Advanced settings, with every default and range, is in <a href="https://github.com/Diabettech/Boost/blob/dev/_docs/advanced-settings.md" style="color:#6ee7b7">advanced-settings.md</a>. This page explains how to tune the settings that matter most.</p>
 </div>
 
 <div class="legend">
@@ -542,13 +542,13 @@
 
 
 <!-- ══════════════════════════════════════════════════════════ -->
-<!--  HOW BOOST 6.4.4 DOSES                                     -->
+<!--  HOW BOOST 6.4.5 DOSES                                     -->
 <!-- ══════════════════════════════════════════════════════════ -->
 <div class="card full-width">
   <div class="card-header">
     <div class="card-icon icon-yellow">🤖</div>
     <div>
-      <div class="card-title">How Boost 6.4.4 doses</div>
+      <div class="card-title">How Boost 6.4.5 doses</div>
       <div class="card-subtitle">Two parts work together: the V6 meal logic and the base tiers</div>
     </div>
   </div>
@@ -576,9 +576,9 @@
   <div class="v6-flow">
     <div class="v6-state"><div class="nm" style="color:#64748b">IDLE</div><div class="ml" style="color:#64748b">×1.0</div><div class="ds">no meal seen; the base tier dose</div></div>
     <div class="v6-state"><div class="nm" style="color:#f59e0b">OBSERVING</div><div class="ml" style="color:#f59e0b">×0.3</div><div class="ds">a small test dose while a rise is watched (meal score 0.44 or more)</div></div>
-    <div class="v6-state"><div class="nm" style="color:#10b981">CONFIRMED</div><div class="ml" style="color:#10b981">×1.8</div><div class="ds">meal confirmed; one larger dose per meal, up to the Confirmed dose cap</div></div>
-    <div class="v6-state"><div class="nm" style="color:#a78bfa">COMMITTED</div><div class="ml" style="color:#a78bfa">×1.0</div><div class="ds">a dose each cycle while the meal goes on, up to the Committed dose cap</div></div>
-    <div class="v6-state"><div class="nm" style="color:#38bdf8">RECOVERING</div><div class="ml" style="color:#38bdf8">×0.4</div><div class="ds">the rise has slowed below 3 mg/dL per 5 min; up to the Committed dose cap</div></div>
+    <div class="v6-state"><div class="nm" style="color:#10b981">CONFIRMED</div><div class="ml" style="color:#10b981">×1.8</div><div class="ds">meal confirmed; one larger dose per meal, up to the confirmed meal dose cap</div></div>
+    <div class="v6-state"><div class="nm" style="color:#a78bfa">COMMITTED</div><div class="ml" style="color:#a78bfa">×1.0</div><div class="ds">a dose each cycle while the meal goes on, up to the committed meal dose cap</div></div>
+    <div class="v6-state"><div class="nm" style="color:#38bdf8">RECOVERING</div><div class="ml" style="color:#38bdf8">×0.4</div><div class="ds">the rise has slowed below 3 mg/dL per 5 min; up to the committed meal dose cap</div></div>
   </div>
   <p style="font-size: 0.72rem; color: #64748b; line-height: 1.5; margin: 4px 0 8px;">
     Aggression scales only the CONFIRMED multiplier. The meal score comes from the glucose change, the acceleration, a
@@ -645,7 +645,7 @@
       <div class="setting-desc">Multiplies the risk-scaled part of the V6 budget. It does not change meal detection or
       your ISF. At 1.2 V6 gives up to 20% more meal insulin. At 0.8 it gives up to 20% less. When the hypo risk is high,
       the smallest budget (30% ÷ Hypo Caution) can be the larger value. That smallest budget is not scaled, so a
-      lower value then gives no less insulin. The dose caps still apply.</div>
+      lower value then gives no less insulin. The meal dose caps still apply.</div>
       <div class="spectrum-wrap">
         <div class="spectrum-bar"></div>
         <div class="default-marker" style="left: 50%">
@@ -686,7 +686,7 @@
 
     <div class="setting">
       <div class="setting-top">
-        <span class="setting-name">Confirmed dose cap</span>
+        <span class="setting-name">Meal dose cap, confirmed</span>
       </div>
       <div class="setting-desc">Largest single dose V6 gives when it confirms a meal. Higher allows a larger confirmed
       dose. Auto-config sets it from your history (1.5 to 7.5 U at the first setup).</div>
@@ -702,7 +702,7 @@
 
     <div class="setting">
       <div class="setting-top">
-        <span class="setting-name">Committed dose cap</span>
+        <span class="setting-name">Meal dose cap, committed</span>
       </div>
       <div class="setting-desc">Largest dose each cycle in the COMMITTED and RECOVERING states. It also limits the
       composed brake floor and the velocity-budget floor. Higher allows larger follow-on meal doses. Auto-config sets it
@@ -723,8 +723,8 @@
       </div>
       <div class="setting-desc">Under Safety settings. Once SMBs in the last 60 minutes reach this, no SMB is given
       that cycle. One SMB can carry the total past it. It applies to V6 doses and base tiers alike. If the phone cannot
-      read recent SMB history, SMBs pause for that cycle. Auto-config sets it to the confirmed cap plus twice the
-      committed cap. Lower gives less insulin in a long rise. 0 turns it off, so 0 is not a cautious value.</div>
+      read recent SMB history, SMBs pause for that cycle. Auto-config sets it to the confirmed meal dose cap plus twice the
+      committed meal dose cap. Lower gives less insulin in a long rise. 0 turns it off, so 0 is not a cautious value.</div>
       <div class="spectrum-wrap">
         <div class="spectrum-bar"></div>
         <div class="default-marker" style="left: 100%">
@@ -749,7 +749,7 @@
       <div class="card-icon icon-orange">🪜</div>
       <div>
         <div class="card-title">Base dose (the Boost tiers)</div>
-        <div class="card-subtitle">Advanced settings, then Boost base-engine SMB sizing</div>
+        <div class="card-subtitle">Advanced settings, then Standard dose sizing (no meal confirmed)</div>
       </div>
     </div>
 
@@ -762,7 +762,7 @@
 
     <div class="setting">
       <div class="setting-top">
-        <span class="setting-name">Boost Insulin Required %</span>
+        <span class="setting-name">Standard dose insulin required %</span>
       </div>
       <div class="setting-desc">Share of oref's insulin need given as one SMB in Tiers 1, 2, 7 and 8. The other tiers
       start from it. At 50%, an insulin need of 2 U gives a 1 U SMB before the caps. At 100% it gives 2 U. Higher gives
@@ -779,7 +779,7 @@
 
     <div class="setting">
       <div class="setting-top">
-        <span class="setting-name">Boost Bolus Cap</span>
+        <span class="setting-name">Standard dose cap</span>
       </div>
       <div class="setting-desc">The largest single dose from a Boost tier. When Boost is set up, auto-config copies it
       from your AAPS maximum bolus, unless you have already changed it. Higher allows a larger single tier dose. In the
@@ -796,10 +796,10 @@
 
     <div class="setting">
       <div class="setting-top">
-        <span class="setting-name">Boost Scale Value</span>
+        <span class="setting-name">Standard dose scale</span>
       </div>
       <div class="setting-desc">Multiplies the dose that Tiers 3, 4 and 6 start from, which is your basal rate per hour.
-      It is also multiplied by the profile %. Higher gives larger Tier 3, 4 and 6 doses, up to the Bolus Cap. When scale
+      It is also multiplied by the profile %. Higher gives larger Tier 3, 4 and 6 doses, up to the Standard dose cap. When scale
       times profile % reaches 3 or more, Tiers 3 and 4 stop. The other tiers still run, so a high scale does not switch
       Boost off.</div>
       <div class="spectrum-wrap">
@@ -830,7 +830,7 @@
       Boost sets them once to 15 (standard) and 20 (UAM) when nothing is stored, and after that they are yours to
       change. At 20 minutes and a basal of 1.2 U/h, the limit is 0.4 U. They do not limit the other tiers or V6 meal
       doses. They are the limit on most SMBs while Boost is off, for example at night. When Boost is active, Tier 8
-      can go above this limit on a sharp rise above 180 mg/dL (10.0 mmol/L), up to the Bolus Cap. Higher gives larger
+      can go above this limit on a sharp rise above 180 mg/dL (10.0 mmol/L), up to the Standard dose cap. Higher gives larger
       Tier 8 SMBs.</div>
       <div class="spectrum-wrap">
         <div class="spectrum-bar"></div>
@@ -958,14 +958,14 @@
       <div class="setting-top"><span class="setting-name">Aggressive early confirm · Velocity-budget floor (high tail)</span></div>
       <div class="setting-desc">Early confirm confirms a meal one cycle sooner when the meal signal is strong on two
       cycles in a row. The velocity-budget floor gives up to 0.5 U per cycle above 180 mg/dL (10.0 mmol/L) when oref
-      predicts glucose will come down without more insulin. It stays within the committed cap and your IOB room. Both
+      predicts glucose will come down without more insulin. It stays within the committed meal dose cap and your IOB room. Both
       give more insulin. Auto-config turns them on only for a history with few lows. Both work only while your 14-day time
       below 63 mg/dL (3.5 mmol/L) is under 2% and below 70 mg/dL (3.9 mmol/L) is under 3.5%.</div>
     </div>
     <div class="setting">
       <div class="setting-top"><span class="setting-name">Phase-3 composed brake floor</span></div>
       <div class="setting-desc">In a meal, stops V6's stacked brakes from cutting the dose to nothing. On gives at
-      least 25% of the budget per cycle, up to the committed cap, when glucose is above 160 mg/dL (8.9 mmol/L) and
+      least 25% of the budget per cycle, up to the committed meal dose cap, when glucose is above 160 mg/dL (8.9 mmol/L) and
       predicted glucose is more than 20 mg/dL (1.1 mmol/L) above target. Auto-config does not set it. The same
       14-day low-glucose check applies.</div>
     </div>
@@ -978,7 +978,7 @@
       (6.1 mmol/L) and above 180 mg/dL (10.0 mmol/L), with none at or below 90 mg/dL (5.0 mmol/L) or at or above
       220 mg/dL (12.2 mmol/L). It is given once per meal. It is not given after an announced meal, after glucose below
       80 mg/dL (4.4 mmol/L) in the last 60 minutes, while asleep or while exercising. Primer insulin above one primer
-      amount is taken off the confirmed dose that follows. Auto-config sets it as a share of the committed cap, smaller
+      amount is taken off the confirmed dose that follows. Auto-config sets it as a share of the committed meal dose cap, smaller
       for a history with more lows, and never above 2.5 U.</div>
     </div>
     <div class="setting">
@@ -1017,7 +1017,7 @@
 
     <p style="font-size:0.77rem; color:#94a3b8; line-height:1.5; margin-bottom:10px;">
       The first setup needs at least 7 days with a total daily dose and 1,500 glucose readings in the last 14 days. A
-      value you have changed yourself is kept. A weekly check then moves the dose caps, Aggression and Hypo Caution with
+      value you have changed yourself is kept. A weekly check then moves the meal dose caps, Aggression and Hypo Caution with
       the value it derives, so a value you set keeps its distance (or, for a cap, its ratio) to the derived one. While
       your time below 70 mg/dL (3.9 mmol/L) is over 4%, or below 54 mg/dL (3.0 mmol/L) is 1% or more, it holds every
       change that would add insulin. The Auto config section on the APS screen shows what was set and why.
@@ -1025,17 +1025,17 @@
 
     <div class="step-grid">
       <div class="step-cell">
-        <div class="step-cell-label">Confirmed dose cap</div>
+        <div class="step-cell-label">Meal dose cap, confirmed</div>
         <div class="step-cell-value">1.5–7.5</div>
         <div class="step-cell-unit">U at first setup</div>
       </div>
       <div class="step-cell">
-        <div class="step-cell-label">Committed dose cap</div>
+        <div class="step-cell-label">Meal dose cap, committed</div>
         <div class="step-cell-value">0.25–5.0</div>
         <div class="step-cell-unit">U at first setup</div>
       </div>
       <div class="step-cell">
-        <div class="step-cell-label">Boost Bolus Cap</div>
+        <div class="step-cell-label">Standard dose cap</div>
         <div class="step-cell-value">= max bolus</div>
         <div class="step-cell-unit">copied from AAPS</div>
       </div>
@@ -1133,7 +1133,7 @@
       <div class="setting-top">
         <span class="setting-name">Inactivity Profile Percent</span>
       </div>
-      <div class="setting-desc">Profile % while inactive. At 130%, basal and the Boost scale are multiplied by 1.3 and
+      <div class="setting-desc">Profile % while inactive. At 130%, basal and the Standard dose scale are multiplied by 1.3 and
       ISF is divided by 1.3. Higher gives more insulin while you sit still. 100% gives no change.</div>
       <div class="spectrum-wrap">
         <div class="spectrum-bar"></div>
@@ -1316,7 +1316,7 @@
 
     <p style="font-size:0.77rem; color:#64748b; margin-bottom:12px;">
       After exercise ends, Boost sets its own temp target and reduces doses for a recovery window. Boost stays on under
-      its own recovery target. Every SMB, from the base tiers and from V6, is held to the Bolus Cap times the SMB
+      its own recovery target. Every SMB, from the base tiers and from V6, is held to the Standard dose cap times the SMB
       Reduction Factor, and a temp basal above the current basal is multiplied by the factor. V6 also halves its budget.
       The inactivity raise is off for the whole window. A low during the window does not end the target or the window.
       If you cancel the target by hand, the window and the factor carry on. A temp target you set yourself switches Boost
@@ -1368,8 +1368,8 @@
       <div class="setting-top">
         <span class="setting-name">SMB Reduction Factor</span>
       </div>
-      <div class="setting-desc">Multiplies the Boost Scale and the Bolus Cap in the window, and caps every SMB at Bolus
-      Cap times this factor. At a Bolus Cap of 2.5 U and 0.5, no SMB is above 1.25 U. Lower gives smaller doses. The
+      <div class="setting-desc">Multiplies the Standard dose scale and the Standard dose cap in the window, and caps every SMB at Standard dose
+      cap times this factor. At a Standard dose cap of 2.5 U and 0.5, no SMB is above 1.25 U. Lower gives smaller doses. The
       exercise type changes it (vigorous × 0.8, strength × 1.2, light × 1.4), and the result is kept between 0.1 and
       1.0.</div>
       <div class="spectrum-wrap">
@@ -1456,7 +1456,7 @@
 
     <div class="warning mt12">
       <span class="warning-icon">⚠️</span>
-      <span>The main limits are the two max IOB settings, the dose caps, the Bolus Cap and the cumulative SMB cap.
+      <span>The main limits are the two max IOB settings, the meal dose caps, the Standard dose cap and the cumulative SMB cap.
       Change one setting at a time, in small steps, with several days between changes.</span>
     </div>
   </div>
@@ -1478,7 +1478,7 @@
   <ul style="margin:0 0 0 16px; line-height:1.6; font-size:0.78rem; color:#94a3b8">
     <li>Outside a confirmed or committed meal, V6 never gives more than the base tiers would on the same cycle, apart
     from the primer and the velocity-budget floor.</li>
-    <li>The confirmed dose is given only when it is larger than the committed cap (or 0.5 U, if that is lower), so a
+    <li>The confirmed dose is given only when it is larger than the committed meal dose cap (or 0.5 U, if that is lower), so a
     small blip cannot use up the meal's one confirmed dose.</li>
     <li>The fast-carb fast-path and the primer do not run for 60 minutes after glucose below 80 mg/dL (4.4 mmol/L).</li>
     <li>For 45 minutes after glucose below 75 mg/dL (4.2 mmol/L), Tiers 3, 4 and 5 do not run, and, with no carbs on
@@ -1511,10 +1511,10 @@
         <li>Raise Hypo Caution (for example 1.0 to 1.3)</li>
         <li>Lower Aggression (for example 1.0 to 0.9)</li>
         <li>Lower Insulin budget scale (for example 1.0 to 0.95)</li>
-        <li>Lower the confirmed or committed dose cap one step below the auto-config value</li>
+        <li>Lower the confirmed or the committed Meal dose cap one step below the auto-config value</li>
         <li>Set Boost Max IOB below your AAPS max IOB</li>
-        <li>Lower Boost Insulin Required % or the Bolus Cap</li>
-        <li>Lower Boost Scale Value (for example 1.0 to 0.8)</li>
+        <li>Lower Standard dose insulin required % or the Standard dose cap</li>
+        <li>Lower Standard dose scale (for example 1.0 to 0.8)</li>
         <li>Turn night mode on, or use a larger night mode BG offset</li>
         <li>Lower Inactivity Profile Percent toward 100%</li>
         <li>Turn on High temp target raises sensitivity</li>
@@ -1525,10 +1525,10 @@
       <ul>
         <li>Raise Aggression a little (for example 1.0 to 1.1)</li>
         <li>Raise Insulin budget scale a little (for example 1.0 to 1.05)</li>
-        <li>Raise a dose cap that the Analyser shows is often reached</li>
+        <li>Raise a meal dose cap that the Analyser shows is often reached</li>
         <li>Raise the AAPS max IOB in small steps, and check Boost Max IOB is not lower</li>
-        <li>Raise Boost Insulin Required % (for example 50% to 70%)</li>
-        <li>Raise Boost Scale Value (scale times profile % of 3 or more stops Tiers 3 and 4)</li>
+        <li>Raise Standard dose insulin required % (for example 50% to 70%)</li>
+        <li>Raise Standard dose scale (scale times profile % of 3 or more stops Tiers 3 and 4)</li>
         <li>With TDD-based ISF on, raise the DynISF BG cap or the TDD adjustment factor a little</li>
         <li>Raise Inactivity Profile Percent</li>
       </ul>
@@ -1567,12 +1567,12 @@
     <div class="col-mechanism">
       <div class="scenario-col-title">What is likely happening</div>
       <div class="mechanism-text">
-        The largest single meal dose is the CONFIRMED dose (1.8 times the budget times Aggression, up to the Confirmed
-        dose cap). If lows come 2 to 3 hours after a meal, either that dose or the COMMITTED doses that follow may be too
+        The largest single meal dose is the CONFIRMED dose (1.8 times the budget times Aggression, up to the confirmed
+        meal dose cap). If lows come 2 to 3 hours after a meal, either that dose or the COMMITTED doses that follow may be too
         large for how fast you absorb food.
         <br><br>
-        After entered carbs, Tiers 1 and 2 give a share of the insulin need set by Boost Insulin Required %. On an
-        unannounced rise, Tiers 3 and 4 give a dose set by Boost Scale Value.
+        After entered carbs, Tiers 1 and 2 give a share of the insulin need set by Standard dose insulin required %. On an
+        unannounced rise, Tiers 3 and 4 give a dose set by Standard dose scale.
         <br><br>
         If the profile ISF is too strong (the number is too small), every part of Boost overestimates the insulin
         need. If the carb ratio is too strong, the meal bolus is already too large before Boost doses.
@@ -1592,14 +1592,14 @@
           <div class="fix-val">Hypo Caution → 1.3 to 1.5 · Aggression → 0.85 to 0.9</div>
         </li>
         <li>
-          <b>Confirmed dose cap</b><br>
+          <b>Meal dose cap, confirmed</b><br>
           If confirmed doses often come before the lows, lower the cap one step below its auto-config value.
-          <div class="fix-val">Confirmed dose cap → one step down</div>
+          <div class="fix-val">Meal dose cap, confirmed → one step down</div>
         </li>
         <li>
-          <b>Boost Insulin Required %</b><br>
+          <b>Standard dose insulin required %</b><br>
           Lower it to give a smaller share of the insulin need in the carb tiers.
-          <div class="fix-val">Boost Insulin Required % → 35 to 40%</div>
+          <div class="fix-val">Standard dose insulin required % → 35 to 40%</div>
         </li>
         <li>
           <b>Boost Max IOB</b><br>
@@ -1608,10 +1608,10 @@
           <div class="fix-val">Boost Max IOB → below your AAPS max IOB</div>
         </li>
         <li>
-          <b>Bolus Cap and Boost Scale Value</b><br>
-          If lows follow large single tier doses, lower the Bolus Cap. If lows follow unannounced meals, lower Boost
-          Scale Value.
-          <div class="fix-val">Bolus Cap → lower · Boost Scale Value → 0.7 to 0.8</div>
+          <b>Standard dose cap and Standard dose scale</b><br>
+          If lows follow large single tier doses, lower the Standard dose cap. If lows follow unannounced meals, lower the
+          Standard dose scale.
+          <div class="fix-val">Standard dose cap → lower · Standard dose scale → 0.7 to 0.8</div>
         </li>
         <li>
           <b>Profile ISF and carb ratio</b> (outside Boost settings)<br>
@@ -1623,8 +1623,8 @@
     <div class="col-avoid">
       <div class="scenario-col-title">What not to do</div>
       <ul class="avoid-list">
-        <li>Do not set Boost Scale Value to 3.0 to switch Boost off. It stops only Tiers 3 and 4. The other tiers and V6 keep running.</li>
-        <li>Do not set the dose caps to 0 to switch off meal dosing. V6 then holds a meal state that cannot dose. Lower Aggression or the caps in steps instead.</li>
+        <li>Do not set Standard dose scale to 3.0 to switch Boost off. It stops only Tiers 3 and 4. The other tiers and V6 keep running.</li>
+        <li>Do not set the meal dose caps to 0 to switch off meal dosing. V6 then holds a meal state that cannot dose. Lower Aggression or the caps in steps instead.</li>
         <li>Do not switch off the fast-carb fast-path as a hypo fix. It already does not run for an hour after a low. Switching it off only slows the response to real fast-carb meals.</li>
         <li>Do not move Insulin budget scale to 0.8 in one step. It cuts every meal state. Use small steps, several days apart.</li>
         <li>Do not reach for the SMB minutes first. They limit only Tier 8, so they do not touch the tiers that give most of the insulin after food.</li>
@@ -1651,12 +1651,12 @@
       <div class="scenario-col-title">What is likely happening</div>
       <div class="mechanism-text">
         V6 gives its meal insulin early: a test dose in OBSERVING, one CONFIRMED dose, then COMMITTED doses. A long
-        plateau often means a limit was reached. The confirmed dose hit the Confirmed dose cap, the committed doses sat
-        at the Committed dose cap, or IOB reached the lower of Boost Max IOB and AAPS max IOB.
+        plateau often means a limit was reached. The confirmed dose hit the confirmed meal dose cap, the committed doses sat
+        at the committed meal dose cap, or IOB reached the lower of Boost Max IOB and AAPS max IOB.
         <br><br>
         Once the rise has slowed below 3 mg/dL (0.17 mmol/L) per 5 minutes, V6 moves to RECOVERING and then IDLE. There
         it gives no more than the base tiers. A flat high plateau is then corrected by Tier 7 or Tier 8, so the speed
-        depends on ISF, Boost Insulin Required %, the SMB minutes and IOB room.
+        depends on ISF, Standard dose insulin required %, the SMB minutes and IOB room.
         <br><br>
         If the meal was in the night window, during a lie-in or while the sleep detector read you as asleep, Boost was
         off and only the plain oref SMB ran.
@@ -1679,17 +1679,17 @@
           <div class="fix-val">AAPS max IOB or Boost Max IOB → small step up</div>
         </li>
         <li>
-          <b>Dose caps and Aggression</b><br>
-          If confirmed doses keep reaching the Confirmed dose cap on meals that still peak high, raise it a little. If the
-          plateau sits on capped committed doses, raise the Committed dose cap one step (for example 0.5 to 0.75 U). A
+          <b>Meal dose caps and Aggression</b><br>
+          If confirmed doses keep reaching the confirmed meal dose cap on meals that still peak high, raise it a little. If the
+          plateau sits on capped committed doses, raise the committed meal dose cap one step (for example 0.5 to 0.75 U). A
           small Aggression rise makes the confirmed dose larger. The
           <a href="boost_analyser.html" style="color:#6ee7b7">Analyser</a> shows which cap is reached.
-          <div class="fix-val">Confirmed or Committed dose cap → one step up · Aggression → 1.1</div>
+          <div class="fix-val">Meal dose cap, confirmed or committed → one step up · Aggression → 1.1</div>
         </li>
         <li>
-          <b>Boost Insulin Required %</b><br>
+          <b>Standard dose insulin required %</b><br>
           Raise it to give a larger share of the insulin need in Tiers 7 and 8 on a flat plateau.
-          <div class="fix-val">Boost Insulin Required % → 70 to 80%</div>
+          <div class="fix-val">Standard dose insulin required % → 70 to 80%</div>
         </li>
         <li>
           <b>Check the UAM SMB minutes</b><br>
@@ -1707,9 +1707,9 @@
     <div class="col-avoid">
       <div class="scenario-col-title">What not to do</div>
       <ul class="avoid-list">
-        <li>Do not raise Aggression to 1.6 before you check the caps and max IOB. Aggression scales only the one confirmed dose. If a cap or max IOB is the limit, more Aggression changes nothing.</li>
-        <li>Do not rely on Boost Scale Value for plateaus. It acts on Tiers 3, 4 and 6, which need a rise. On a flat plateau they do not run.</li>
-        <li>Do not raise Insulin budget scale for a meal-only problem. It changes every meal state. Use the caps and Aggression first.</li>
+        <li>Do not raise Aggression to 1.6 before you check the meal dose caps and max IOB. Aggression scales only the one confirmed dose. If a meal dose cap or max IOB is the limit, more Aggression changes nothing.</li>
+        <li>Do not rely on Standard dose scale for plateaus. It acts on Tiers 3, 4 and 6, which need a rise. On a flat plateau they do not run.</li>
+        <li>Do not raise Insulin budget scale for a meal-only problem. It changes every meal state. Use the meal dose caps and Aggression first.</li>
         <li>Do not raise the TDD adjustment factor to 200% or more to force a stronger ISF. It moves ISF away from your real insulin needs.</li>
         <li>Do not make the carb ratio stronger to make up for plateaus. It risks too much insulin before the meal is absorbed.</li>
         <li>Do not fight the night window. If the plateau is at night, Boost is off on purpose. Adjust the night window or basal instead.</li>
@@ -1795,9 +1795,9 @@
       <div class="scenario-col-title">What not to do</div>
       <ul class="avoid-list">
         <li>Do not raise Aggression for highs between meals. It scales only the confirmed meal dose and does nothing in IDLE.</li>
-        <li>Do not raise Boost Scale Value close to 3.0. It has little effect when glucose is flat and raises hypo risk on the next rise. At scale times profile % of 3 or more, Tiers 3 and 4 stop.</li>
+        <li>Do not raise Standard dose scale close to 3.0. It has little effect when glucose is flat and raises hypo risk on the next rise. At scale times profile % of 3 or more, Tiers 3 and 4 stop.</li>
         <li>Do not raise the TDD adjustment factor above 150% to make up for a profile that is too weak.</li>
-        <li>Do not raise the Bolus Cap to force larger corrections. Corrections between meals are limited by the insulin need, not by the cap.</li>
+        <li>Do not raise the Standard dose cap to force larger corrections. Corrections between meals are limited by the insulin need, not by the cap.</li>
         <li>Do not ignore the autosens ratio. If it sits at its maximum, the profile is the problem. Wider autosens limits are not the fix.</li>
         <li>Do not set a high profile target to avoid lows. The loop will not bring glucose below the profile target. Use night mode for the night instead.</li>
       </ul>
@@ -1808,7 +1808,7 @@
 
 
 <div class="footer">
-  Boost Plugin Tuning Guide · Boost 6.4.4 for AAPS 4.0.0 · Updated 15 December 2026
+  Boost Plugin Tuning Guide · Boost 6.4.5 for AAPS 4.0.0 · Updated 18 December 2026
 </div>
 
 </body>

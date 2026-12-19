@@ -86,7 +86,7 @@ details p { margin-top: 6px; }
 <div class="wrap">
   <div class="intro">
     <p class="note">Boost tools: <a href="boost_simulator.html">Simulator</a> · <a href="boost_tuning_guide.html">Tuning Guide</a> · <a href="boost_analyser.html">Analyser</a> · <b>Settings Map</b></p>
-    <p class="version">Boost 6.4.4</p>
+    <p class="version">Boost 6.4.5</p>
     <h1>Boost Settings Map</h1>
     <p>Every Boost setting, placed at the step of the dose it acts on. Each one shows which way the insulin moves when you raise it or turn it on, the line of dose arithmetic it changes, and the likely effect on glucose.</p>
     <p class="note">The likely outcome is the direction expected from the dose change. It is not a measured result, and your own result can differ.</p>
@@ -104,7 +104,7 @@ details p { margin-top: 6px; }
 
   <div class="filters">
     <label for="q">Find a setting<input id="q" type="search" placeholder="for example: primer, night, cap"></label>
-    <label for="screen">Screen in the app<select id="screen"><option value="">All screens</option><option>Boost main screen</option><option>Advanced Settings</option><option>Boost base-engine SMB sizing</option><option>Default AAPS Settings</option><option>Dynamic ISF (TDD-based)</option><option>Exercise Settings › Step Count Settings</option><option>Exercise Settings › Heart Rate Integration</option><option>Exercise Settings › Post-Exercise Recovery</option><option>Night Mode</option><option>Safety Settings</option><option>Advanced Settings › Advanced Settings</option></select></label>
+    <label for="screen">Screen in the app<select id="screen"><option value="">All screens</option><option>Boost main screen</option><option>Advanced Settings</option><option>Standard dose sizing (no meal confirmed)</option><option>Default AAPS Settings</option><option>Dynamic ISF (TDD-based)</option><option>Exercise Settings › Step Count Settings</option><option>Exercise Settings › Heart Rate Integration</option><option>Exercise Settings › Post-Exercise Recovery</option><option>Night Mode</option><option>Safety Settings</option><option>Advanced Settings › Advanced Settings</option></select></label>
     <label for="up">Insulin direction<select id="up"><option value="">Any</option><option value="more">More insulin</option><option value="less">Less insulin</option><option value="either">Either way</option><option value="none">No change</option></select></label>
     <p class="shown" id="shown" aria-live="polite">85 of 85 settings</p>
   </div>
@@ -536,7 +536,7 @@ details p { margin-top: 6px; }
 <ul class="chips"><li>Dose size</li></ul>
 <p class="maths">while inactive: basal and scale × this %, ISF ÷ this %</p>
 <p class="outcome"><span class="label">Likely outcome</span> Higher: more insulin during long periods of sitting, fewer slow drifts up. Too high: lows when you start moving again. Never applies in a post-exercise recovery window.</p>
-<details><summary>What it does</summary><p>Profile % used while inactive.</p><p>Higher gives more insulin while inactive. At 130 % basal and the Boost scale are multiplied by 1.3, and ISF is divided by 1.3.</p></details>
+<details><summary>What it does</summary><p>Profile % used while inactive.</p><p>Higher gives more insulin while inactive. At 130 % basal and the Standard dose scale are multiplied by 1.3, and ISF is divided by 1.3.</p></details>
 </div>
 </article><article class="tile either" data-up="either" data-screen="Exercise Settings › Heart Rate Integration" data-text="enable hr integration exercise settings › heart rate integration exercise type from heart rate; strength exercise keeps the profile at 100% with target 160 mg/dl; inactivity raise needs a resting heart rate on: better exercise detection, fewer lows during exercise that has few steps, and no inactivity raise without heart rate. strength exercise gets more insulin than steps alone would give.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 6h-3.2v8H17l-5 6-5-6h3.2V8H7z"/></svg>
@@ -615,16 +615,16 @@ details p { margin-top: 6px; }
 <p class="outcome"><span class="label">Likely outcome</span> Higher: less insulin after exercise, fewer delayed lows, higher glucose in the window.</p>
 <details><summary>What it does</summary><p>The temp target set for the window. 10 mg/dL (0.6 mmol/L) is added after strength exercise.</p><p>Higher gives less insulin. Boost stays on under its own recovery target, with SMBs reduced (see the note below).</p></details>
 </div>
-</article><article class="tile more" data-up="more" data-screen="Exercise Settings › Post-Exercise Recovery" data-text="smb reduction factor exercise settings › post-exercise recovery in the window: bolus cap and scale × factor; factor = this × 0.8 (hard aerobic), 1.2 (strength), 1.4 (light aerobic) or 1.0, kept within 0.1 to 1.0 higher (towards 1.0): less protection after exercise. lower: smaller doses in the window, fewer delayed lows.">
+</article><article class="tile more" data-up="more" data-screen="Exercise Settings › Post-Exercise Recovery" data-text="smb reduction factor exercise settings › post-exercise recovery in the window: standard dose cap and scale × factor; factor = this × 0.8 (hard aerobic), 1.2 (strength), 1.4 (light aerobic) or 1.0, kept within 0.1 to 1.0 higher (towards 1.0): less protection after exercise. lower: smaller doses in the window, fewer delayed lows.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
 <div class="body">
 <h3>SMB Reduction Factor</h3>
 <p class="facts">Exercise Settings › Post-Exercise Recovery · Default 0.5 · Range 0–1.0</p>
 <p class="dir">Higher → more insulin</p>
 <ul class="chips"><li>Dose size</li></ul>
-<p class="maths">in the window: Bolus Cap and scale × factor; factor = this × 0.8 (hard aerobic), 1.2 (strength), 1.4 (light aerobic) or 1.0, kept within 0.1 to 1.0</p>
+<p class="maths">in the window: Standard dose cap and scale × factor; factor = this × 0.8 (hard aerobic), 1.2 (strength), 1.4 (light aerobic) or 1.0, kept within 0.1 to 1.0</p>
 <p class="outcome"><span class="label">Likely outcome</span> Higher (towards 1.0): less protection after exercise. Lower: smaller doses in the window, fewer delayed lows.</p>
-<details><summary>What it does</summary><p>Multiplies the Boost Scale Value and the Boost Bolus Cap in the window. Under Boost&#x27;s own recovery target it also caps every SMB at the Boost Bolus Cap times this factor and scales a temp basal above the current basal by it.</p><p>Lower gives smaller doses. The exercise type changes it (see the table below), and it is kept between 0.1 and 1.0.</p></details>
+<details><summary>What it does</summary><p>Multiplies the Standard dose scale and the Standard dose cap in the window. Under Boost&#x27;s own recovery target it also caps every SMB at the Standard dose cap times this factor and scales a temp basal above the current basal by it.</p><p>Lower gives smaller doses. The exercise type changes it (see the table below), and it is kept between 0.1 and 1.0.</p></details>
 </div>
 </article><article class="tile more" data-up="more" data-screen="Exercise Settings › Post-Exercise Recovery" data-text="minimum exercise duration (min) exercise settings › post-exercise recovery exercise shorter than this starts no window higher: short walks start no recovery window, so normal dosing continues after them.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
@@ -648,27 +648,27 @@ details p { margin-top: 6px; }
 <p class="outcome"><span class="label">Likely outcome</span> Shorter: exercise and rest are recognised sooner. Longer: steadier, but the exercise cut starts later and ends later.</p>
 <details><summary>What it does</summary><p>How many minutes of heart rate are averaged.</p><p>Shorter reacts faster to a change in heart rate. No direct effect on dose size.</p></details>
 </div>
-</article></div></section><section class="stage" id="base"><header><span class="num">4</span><div><h2>Base SMB size</h2><p>The base dose, sized by the Boost tiers from oref's insulin need.</p></div></header><div class="tiles"><article class="tile more" data-up="more" data-screen="Boost base-engine SMB sizing" data-text="boost insulin required % boost base-engine smb sizing tier smb = insulin need × this % (tiers 1, 2, 7, 8); also sizes tier 6 and the smallest dose of tiers 3 to 5 higher: larger smbs between meals and on unannounced rises, faster corrections. too high: overshoot and lows after corrections.">
+</article></div></section><section class="stage" id="base"><header><span class="num">4</span><div><h2>Base SMB size</h2><p>The base dose, sized by the Boost tiers from oref's insulin need.</p></div></header><div class="tiles"><article class="tile more" data-up="more" data-screen="Standard dose sizing (no meal confirmed)" data-text="standard dose insulin required % standard dose sizing (no meal confirmed) tier smb = insulin need × this % (tiers 1, 2, 7, 8); also sizes tier 6 and the smallest dose of tiers 3 to 5 higher: larger smbs between meals and on unannounced rises, faster corrections. too high: overshoot and lows after corrections.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
 <div class="body">
-<h3>Boost Insulin Required %</h3>
-<p class="facts">Boost base-engine SMB sizing · Default 50 % · Range 30–100 %</p>
+<h3>Standard dose insulin required %</h3>
+<p class="facts">Standard dose sizing (no meal confirmed) · Default 50 % · Range 30–100 %</p>
 <p class="dir">Higher → more insulin</p>
 <ul class="chips"><li>Dose size</li></ul>
 <p class="maths">tier SMB = insulin need × this % (Tiers 1, 2, 7, 8); also sizes Tier 6 and the smallest dose of Tiers 3 to 5</p>
 <p class="outcome"><span class="label">Likely outcome</span> Higher: larger SMBs between meals and on unannounced rises, faster corrections. Too high: overshoot and lows after corrections.</p>
-<details><summary>What it does</summary><p>Share of oref&#x27;s insulin need given as one SMB in Tiers 1, 2, 7 and 8. The other tiers start from it.</p><p>Higher gives larger SMBs. At 50 % an insulin need of 2 U gives a 1 U SMB before the caps; at 100 % it gives 2 U.</p></details>
+<details><summary>What it does</summary><p>Share of oref&#x27;s insulin need given as one SMB in Tiers 1, 2, 7 and 8. The other tiers start from it. Called Boost Insulin Required % up to 6.4.4.</p><p>Higher gives larger SMBs. At 50 % an insulin need of 2 U gives a 1 U SMB before the caps; at 100 % it gives 2 U.</p></details>
 </div>
-</article><article class="tile either" data-up="either" data-screen="Boost base-engine SMB sizing" data-text="boost scale value boost base-engine smb sizing tier 3, 4, 6 start = basal per hour × this × profile %; scale × profile % ≥ 3 stops tiers 3 and 4 higher: larger doses on early meal rises. at 3 or above, tiers 3 and 4 stop altogether.">
+</article><article class="tile either" data-up="either" data-screen="Standard dose sizing (no meal confirmed)" data-text="standard dose scale standard dose sizing (no meal confirmed) tier 3, 4, 6 start = basal per hour × this × profile %; scale × profile % ≥ 3 stops tiers 3 and 4 higher: larger doses on early meal rises. at 3 or above, tiers 3 and 4 stop altogether.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 6h-3.2v8H17l-5 6-5-6h3.2V8H7z"/></svg>
 <div class="body">
-<h3>Boost Scale Value</h3>
-<p class="facts">Boost base-engine SMB sizing · Default 1.0 · Range 0.1–3.0</p>
+<h3>Standard dose scale</h3>
+<p class="facts">Standard dose sizing (no meal confirmed) · Default 1.0 · Range 0.1–3.0</p>
 <p class="dir">Higher → can go either way</p>
 <ul class="chips"><li>Dose size</li></ul>
 <p class="maths">Tier 3, 4, 6 start = basal per hour × this × profile %; scale × profile % ≥ 3 stops Tiers 3 and 4</p>
 <p class="outcome"><span class="label">Likely outcome</span> Higher: larger doses on early meal rises. At 3 or above, Tiers 3 and 4 stop altogether.</p>
-<details><summary>What it does</summary><p>Multiplies the dose that Tiers 3, 4 and 6 start from, which is your basal rate per hour. It is also multiplied by the profile %.</p><p>Higher gives larger Tier 3, 4 and 6 doses, up to the Boost Bolus Cap. When scale times profile % reaches 3 or more, Tiers 3 and 4 stop.</p></details>
+<details><summary>What it does</summary><p>Multiplies the dose that Tiers 3, 4 and 6 start from, which is your basal rate per hour. It is also multiplied by the profile %. Called Boost Scale Value up to 6.4.4.</p><p>Higher gives larger Tier 3, 4 and 6 doses, up to the Standard dose cap. When scale times profile % reaches 3 or more, Tiers 3 and 4 stop.</p></details>
 </div>
 </article><article class="tile more" data-up="more" data-screen="Boost main screen" data-text="enable uam boost main screen oref insulin need uses the uam forecast when on off: weaker response to meals you do not enter, higher peaks.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
@@ -703,14 +703,14 @@ details p { margin-top: 6px; }
 <p class="outcome"><span class="label">Likely outcome</span> Higher: larger plain oref SMBs, including at night when Boost is off. Raise with care: it is the main night dose limit.</p>
 <details><summary>What it does</summary><p>The same limit when IOB is above −0.2 U, which is most of the time.</p><p>Higher allows larger Tier 8 SMBs. At 20 minutes and a basal of 1.2 U/h the limit is 0.4 U. This is the limit on most SMBs while Boost is inactive, for example at night. Shown only with Enable UAM on, but applied either way.</p></details>
 </div>
-</article></div></section><section class="stage" id="meal"><header><span class="num">5</span><div><h2>Meal doses (V6)</h2><p>V6 watches a rise, confirms a meal and sizes the meal doses from its insulin budget.</p></div></header><div class="tiles"><article class="tile more" data-up="more" data-screen="Boost main screen" data-text="aggression boost main screen confirmed dose = 1.8 × budget × this × velocity factor (0.40 to 1.0), up to the confirmed dose cap higher: lower peaks after unannounced meals. too high: lows 2 to 3 hours after meals. does nothing if a cap or max iob is the limit.">
+</article></div></section><section class="stage" id="meal"><header><span class="num">5</span><div><h2>Meal doses (V6)</h2><p>V6 watches a rise, confirms a meal and sizes the meal doses from its insulin budget.</p></div></header><div class="tiles"><article class="tile more" data-up="more" data-screen="Boost main screen" data-text="aggression boost main screen confirmed dose = 1.8 × budget × this × velocity factor (0.40 to 1.0), up to the confirmed meal dose cap higher: lower peaks after unannounced meals. too high: lows 2 to 3 hours after meals. does nothing if a cap or max iob is the limit.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
 <div class="body">
 <h3>Aggression</h3>
 <p class="facts">Boost main screen · Default 1.0 · Range 0.7–1.6</p>
 <p class="dir">Higher → more insulin</p>
 <ul class="chips"><li>Dose size</li></ul>
-<p class="maths">confirmed dose = 1.8 × budget × this × velocity factor (0.40 to 1.0), up to the Confirmed dose cap</p>
+<p class="maths">confirmed dose = 1.8 × budget × this × velocity factor (0.40 to 1.0), up to the confirmed Meal dose cap</p>
 <p class="outcome"><span class="label">Likely outcome</span> Higher: lower peaks after unannounced meals. Too high: lows 2 to 3 hours after meals. Does nothing if a cap or max IOB is the limit.</p>
 <details><summary>What it does</summary><p>Scales the dose V6 gives when it confirms a meal. It does nothing in the other meal states. Auto-config sets it at 1.0 or below and never raises it above 1.0.</p><p>Higher gives a larger confirmed meal dose. Lower gives a smaller one.</p></details>
 </div>
@@ -734,7 +734,7 @@ details p { margin-top: 6px; }
 <ul class="chips"><li>Dose size</li></ul>
 <p class="maths">budget = max(30% ÷ Hypo Caution × need, need × risk damper × exercise factor × this)</p>
 <p class="outcome"><span class="label">Likely outcome</span> Higher: a little more insulin in every meal state, lower peaks after meals. Lower: higher peaks, fewer late lows. Does nothing when the 30% floor is the larger part.</p>
-<details><summary>What it does</summary><p>Multiplies the insulin budget V6 works from in every meal state.</p><p>Higher gives more V6 meal insulin, up to 20 % more at 1.2. Lower gives up to 20 % less. The dose caps below still apply.</p></details>
+<details><summary>What it does</summary><p>Multiplies the insulin budget V6 works from in every meal state.</p><p>Higher gives more V6 meal insulin, up to 20 % more at 1.2. Lower gives up to 20 % less. The meal dose caps below still apply.</p></details>
 </div>
 </article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="fast-carb fast-path advanced settings confirms in 1 cycle when delta ≥ 6 mg/dl, acceleration ≥ 10% and score ≥ 0.65 on: the confirmed dose comes a cycle or more earlier on fast carbs, lower first peak. off: later dose, higher first peak.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
@@ -747,16 +747,16 @@ details p { margin-top: 6px; }
 <p class="outcome"><span class="label">Likely outcome</span> On: the confirmed dose comes a cycle or more earlier on fast carbs, lower first peak. Off: later dose, higher first peak.</p>
 <details><summary>What it does</summary><p>Confirms a meal in one cycle when the rise is sharp and speeding up and the meal score agrees. Auto-config.</p><p>On gives the confirmed dose earlier on fast carbs. Off waits for the normal confirm. It never runs after glucose below 80 mg/dL (4.4 mmol/L) in the last 60 minutes. It also waits while you are asleep or exercising.</p></details>
 </div>
-</article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="phase-3 composed brake floor advanced settings meal dose ≥ 25% of budget (up to the committed cap) above 160 mg/dl on: fewer long plateaus above 160 mg/dl (8.9 mmol/l) during a meal. small extra risk of a late low.">
+</article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="phase-3 composed brake floor advanced settings meal dose ≥ 25% of budget (up to the committed meal dose cap) above 160 mg/dl on: fewer long plateaus above 160 mg/dl (8.9 mmol/l) during a meal. small extra risk of a late low.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
 <div class="body">
 <h3>Phase-3 composed brake floor</h3>
 <p class="facts">Advanced Settings · Default Off</p>
 <p class="dir">On → more insulin</p>
 <ul class="chips"><li>Dose size</li></ul>
-<p class="maths">meal dose ≥ 25% of budget (up to the Committed cap) above 160 mg/dL</p>
+<p class="maths">meal dose ≥ 25% of budget (up to the committed Meal dose cap) above 160 mg/dL</p>
 <p class="outcome"><span class="label">Likely outcome</span> On: fewer long plateaus above 160 mg/dL (8.9 mmol/L) during a meal. Small extra risk of a late low.</p>
-<details><summary>What it does</summary><p>In a meal, stops V6&#x27;s stacked brakes from cutting the dose to nothing.</p><p>On gives at least 25 % of the V6 budget per cycle, up to the committed cap, when glucose is above 160 mg/dL (8.9 mmol/L) and predicted glucose is more than 20 mg/dL (1.1 mmol/L) above target. Same low-glucose check as above.</p></details>
+<details><summary>What it does</summary><p>In a meal, stops V6&#x27;s stacked brakes from cutting the dose to nothing.</p><p>On gives at least 25 % of the V6 budget per cycle, up to the committed meal dose cap, when glucose is above 160 mg/dL (8.9 mmol/L) and predicted glucose is more than 20 mg/dL (1.1 mmol/L) above target. Same low-glucose check as above.</p></details>
 </div>
 </article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="aggressive early confirm advanced settings confirm one cycle sooner after two strong meal scores in a row on: the meal dose is about 5 minutes earlier, slightly lower peaks. only allowed while your recent lows are rare.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
@@ -778,7 +778,7 @@ details p { margin-top: 6px; }
 <ul class="chips"><li>Dose size</li></ul>
 <p class="maths">up to 0.5 U per cycle above 180 mg/dL when oref expects a fall</p>
 <p class="outcome"><span class="label">Likely outcome</span> On: high glucose comes down a little sooner after meals. Can add insulin oref thought was not needed.</p>
-<details><summary>What it does</summary><p>Gives a small dose when glucose is high but oref predicts it will come down without more insulin. Auto-config.</p><p>On gives up to 0.5 U per cycle (and no more than the committed cap and your IOB room) above 180 mg/dL (10.0 mmol/L). Not while asleep or after a recent low. Not in the recovering state either. Same low-glucose check as above.</p></details>
+<details><summary>What it does</summary><p>Gives a small dose when glucose is high but oref predicts it will come down without more insulin. Auto-config.</p><p>On gives up to 0.5 U per cycle (and no more than the committed meal dose cap and your IOB room) above 180 mg/dL (10.0 mmol/L). Not while asleep or after a recent low. Not in the recovering state either. Same low-glucose check as above.</p></details>
 </div>
 </article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="acceleration primer (u) advanced settings one early dose ≤ this, before a meal is confirmed, once per meal higher: more insulin before the meal is confirmed in an unannounced meal, lower peak. on a rise that is not a meal, it can cause a low.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
@@ -791,16 +791,16 @@ details p { margin-top: 6px; }
 <p class="outcome"><span class="label">Likely outcome</span> Higher: more insulin before the meal is confirmed in an unannounced meal, lower peak. On a rise that is not a meal, it can cause a low.</p>
 <details><summary>What it does</summary><p>Largest early dose V6 gives on a rise before a meal is confirmed. 0 turns it off. Auto-config.</p><p>Higher gives more insulin earlier in an unannounced meal. See the note below the table.</p></details>
 </div>
-</article></div></section><section class="stage" id="limits"><header><span class="num">6</span><div><h2>Caps and limits</h2><p>Ceilings on whatever the earlier steps asked for: insulin on board, one dose, SMBs over an hour and the temp basal rate.</p></div></header><div class="tiles"><article class="tile more" data-up="more" data-screen="Boost main screen" data-text="boost max iob boost main screen tiers 3 to 6 start only while iob &lt; this and aim at this − iob, but one dose (≤ boost bolus cap) can pass this; tier 7 dose ≤ this − iob; v6 dose ≤ min(this, aaps max iob) − iob, braked from half of that limit; every dose ≤ aaps max iob − iob lower than your aaps max iob: a ceiling on boost stacking, fewer lows after large meals, higher peaks on them.">
+</article></div></section><section class="stage" id="limits"><header><span class="num">6</span><div><h2>Caps and limits</h2><p>Ceilings on whatever the earlier steps asked for: insulin on board, one dose, SMBs over an hour and the temp basal rate.</p></div></header><div class="tiles"><article class="tile more" data-up="more" data-screen="Boost main screen" data-text="boost max iob boost main screen tiers 3 to 6 start only while iob &lt; this and aim at this − iob, but one dose (≤ standard dose cap) can pass this; tier 7 dose ≤ this − iob; v6 dose ≤ min(this, aaps max iob) − iob, braked from half of that limit; every dose ≤ aaps max iob − iob lower than your aaps max iob: a ceiling on boost stacking, fewer lows after large meals, higher peaks on them.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
 <div class="body">
 <h3>Boost Max IOB</h3>
 <p class="facts">Boost main screen · Default 12.0 U · Range 0.1–12.0 U</p>
 <p class="dir">Higher → more insulin</p>
 <ul class="chips"><li>Dose size</li></ul>
-<p class="maths">Tiers 3 to 6 start only while IOB &lt; this and aim at this − IOB, but one dose (≤ Boost Bolus Cap) can pass this; Tier 7 dose ≤ this − IOB; V6 dose ≤ min(this, AAPS Max IOB) − IOB, braked from half of that limit; every dose ≤ AAPS Max IOB − IOB</p>
+<p class="maths">Tiers 3 to 6 start only while IOB &lt; this and aim at this − IOB, but one dose (≤ Standard dose cap) can pass this; Tier 7 dose ≤ this − IOB; V6 dose ≤ min(this, AAPS Max IOB) − IOB, braked from half of that limit; every dose ≤ AAPS Max IOB − IOB</p>
 <p class="outcome"><span class="label">Likely outcome</span> Lower than your AAPS max IOB: a ceiling on Boost stacking, fewer lows after large meals, higher peaks on them.</p>
-<details><summary>What it does</summary><p>A soft limit for base tiers 3 to 7. They aim to stay under it, but one dose, never more than Boost Bolus Cap, can take IOB past it. Every V6 dose is held to the lower of this and the AAPS Max IOB. Base tiers 1 and 2, and the plain Tier 8 dose, do not use it. No dose passes the AAPS Max IOB.</p><p>Lower gives less insulin. At the default the AAPS Max IOB is the limit that applies.</p></details>
+<details><summary>What it does</summary><p>A soft limit for base tiers 3 to 7. They aim to stay under it, but one dose, never more than the Standard dose cap, can take IOB past it. Every V6 dose is held to the lower of this and the AAPS Max IOB. Base tiers 1 and 2, and the plain Tier 8 dose, do not use it. No dose passes the AAPS Max IOB.</p><p>Lower gives less insulin. At the default the AAPS Max IOB is the limit that applies.</p></details>
 </div>
 </article><article class="tile less" data-up="less" data-screen="Advanced Settings" data-text="reset auto-config values advanced settings each setting on the more-insulin side of its factory default goes back to the default less or the same insulin, never more. useful after lows that followed your own increases.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l7-8h-4.5V4h-5v8H5z"/></svg>
@@ -824,38 +824,38 @@ details p { margin-top: 6px; }
 <p class="outcome"><span class="label">Likely outcome</span> Moves the meal settings to fit your recent data. Caps are not raised while your recent time low is above the limit.</p>
 <details><summary>What it does</summary><p>Allowed straight after a reset while nothing is above its default, or 5 days after auto-config last ran. Shows each setting now and after. On Apply, the settings at their default are set from your last 14 days, as on a new install, and the others are kept.</p><p>Can raise or lower the settings at their default. While time low in the last 14 days is above auto-config&#x27;s limit, the caps are not raised. A 60-minute cumulative cap that auto-config set follows the new caps.</p></details>
 </div>
-</article><article class="tile more" data-up="more" data-screen="Boost base-engine SMB sizing" data-text="boost bolus cap boost base-engine smb sizing tier 3 to 7 dose ≤ this; tier 2 ≤ max(this, cob ÷ carb ratio × insulin required %); tier 1 is not held to it; tier 8 is held to the smb minutes limit, and can rise to min(this, boost max iob − iob) on a fast rise above 180 mg/dl (10 mmol/l); in recovery this × smb reduction factor higher: larger single tier doses on fast rises. lower: smaller doses, slower corrections, fewer large single doses.">
+</article><article class="tile more" data-up="more" data-screen="Standard dose sizing (no meal confirmed)" data-text="standard dose cap (u) standard dose sizing (no meal confirmed) tier 3 to 7 dose ≤ this; tier 2 ≤ max(this, cob ÷ carb ratio × standard dose insulin required %); tier 1 is not held to it; tier 8 is held to the smb minutes limit, and can rise to min(this, boost max iob − iob) on a fast rise above 180 mg/dl (10 mmol/l); in recovery this × smb reduction factor higher: larger single tier doses on fast rises. lower: smaller doses, slower corrections, fewer large single doses.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
 <div class="body">
-<h3>Boost Bolus Cap</h3>
-<p class="facts">Boost base-engine SMB sizing · Default 2.5 U · Range 0.1–10.0 U</p>
+<h3>Standard dose cap (U)</h3>
+<p class="facts">Standard dose sizing (no meal confirmed) · Default 2.5 U · Range 0.1–10.0 U</p>
 <p class="dir">Higher → more insulin</p>
 <ul class="chips"><li>Dose size</li></ul>
-<p class="maths">Tier 3 to 7 dose ≤ this; Tier 2 ≤ max(this, COB ÷ carb ratio × Insulin Required %); Tier 1 is not held to it; Tier 8 is held to the SMB minutes limit, and can rise to min(this, Boost Max IOB − IOB) on a fast rise above 180 mg/dL (10 mmol/L); in recovery this × SMB Reduction Factor</p>
+<p class="maths">Tier 3 to 7 dose ≤ this; Tier 2 ≤ max(this, COB ÷ carb ratio × Standard dose insulin required %); Tier 1 is not held to it; Tier 8 is held to the SMB minutes limit, and can rise to min(this, Boost Max IOB − IOB) on a fast rise above 180 mg/dL (10 mmol/L); in recovery this × SMB Reduction Factor</p>
 <p class="outcome"><span class="label">Likely outcome</span> Higher: larger single tier doses on fast rises. Lower: smaller doses, slower corrections, fewer large single doses.</p>
-<details><summary>What it does</summary><p>The largest single dose from a Boost tier. When Boost is set up, auto-config copies it from your AAPS maximum bolus, unless you have already set it to a value other than the default.</p><p>Higher allows a larger single Boost tier dose. Under Boost&#x27;s own recovery target every SMB is held to this cap times the SMB Reduction Factor.</p></details>
+<details><summary>What it does</summary><p>The largest single dose from a Boost tier. V6 meal doses are not held to it, except under Boost&#x27;s own recovery target. They have the two meal dose caps. Called Boost Bolus Cap up to 6.4.4. When Boost is set up, auto-config copies it from your AAPS maximum bolus, unless you have already set it to a value other than the default.</p><p>Higher allows a larger single Boost tier dose. Under Boost&#x27;s own recovery target every SMB is held to this cap times the SMB Reduction Factor.</p></details>
 </div>
-</article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="confirmed dose cap (u) advanced settings confirmed dose = min(1.8 × budget × aggression × velocity factor (0.40 to 1.0), this cap) higher: a larger dose when a meal is confirmed, lower peak after larger meals. too high: more risk of a low 2 to 3 hours after a meal that was smaller than it looked.">
+</article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="meal dose cap, confirmed (u) advanced settings confirmed dose = min(1.8 × budget × aggression × velocity factor (0.40 to 1.0), this cap) higher: a larger dose when a meal is confirmed, lower peak after larger meals. too high: more risk of a low 2 to 3 hours after a meal that was smaller than it looked.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
 <div class="body">
-<h3>Confirmed dose cap (U)</h3>
+<h3>Meal dose cap, confirmed (U)</h3>
 <p class="facts">Advanced Settings · Default 2.5 U · Range 0–7.5 U</p>
 <p class="dir">Higher → more insulin</p>
 <ul class="chips"><li>Dose size</li></ul>
 <p class="maths">confirmed dose = min(1.8 × budget × Aggression × velocity factor (0.40 to 1.0), this cap)</p>
 <p class="outcome"><span class="label">Likely outcome</span> Higher: a larger dose when a meal is confirmed, lower peak after larger meals. Too high: more risk of a low 2 to 3 hours after a meal that was smaller than it looked.</p>
-<details><summary>What it does</summary><p>Upper limit on the single dose V6 gives when it confirms a meal. Auto-config.</p><p>Higher allows a larger confirmed dose. Lower makes it smaller.</p></details>
+<details><summary>What it does</summary><p>Upper limit on the single dose V6 gives when it confirms a meal. Called Confirmed dose cap (U) up to 6.4.4. Auto-config.</p><p>Higher allows a larger confirmed dose. Lower makes it smaller.</p></details>
 </div>
-</article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="committed dose cap (u) advanced settings each committed or recovering dose = min(budget × state multiplier × velocity factor (0.40 to 1.0), this cap) higher: larger follow-on doses while a meal keeps rising, shorter time high after long meals. too high: insulin stacking late in a meal.">
+</article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="meal dose cap, committed (u) advanced settings each committed or recovering dose = min(budget × state multiplier × velocity factor (0.40 to 1.0), this cap) higher: larger follow-on doses while a meal keeps rising, shorter time high after long meals. too high: insulin stacking late in a meal.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
 <div class="body">
-<h3>Committed dose cap (U)</h3>
+<h3>Meal dose cap, committed (U)</h3>
 <p class="facts">Advanced Settings · Default 0.5 U · Range 0–5.0 U</p>
 <p class="dir">Higher → more insulin</p>
 <ul class="chips"><li>Dose size</li></ul>
 <p class="maths">each COMMITTED or RECOVERING dose = min(budget × state multiplier × velocity factor (0.40 to 1.0), this cap)</p>
 <p class="outcome"><span class="label">Likely outcome</span> Higher: larger follow-on doses while a meal keeps rising, shorter time high after long meals. Too high: insulin stacking late in a meal.</p>
-<details><summary>What it does</summary><p>Upper limit on each V6 dose per cycle in the committed and recovering states. Also limits the two floors below. Auto-config.</p><p>Higher allows larger follow-on meal doses each cycle.</p></details>
+<details><summary>What it does</summary><p>Upper limit on each V6 dose per cycle in the committed and recovering states. Also limits the two floors below. Called Committed dose cap (U) up to 6.4.4. Auto-config.</p><p>Higher allows larger follow-on meal doses each cycle.</p></details>
 </div>
 </article><article class="tile more" data-up="more" data-screen="Safety Settings" data-text="cumulative smb cap (60 min) safety settings no smb this cycle once smbs in the last 60 min ≥ this; 0 turns the cap off at 0 there is no cap, which gives the most insulin. lower (above 0): limits stacking in a long rise, fewer late lows, higher peaks on large meals.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>

@@ -33,7 +33,7 @@ a converted bound is not a round number and the grid is counted from the minimum
 `rules_test.js` checks the Boost 6.4.x rules the simulator models, each on a hand-built input where
 the rule decides the result, in the direction the Kotlin gives. The rules are the primer not opening
 on a slowing rise (6.4.3), the inactivity raise being held back for the whole post-exercise recovery
-window (6.4.4), the recovery window reducing the Bolus Cap and the Boost Scale (6.4.0), and the
+window (6.4.4), the recovery window reducing the Standard dose cap and the Standard dose scale (6.4.0), and the
 setting ranges 6.3.2 and 6.3.3 changed. Running it with `--show-what-breaks` prints, for each check,
 what the page reads with the rule and what it read before it.
 

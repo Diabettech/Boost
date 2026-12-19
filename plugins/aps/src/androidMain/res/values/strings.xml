@@ -178,7 +178,7 @@
     <string name="description_boost">Boost based accelerated bolusing with dynamic ISF</string>
     <string name="openaps_boost_v5">Boost</string>
     <string name="description_boost_v5">Doses for meals without meal announcements. It watches for a meal, confirms it, doses for it and then winds down. Outside a meal it doses with the Boost tiers.</string>
-    <string name="boost_v1_smb_sizing_title">Boost base-engine SMB sizing</string>
+    <string name="boost_v1_smb_sizing_title">Standard dose sizing (no meal confirmed)</string>
     <string name="boost_stepcount_settings_title">Step Count Settings</string>
     <string name="boost_stepcount_settings_summary">Configure step-based activity and inactivity detection</string>
     <string name="boost_dynisf_title">Dynamic ISF (TDD-based)</string>
@@ -199,7 +199,7 @@
     <string name="boost_autoconfig_reset_nothing">No setting is above its default, so Reset changes no value. Tapping Reset still records a reset, which lets you re-run auto-config straight away.</string>
     <string name="boost_autoconfig_rerun_title">Re-run auto-config</string>
     <string name="boost_autoconfig_rerun_summary">Sets the auto-config settings that are at their default from your last 14 days. Allowed after a reset, or 5 days after auto-config last ran.</string>
-    <string name="boost_autoconfig_rerun_intro">This sets every auto-config setting that is at its default from your last 14 days. Settings that are not at their default stay where they are. The 60-minute cumulative cap is the exception: when auto-config set it, it is worked out again from the new caps. While your time low is above auto-config\'s limit, the caps are not raised from their defaults; the Boost bolus cap and the primer are set from history as on a new install. Max IOB, Boost max IOB and your other settings do not change. Nothing changes until you tap Apply.</string>
+    <string name="boost_autoconfig_rerun_intro">This sets every auto-config setting that is at its default from your last 14 days. Settings that are not at their default stay where they are. The 60-minute cumulative cap is the exception: when auto-config set it, it is worked out again from the new caps. While your time low is above auto-config\'s limit, the caps are not raised from their defaults; the Standard dose cap and the primer are set from history as on a new install. Max IOB, Boost max IOB and your other settings do not change. Nothing changes until you tap Apply.</string>
     <string name="boost_autoconfig_rerun_not_yet" comment="%1$d=whole days since auto-config last ran. Example: 2">Re-run is allowed straight after Reset auto-config values, while no setting is above its default, or 5 days after auto-config last ran. Days since auto-config last ran: %1$d.</string>
     <string name="boost_autoconfig_rerun_loading">Reading your last 14 days…</string>
     <string name="boost_autoconfig_rerun_too_little" comment="%1$d=days with data, %2$d=days needed, %3$d=glucose readings, %4$d=readings needed. Example: 5 of 7 days, 1200 of 1500 readings">There is not enough history yet: %1$d of %2$d days and %3$d of %4$d glucose readings. Nothing was changed.</string>

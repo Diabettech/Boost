@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════
-// Boost 6.4.4 dosing engine
+// Boost 6.4.5 dosing engine
 // ════════════════════════════════════════════════════════════
 // A port of the dosing path in the Boost plugin for AAPS 4.0.0, written so that a page can either
 // show one cycle or replay a run of them. There is no page markup and no DOM access here, so the
@@ -8,9 +8,9 @@
 // Every glucose value, every change over 5 minutes and every sensitivity factor in this file is in
 // mg/dL. A page that shows mmol/L converts on the way out and never on the way in.
 //
-// Boost 6.4.4 doses in two parts. The Boost tiers size a base SMB from insulinReq (calcAll below),
+// Boost 6.4.5 doses in two parts. The Boost tiers size a base SMB from insulinReq (calcAll below),
 // and the V6 meal state machine decides the dose that is actually given (v6Decide, v6Override). The
-// base dose still matters in 6.4.4: it caps V6 outside a meal state, it is what a sleeping cycle
+// base dose still matters in 6.4.5: it caps V6 outside a meal state, it is what a sleeping cycle
 // falls back to, and it bounds the early primer.
 //
 // BoostEngine.step() at the end of the file replays one 5-minute cycle and is the API a page uses.
@@ -25,7 +25,7 @@ function capBg(bg, cap) {
   return bg > cap ? cap + (bg - cap) / 3.0 : bg;
 }
 
-// ISF at normalTarget (1800/TDD·ln), the formula 6.4.4 runs
+// ISF at normalTarget (1800/TDD·ln), the formula 6.4.5 runs
 function calcSensNormalTargetV1(tdd, normalTarget, divisor) {
   if (tdd <= 0) return null;
   const logTerm = Math.log(normalTarget / divisor + 1);
@@ -76,7 +76,7 @@ const V6 = {
   // 2026-07-02 confirm dose-adequacy gate (DetermineBasalBoostV5.kt:166-169, MealHypothesis.kt:109)
   CONFIRM_FLOOR_FRAC_OF_CONFIRMED_CAP: 0.8,
   // 2026-07-06 pin: the committedCap term of the confirm floor is capped at the factory 0.5 so a
-  // user-raised Committed cap can't tighten the confirm gate (MealHypothesis.kt:140,151-155).
+  // user-raised committed Meal dose cap can't tighten the confirm gate (MealHypothesis.kt:140,151-155).
   CONFIRM_FLOOR_COMMITTED_TERM_MAX: 0.5,
   // ── MealActionMultiplier.kt ──
   ACTION: { IDLE: 1.0, OBSERVING: 0.3, CONFIRMED: 1.8, COMMITTED: 1.0, RECOVERING: 0.4 },
@@ -103,8 +103,8 @@ const V6 = {
   DEFAULT_LGS_THRESHOLD: 80.0,     // minGuard threshold = lgsThreshold (default 80)
   SPIKE_CAP_MULT: 2.5,
   AGE_TICK_MS: 4 * 60 * 1000,      // DetermineBasalBoostV5 AGE_TICK_MS, the ML-null count's tick
-  // The SMB Reduction Factor the recovery window applies to the Boost bolus cap and the Boost
-  // scale (DoubleKey.ApsBoostPostExerciseRecoveryScale, default 0.5; OpenAPSBoostPlugin.kt:1809-1820).
+  // The SMB Reduction Factor the recovery window applies to the Standard dose cap and the
+  // Standard dose scale (DoubleKey.ApsBoostPostExerciseRecoveryScale, default 0.5; OpenAPSBoostPlugin.kt:1809-1820).
   RECOVERY_SMB_SCALE: 0.50,
 };
 
@@ -545,7 +545,7 @@ function fmt(v, dp=1) {
   return v.toFixed(dp);
 }
 
-// Post-exercise recovery window: the Boost bolus cap and the Boost scale are both multiplied by the
+// Post-exercise recovery window: the Standard dose cap and the Standard dose scale are both multiplied by the
 // SMB Reduction Factor while the window is open (OpenAPSBoostPlugin.kt:1809-1820). Returns a copy, so
 // the settings the page shows stay as the user set them. Apply it once, before calcAll.
 function applyPostExerciseRecovery(inp) {
@@ -558,7 +558,7 @@ function applyPostExerciseRecovery(inp) {
 }
 
 // The same reduction, decided by this cycle rather than by the settings. A cycle that closes the
-// window puts the user's own Bolus Cap and Boost Scale back, so a page that pre-applied the
+// window puts the user's own Standard dose cap and Standard dose scale back, so a page that pre-applied the
 // reduction (the simulator does, to show the values in force) cannot carry it into a cycle where the
 // window is shut, and nothing is reduced twice.
 function recoveryAdjusted(inp) {
@@ -578,7 +578,7 @@ function calcAll(inp) {
   // ── Profile % from activity state ─────────────────────────
   // 6.4.4: the inactivity raise adds insulin, so it is held back for the whole post-exercise
   // recovery window, whether or not Boost's own recovery target is still running
-  // (OpenAPSBoostPlugin.kt inactivityRaiseGateOpen, lines 447-450, used at line 1297). The activity
+  // (OpenAPSBoostPlugin.kt inactivityRaiseGateOpen). The activity
   // raise and the reduced profile during exercise are not gated and still apply.
   const inactivityRaiseOpen = !inp.postExercise;
   let profilePct;
@@ -859,12 +859,12 @@ function computeAggScore(inp, isfV1, profIsf, profilePct, nightSuppressed) {
 //   }
 //
 // settings holds what the user has set and changes rarely. step applies the post-exercise recovery
-// reduction itself, per cycle, so pass the Bolus Cap and the Boost Scale as the user set them.
+// reduction itself, per cycle, so pass the Standard dose cap and the Standard dose scale as the user set them.
 // Fields, all mg/dL where they are glucose:
 //   tdd (U), tddAdj (1.0 = 100%), useTdd, profIsf (mg/dL per U), basal (U/hr), peak (min),
 //   normTarget, bgCap, velocity (0-1), adjustSens, sensRatio,
 //   scale, maxIob (U), bolusMax (U), insulinReqPct (0-1), smbMin (min), uamSmbMin (min),
-//   percentScale (always true in 6.4.4), percentScaleVal (200),
+//   percentScale (always true in 6.4.5), percentScaleVal (200),
 //   activityState ('normal' | 'active' | 'inactive'), activityPct, inactivityPct, postExercise,
 //   nightMode, nightActive, nightOffset, nightModeCob, cr (g/U), cumSmbCap (U),
 //   tempTarget, tempTargetBg, highTtSens, lowTtSens,
@@ -890,7 +890,7 @@ function computeAggScore(inp, isfV1, profIsf, profilePct, nightSuppressed) {
 //   sizingBg (mg/dL, the predicted glucose the base dose is sized against: the lower of minPredBG
 //     and eventualBG in the app. Without it the current glucose is used, which ignores IOB).
 // There is no "minutes since the last SMB": the engine holds the rolling 60-minute volume instead,
-// which is what the cumulative cap in 6.4.4 enforces, so give recentSmbVolume60Min.
+// which is what the cumulative cap in 6.4.5 enforces, so give recentSmbVolume60Min.
 //
 // The state carries what runs across cycles: the meal state and its hysteresis, the primer already
 // given this session, and the ML-null count. Feed back the state step returns and nothing else.
@@ -902,7 +902,7 @@ function computeAggScore(inp, isfV1, profIsf, profilePct, nightSuppressed) {
 //   tier              which tier sized it
 //   state / prevState the V6 meal state after and before this cycle
 //   v6Dose (U)        what V6 asked for
-//   dose (U)          what 6.4.4 delivers this cycle
+//   dose (U)          what 6.4.5 delivers this cycle
 //   limit             the rule that bound the dose, or null
 //   score, budget (U), primerBolusU (U), gates, hardGate, mode
 function freshState() { return v6FreshState(); }
@@ -937,7 +937,7 @@ function step(state, cycle, settings) {
     : ov.reboundScaled ? 'post-rescue rebound guard'
     : ov.postRescueCapped ? 'post-rescue window, held to the base tier dose'
     : ov.nonMealCapped ? 'not a meal state, so held to the base tier dose'
-    : dec.stateCapped ? (dec.state === 'CONFIRMED' ? 'Confirmed cap' : 'Committed cap')
+    : dec.stateCapped ? (dec.state === 'CONFIRMED' ? 'Meal dose cap, confirmed' : 'Meal dose cap, committed')
     : dec.spikeCapped ? 'spike cap'
     : dec.maxIobClamped ? 'max IOB headroom'
     : null;

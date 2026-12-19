@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Boost Analyser: Boost 6.4.4 against your previous system</title>
+<title>Boost Analyser: Boost 6.4.5 against your previous system</title>
 <style>
   :root {
     --bg: #0f1117; --card: #1e293b; --card2: #16202f; --line: #334155;
@@ -58,13 +58,13 @@
 <body>
 <div class="wrap">
   <div class="navlinks">Boost tools: <a href="boost_simulator.html">Simulator</a> · <a href="boost_tuning_guide.html">Tuning Guide</a> · <span class="here">Analyser</span> · <a href="boost_settings_map.html">Settings Map</a></div>
-  <h1>Boost Analyser <span class="v6">Boost 6.4.4 against your previous system</span></h1>
+  <h1>Boost Analyser <span class="v6">Boost 6.4.5 against your previous system</span></h1>
   <p class="sub">This page reads your own Nightscout history. It finds which system wrote each loop record
-  (Boost 6.4.4, another Boost version, AAPS, Trio or Loop) and compares Boost 6.4.4 with the system you used
-  before it. If you do not use Boost 6.4.4 now, it compares it with the system you use today.</p>
+  (Boost 6.4.5, another Boost version, AAPS, Trio or Loop) and compares Boost 6.4.5 with the system you used
+  before it. If you do not use Boost 6.4.5 now, it compares it with the system you use today.</p>
 
   <div class="banner"><b>What this is and what it is not.</b> The glucose figures before and after a change are
-  real readings. The replay is different: it runs the Boost 6.4.4 dosing engine on the readings your other system
+  real readings. The replay is different: it runs the Boost 6.4.5 dosing engine on the readings your other system
   saw, one 5-minute cycle at a time, and sets its automatic dose beside the dose your system gave. It compares
   dose decisions. No body model is used: insulin you did not get would have changed the glucose that followed.
   The projected glucose further down is a rough estimate: your real readings are moved by the dose difference,
@@ -111,7 +111,7 @@
     </div>
 
     <div class="section" id="secReplay">
-      <h2>Settings for the Boost 6.4.4 replay</h2>
+      <h2>Settings for the Boost 6.4.5 replay</h2>
       <div class="card">
         <p class="muted" id="settingsSource" style="margin-top:0"></p>
         <div class="row small">
@@ -119,9 +119,9 @@
           <div><label for="f-hypo">Hypo Caution</label><input type="number" id="f-hypo" step="0.05" min="1" max="2"></div>
           <div><label for="f-bmaxiob">Boost Max IOB (U)</label><input type="number" id="f-bmaxiob" step="0.1" min="0.1" max="12"></div>
           <div><label for="f-smbmaxiob">Max IOB for SMB (U)</label><input type="number" id="f-smbmaxiob" step="0.1" min="0" max="25"></div>
-          <div><label for="f-bolus">Boost Bolus Cap (U)</label><input type="number" id="f-bolus" step="0.1" min="0.1" max="10"></div>
-          <div><label for="f-ccap">Confirmed dose cap (U)</label><input type="number" id="f-ccap" step="0.1" min="0" max="7.5"></div>
-          <div><label for="f-kcap">Committed dose cap (U)</label><input type="number" id="f-kcap" step="0.05" min="0" max="5"></div>
+          <div><label for="f-bolus">Standard dose cap (U)</label><input type="number" id="f-bolus" step="0.1" min="0.1" max="10"></div>
+          <div><label for="f-ccap">Meal dose cap, confirmed (U)</label><input type="number" id="f-ccap" step="0.1" min="0" max="7.5"></div>
+          <div><label for="f-kcap">Meal dose cap, committed (U)</label><input type="number" id="f-kcap" step="0.05" min="0" max="5"></div>
           <div><label for="f-nstart">Night window starts</label><input type="text" id="f-nstart" placeholder="22:00"></div>
           <div><label for="f-nend">Night window ends</label><input type="text" id="f-nend" placeholder="07:00"></div>
         </div>
@@ -133,14 +133,14 @@
 
     <div class="section" id="secFidelity">
       <h2>How far to trust the replay</h2>
-      <p class="muted">The same replay was run on the cycles where you used Boost 6.4.4, and its doses were set beside
-      what Boost 6.4.4 really decided on your phone. Close agreement here means the replay of your other system's
+      <p class="muted">The same replay was run on the cycles where you used Boost 6.4.5, and its doses were set beside
+      what Boost 6.4.5 really decided on your phone. Close agreement here means the replay of your other system's
       period can be trusted more.</p>
       <div class="stats" id="fidStats"></div>
       <p class="muted" id="fidLine"></p>
     </div>
-    <p class="muted" id="fidNone" style="display:none">The replay has not been checked against your own Boost 6.4.4
-    data, because no Boost 6.4.4 cycle in the history that was read could be replayed. Treat its doses as an estimate.</p>
+    <p class="muted" id="fidNone" style="display:none">The replay has not been checked against your own Boost 6.4.5
+    data, because no Boost 6.4.5 cycle in the history that was read could be replayed. Treat its doses as an estimate.</p>
 
     <div class="section" id="secCf">
       <h2 id="doseHead">Dose decisions</h2>
@@ -190,7 +190,7 @@
       For every low point at or below 95 mg/dL, the dose difference over the 3 hours before it is weighted by how much
       of it would have acted by then (a triangle-shaped action curve, 5 hours long) and multiplied by your logged
       insulin sensitivity. That gives how much deeper or shallower the low point might have been. The range shown also
-      takes off half, because Boost 6.4.4 would have reacted to falling glucose, and carbs you might have eaten are not
+      takes off half, because Boost 6.4.5 would have reacted to falling glucose, and carbs you might have eaten are not
       modelled. Read these as pressure towards a low, not as predicted numbers.</div>
       <details><summary class="muted" style="cursor:pointer;margin:8px 0">Show the occasions</summary><div id="nearMiss"></div></details>
 
@@ -200,7 +200,7 @@
     <p class="muted" id="cfNone" style="display:none"></p>
 
     <div class="section" id="secWork">
-      <h2>Boost 6.4.4 at work <span class="muted" id="workRange"></span></h2>
+      <h2>Boost 6.4.5 at work <span class="muted" id="workRange"></span></h2>
       <div class="row">
         <div class="card scroll"><table id="stateTable"></table></div>
         <div class="card scroll"><table id="gateTable"></table></div>
@@ -218,8 +218,8 @@
     <h2>Notes</h2>
     <div class="card muted" style="font-size:0.9em">
       <ul style="margin:0; padding-left:18px">
-        <li>Each loop record is labelled with the system that wrote it: Boost 6.4.4 when its Boost version starts
-        with 6.4.4, another Boost version, AAPS without Boost, Trio or Loop. A period of one system is kept only when
+        <li>Each loop record is labelled with the system that wrote it: Boost 6.4.5 when its Boost version starts
+        with 6.4.5, another Boost version, AAPS without Boost, Trio or Loop. A period of one system is kept only when
         it lasts 6 hours or more, so a short switch does not start a new period. The cycles of a short switch are
         left out of the replay, and so are cycles from a system this page cannot name.</li>
         <li>The before and after comparison needs at least 1 day of each system.</li>
@@ -231,7 +231,7 @@
         the history read has no whole earlier day); and the hour of the day.</li>
         <li>The base dose is sized from the glucose your other system predicted. The insulin that system worked out
         is turned back into mg/dL above target with the sensitivity it logged (the profile sensitivity when it logged
-        none), and Boost 6.4.4 sizes its own dose from that. Loop writes no such figure, so the lowest point of
+        none), and Boost 6.4.5 sizes its own dose from that. Loop writes no such figure, so the lowest point of
         its forecast is used.</li>
         <li>Only automatic boluses (SMBs) are compared. Temporary basal rates, from either system, are not part of the
         dose comparison. A system that only uses temporary basal rates will show close to zero automatic boluses.</li>
@@ -253,7 +253,7 @@
    Pure functions, with no page markup and no network calls, so node tests can run them. */
 
 const MIN = 60000, H6 = 6 * 3600000, DAY = 86400000, MGDL_PER_MMOL = 18.01559;
-const BOOST_644 = "Boost 6.4.4";
+const BOOST_645 = "Boost 6.4.5";
 
 function numOrNull(v) { return (typeof v === "number" && isFinite(v)) ? v : null; }
 function median(a) {
@@ -289,7 +289,7 @@ function systemOf(d) {
   if (!sug) return null;   // a pump or phone record with no loop decision says nothing about the system
   const cfg = d.configuration && d.configuration.apsConfiguration;
   const ver = (sug.boost && sug.boost.version) || sug.boostVersion || (cfg && cfg.boostVersion);
-  if (ver) return /^6\.4\.4(\D|$)/.test(String(ver)) ? BOOST_644 : "Boost " + String(ver).split("+")[0];
+  if (ver) return /^6\.4\.5(\D|$)/.test(String(ver)) ? BOOST_645 : "Boost " + String(ver).split("+")[0];
   if (sug.boost || Object.keys(sug).some(k => k.indexOf("boostV5_") === 0)) return "Boost (older version)";
   if (/^trio/i.test(String(d.device || ""))) return "Trio";
   if (/^openaps:\/\//i.test(String(d.device || ""))) return "AAPS";
@@ -321,11 +321,11 @@ function buildEras(recs) {
 function chooseComparator(eras) {
   const current = eras.length ? eras[eras.length - 1] : null;
   if (!current) return { current: null, comparator: null, boostEra: null, mode: "none" };
-  if (current.sys === BOOST_644) {
-    const comparator = eras.slice(0, -1).reverse().find(e => e.sys !== BOOST_644) || null;
+  if (current.sys === BOOST_645) {
+    const comparator = eras.slice(0, -1).reverse().find(e => e.sys !== BOOST_645) || null;
     return { current, comparator, boostEra: current, mode: comparator ? "switched" : "no-earlier" };
   }
-  const boostEra = eras.slice().reverse().find(e => e.sys === BOOST_644) || null;
+  const boostEra = eras.slice().reverse().find(e => e.sys === BOOST_645) || null;
   return { current, comparator: current, boostEra, mode: "replay-only" };
 }
 
@@ -475,7 +475,7 @@ function iobOf(d) {
   return x ? numOrNull(x.iob) : null;
 }
 // One cycle per 5-minute bucket (the first record in it). units is the automatic bolus the record
-// decided; boost is the Boost 6.4.4 record when there is one. eventual is the glucose the system
+// decided; boost is the Boost 6.4.5 record when there is one. eventual is the glucose the system
 // predicted (mg/dL) and insulinReq the insulin it worked out from that prediction, before any SMB
 // rule. Loop writes no insulinReq, so predMin, the lowest point of its forecast, stands in.
 function buildCycles(dsList) {
@@ -511,7 +511,7 @@ function buildCycles(dsList) {
       eventual: g && numOrNull(g.eventual) !== null ? g.eventual : numOrNull(sug.eventualBG),
       insulinReq: numOrNull(sug.insulinReq), predMin: null,
       units: numOrNull(sug.units),
-      boost: sys === BOOST_644 ? b : null
+      boost: sys === BOOST_645 ? b : null
     });
   }
   out.sort((a, b) => a.ts - b.ts);
@@ -586,7 +586,7 @@ function mapSettings(raw, mmolUser) {
   }
   return { settings: s, unmapped: unmapped.sort() };
 }
-// The newest settings any Boost 6.4.4 record carried (they ride on a record every 15 minutes).
+// The newest settings any Boost 6.4.5 record carried (they ride on a record every 15 minutes).
 function newestBoostSettings(cycles) {
   for (let i = cycles.length - 1; i >= 0; i--) {
     const b = cycles[i].boost;
@@ -643,7 +643,7 @@ function replayCycles(cycles, ctx, s, engine) {
       hour: new Date(c.ts).getHours(), nowMs: c.ts,
       recentSmbVolume60Min: given.reduce((a, x) => a + x.u, 0),
       profIsf, basal: prof.basal, cr: prof.cr !== null ? prof.cr : s.cr, maxIob,
-      // In 6.4.4 the night window closes Boost's gate whatever night mode says, which leaves the base
+      // In 6.4.5 the night window closes Boost's gate whatever night mode says, which leaves the base
       // oref dose. Night mode, when it is on, also blocks that dose near target.
       nightActive: night, boostInactive: night,
     };
@@ -658,7 +658,7 @@ function replayCycles(cycles, ctx, s, engine) {
   return { rows, skipped };
 }
 
-/* ---- 9. How close the replay is to what Boost 6.4.4 really decided ---- */
+/* ---- 9. How close the replay is to what Boost 6.4.5 really decided ---- */
 function fidelitySummary(rows) {
   const use = rows.filter(r => r.cycle.boost && r.cycle.boost.dose);
   if (!use.length) return null;
@@ -732,7 +732,7 @@ function periodOutcomes(es, tr, from, to, profileAt) {
       totalPerDay: ins.basal === null ? null : (ins.bolus + ins.basal) / days } };
 }
 // The two periods to set side by side: the same number of days from each (the shorter one, up to 30).
-// The comparator's days are the ones nearest the change; Boost 6.4.4's are its most recent days.
+// The comparator's days are the ones nearest the change; Boost 6.4.5's are its most recent days.
 function outcomeWindows(comparator, boostEra) {
   const nDays = Math.min(30, (comparator.to - comparator.from) / DAY, (boostEra.to - boostEra.from) / DAY);
   const len = nDays * DAY;
@@ -744,7 +744,7 @@ function outcomeWindows(comparator, boostEra) {
 /* ---- 11. The counterfactual: what the replayed doses might have done ----
    rows: [{ts, bg, isf, actual, replay}]. Two corrections over a plain sum of dose differences:
    1. Insulin on board: each replayed dose was worked out against the insulin your system really
-      gave. Had Boost 6.4.4 given its earlier doses, its later doses would shrink by the extra
+      gave. Had Boost 6.4.5 given its earlier doses, its later doses would shrink by the extra
       insulin still acting (and grow when it is behind).
    2. Low glucose: no further extra insulin once projected glucose is at or below 90 mg/dL. */
 function absorbedFrac(tMin) {
@@ -812,7 +812,7 @@ function eventShift(deltas, t) {
   const isf = median(win.map(x => x.isf));
   return { extra, isf, shiftHi: extra * isf, shiftLo: extra * isf * 0.5 };
 }
-// L: {act: the comparator's name, cf: "Boost 6.4.4"}. extra > 0 means Boost 6.4.4 would have given more.
+// L: {act: the comparator's name, cf: "Boost 6.4.5"}. extra > 0 means Boost 6.4.5 would have given more.
 function nearMissAnalysis(es, deltas, L) {
   const events = [];
   for (const nd of findNadirs(es)) {
@@ -883,7 +883,7 @@ function doseTotals(rows) {
     repMoreN: rows.filter(r => r.replay - r.actual > 0.1).length, actMoreN: rows.filter(r => r.actual - r.replay > 0.1).length };
 }
 
-/* ---- 12. Boost 6.4.4 at work, read from suggested.boost ---- */
+/* ---- 12. Boost 6.4.5 at work, read from suggested.boost ---- */
 const PRIMER_RAISES = ["primer_bolus", "primer_temp"];
 function boostAtWork(cycles, es) {
   const use = cycles.filter(c => c.boost);
@@ -920,12 +920,12 @@ function boostLevers(use, eps) {
       why: `${slow.length} sharp rises went to 200 or more, and Boost confirmed the meal 25 minutes or more after the rise started (median ${median(slow.map(e => e.confirmLatencyMin))} min).` });
   const clipped = eps.filter(e => e.capped && e.peakBg >= 200);
   if (clipped.length >= 2)
-    hints.push({ lever: "Confirmed dose cap (U)", dir: "think about a small raise",
-      why: `${clipped.length} meals where the confirmed dose was held at the cap still went to 200 or more.` });
+    hints.push({ lever: "Meal dose cap, confirmed (U)", dir: "think about a small raise",
+      why: `${clipped.length} meals where the confirmed dose was held at the confirmed meal dose cap still went to 200 or more.` });
   const pinned = use.filter(c => lim(c, ["committed_cap"]) && bg(c) > 180);
   if (pinned.length >= 4)
-    hints.push({ lever: "Committed dose cap (U)", dir: "think about a small raise",
-      why: `${pinned.length} cycles were held at the committed cap while glucose was above 180.` });
+    hints.push({ lever: "Meal dose cap, committed (U)", dir: "think about a small raise",
+      why: `${pinned.length} cycles were held at the committed meal dose cap while glucose was above 180.` });
   const iob = use.filter(c => lim(c, ["max_iob", "max_iob_headroom"]) && bg(c) > 200);
   if (iob.length >= 3)
     hints.push({ lever: "Boost Max IOB or Max IOB for SMB", dir: "review (a safety setting, small steps only)",
@@ -979,7 +979,7 @@ function analyseAll(data, form) {
     const rep = replayCycles(cc, ctx, s);
     const idx = new Map(cc.map((c, i) => [c, i]));
     const rows = rep.rows.map(r => Object.assign(r, { actual: fromTreatments ? att[idx.get(r.cycle)] : (r.cycle.units || 0) }));
-    const L = { act: pick.comparator.sys, cf: BOOST_644 };
+    const L = { act: pick.comparator.sys, cf: BOOST_645 };
     const ces = es.filter(e => e.t >= pick.comparator.from && e.t <= pick.comparator.to);
     const deltas = counterfactualDeltas(rows);
     const series = counterfactualSeries(ces, deltas);
@@ -1144,14 +1144,14 @@ function drawDailyAgp(canvas, act, cf) {
 function renderEras(m) {
   const p = m.pick, days = e => ((e.to - e.from) / DAY).toFixed(1);
   const role = e => e === p.current ? (e === p.comparator ? "now; compared with the replay" : "now")
-    : e === p.comparator ? "compared with Boost 6.4.4" : (e === p.boostEra ? "Boost 6.4.4 period used" : "");
+    : e === p.comparator ? "compared with Boost 6.4.5" : (e === p.boostEra ? "Boost 6.4.5 period used" : "");
   $("eraTable").innerHTML = table([["System", "From", "To", "Days", "Role"]].concat(
     m.eras.slice().reverse().map(e => [esc(e.sys), dateStr(e.from), dateStr(e.to), days(e), role(e)])));
   let line;
   if (!p.current) line = "No loop records were found in this period, so there is nothing to compare.";
-  else if (p.mode === "switched") line = `You use Boost 6.4.4 now. It is compared with ${esc(p.comparator.sys)}, the system you used before it.`;
-  else if (p.mode === "no-earlier") line = "You use Boost 6.4.4 now, and there is no earlier system in this period. Choose a longer look-back to find the system you used before.";
-  else line = `You use ${esc(p.current.sys)} now. Boost 6.4.4 is replayed on your ${esc(p.current.sys)} history and compared with it.`;
+  else if (p.mode === "switched") line = `You use Boost 6.4.5 now. It is compared with ${esc(p.comparator.sys)}, the system you used before it.`;
+  else if (p.mode === "no-earlier") line = "You use Boost 6.4.5 now, and there is no earlier system in this period. Choose a longer look-back to find the system you used before.";
+  else line = `You use ${esc(p.current.sys)} now. Boost 6.4.5 is replayed on your ${esc(p.current.sys)} history and compared with it.`;
   if (m.unknownN) line += ` ${m.unknownN} cycles came from a system this page could not name, and were left out.`;
   if (m.outcomesShort) line += " There is less than 1 day of one of the two systems, so glucose before and after is not compared.";
   $("eraLine").innerHTML = line;
@@ -1163,13 +1163,13 @@ function renderOutcomes(m) {
   if (!o) return;
   const cn = esc(m.pick.comparator.sys), w = o.w;
   $("outWindow").innerHTML = `${w.nDays.toFixed(1)} days from each: ${cn} from ${dateStr(w.cmp.from)} to ${dateStr(w.cmp.to)}
-    (its ${w.cmpSide === "end" ? "last" : "first"} days, nearest the change), and Boost 6.4.4 from ${dateStr(w.boost.from)}
-    to ${dateStr(w.boost.to)} (its most recent days). Difference is Boost 6.4.4 minus ${cn}.` + (w.nDays < 7 ? " With fewer than 7 days each, the difference is very uncertain." : "");
+    (its ${w.cmpSide === "end" ? "last" : "first"} days, nearest the change), and Boost 6.4.5 from ${dateStr(w.boost.from)}
+    to ${dateStr(w.boost.to)} (its most recent days). Difference is Boost 6.4.5 minus ${cn}.` + (w.nDays < 7 ? " With fewer than 7 days each, the difference is very uncertain." : "");
   const a = o.cmp, b = o.boost, ga = a.gly || {}, gb = b.gly || {};
   const row = (name, x, y, dp, unit) => [name, x == null ? "n/a" : x.toFixed(dp) + (unit || ""), y == null ? "n/a" : y.toFixed(dp) + (unit || ""),
     x == null || y == null ? "n/a" : signed(y - x, dp, unit)];
   const basalNote = a.insulin.basalPerDay === null || b.insulin.basalPerDay === null;
-  $("outTable").innerHTML = table([["", cn, "Boost 6.4.4", "Difference"],
+  $("outTable").innerHTML = table([["", cn, "Boost 6.4.5", "Difference"],
     row("Time 70 to 180", ga.tir, gb.tir, 1, "%"), row("Time 70 to 140", ga.titr, gb.titr, 1, "%"),
     row("Time below 70", ga.below70, gb.below70, 1, "%"), row("Time below 54", ga.below54, gb.below54, 1, "%"),
     row("Time above 180", ga.above180, gb.above180, 1, "%"), row("Time above 250", ga.above250, gb.above250, 1, "%"),
@@ -1189,8 +1189,8 @@ function renderSettings(m) {
   $("f-smbmaxiob").value = s.smbMaxIob; $("f-bolus").value = s.bolusMax; $("f-ccap").value = s.confirmedCap;
   $("f-kcap").value = s.committedCap; $("f-nstart").value = s.nightStart; $("f-nend").value = s.nightEnd;
   $("settingsSource").textContent = m.settingsFound
-    ? `These start from your own Boost 6.4.4 settings, as last sent on ${whenStr(m.settingsFound.ts)}. Change any of them and replay again.`
-    : "No Boost 6.4.4 settings were found in this period, so these are the Boost 6.4.4 defaults. Change them to the values you would use and replay again.";
+    ? `These start from your own Boost 6.4.5 settings, as last sent on ${whenStr(m.settingsFound.ts)}. Change any of them and replay again.`
+    : "No Boost 6.4.5 settings were found in this period, so these are the Boost 6.4.5 defaults. Change them to the values you would use and replay again.";
   $("unmappedList").textContent = m.unmapped.length ? m.unmapped.join(", ") : "None. Every setting sent was used.";
   show("unmappedBox", !!m.settingsFound);
 }
@@ -1212,9 +1212,9 @@ function renderFidelity(m) {
     stat("Cycles within 0.05 U", f.withinPct === null ? "n/a" : f.withinPct.toFixed(0) + "%", f.withinPct !== null && f.withinPct >= 90 ? "good" : "warn", f.dosed + " cycles with a dose"),
     stat("Same meal state", f.statePct === null ? "n/a" : f.statePct.toFixed(0) + "%", f.statePct !== null && f.statePct >= 85 ? "good" : "warn"),
     stat("Replayed", fmtU(f.replayPerDay) + " U/d", "hi"),
-    stat("Boost 6.4.4 decided", fmtU(f.actualPerDay) + " U/d", "", "given " + fmtU(f.deliveredPerDay) + " U/d"),
+    stat("Boost 6.4.5 decided", fmtU(f.actualPerDay) + " U/d", "", "given " + fmtU(f.deliveredPerDay) + " U/d"),
   ].join("");
-  $("fidLine").textContent = `Over ${f.days.toFixed(1)} days and ${f.n} cycles of Boost 6.4.4. "Cycles within 0.05 U" counts only the cycles where the replay or Boost 6.4.4 gave a dose. "Decided" is the automatic bolus Boost 6.4.4 proposed in each cycle; "given" is what the pump reported. ` +
+  $("fidLine").textContent = `Over ${f.days.toFixed(1)} days and ${f.n} cycles of Boost 6.4.5. "Cycles within 0.05 U" counts only the cycles where the replay or Boost 6.4.5 gave a dose. "Decided" is the automatic bolus Boost 6.4.5 proposed in each cycle; "given" is what the pump reported. ` +
     "The replay cannot see steps, heart rate, the meal model's answers when they were not sent, or the confirm tranche, so some difference is expected.";
 }
 
@@ -1224,17 +1224,17 @@ function renderCf(m) {
   $("cfNone").style.display = c ? "none" : "block";
   if (!c) {
     $("cfNone").textContent = m.pick.mode === "no-earlier"
-      ? "There is no earlier system in this period to replay Boost 6.4.4 against. Choose a longer look-back."
+      ? "There is no earlier system in this period to replay Boost 6.4.5 against. Choose a longer look-back."
       : "There is no history to replay.";
     return;
   }
-  const A = `${esc(c.L.act)} (actual)`, B = "Boost 6.4.4 (replayed)";
+  const A = `${esc(c.L.act)} (actual)`, B = "Boost 6.4.5 (replayed)";
   $("doseHead").innerHTML = `Dose decisions: ${A} and ${B}`;
   const sk = c.skipped, skippedN = sk.glucose + sk.iob + sk.profile + sk.prediction;
   $("cfLine").innerHTML = `${c.rows.length} of ${c.cycles} cycles replayed over ${c.days.toFixed(1)} days.` +
     (skippedN ? ` Left out: ${sk.glucose} with no recent sensor reading, ${sk.iob} with no insulin on board, ${sk.profile} with no profile, ${sk.prediction} with no predicted glucose.` : "") +
     ` The actual automatic boluses come from ${c.fromTreatments ? "your treatments, each set against the cycle that decided it" : "the dose each loop record decided"}.` +
-    " Each replayed dose is worked out against the insulin your system really gave, so the plain totals count doses Boost 6.4.4 would have made smaller after its own earlier ones. The Difference figure allows for that, and it also stops adding insulin once the projected glucose is at or below 90 mg/dL." +
+    " Each replayed dose is worked out against the insulin your system really gave, so the plain totals count doses Boost 6.4.5 would have made smaller after its own earlier ones. The Difference figure allows for that, and it also stops adding insulin once the projected glucose is at or below 90 mg/dL." +
     (m.profileMissing ? " No Nightscout profile was found, so nothing could be replayed." : "") +
     (c.totals.act < 0.05 ? ` ${esc(c.L.act)} gave no automatic boluses here. Any insulin it gave by temporary basal rates is not part of this comparison.` : "");
   const t = c.totals, perDay = x => c.days ? x / c.days : 0;
@@ -1245,21 +1245,21 @@ function renderCf(m) {
     stat("Cycles Boost gave more", String(t.repMoreN), "", `${esc(c.L.act)} more: ${t.actMoreN}`),
   ].join("");
   drawHist($("histCanvas"), c.deltas);
-  $("histLegend").innerHTML = `Dose difference in each cycle (Boost 6.4.4 minus ${esc(c.L.act)}), in units. Left of the centre, Boost 6.4.4 would have given less; right, more. The bar in the middle is the cycles where both agree.`;
+  $("histLegend").innerHTML = `Dose difference in each cycle (Boost 6.4.5 minus ${esc(c.L.act)}), in units. Left of the centre, Boost 6.4.5 would have given less; right, more. The bar in the middle is the cycles where both agree.`;
   const r = (name, x) => [name, x.n, fmtU(x.act), fmtU(x.rep), signed(x.rep - x.act, 2)];
-  $("splitTable").innerHTML = table([["", "cycles", `${esc(c.L.act)} (U)`, "Boost 6.4.4 (U)", "Difference (U)"],
+  $("splitTable").innerHTML = table([["", "cycles", `${esc(c.L.act)} (U)`, "Boost 6.4.5 (U)", "Difference (U)"],
     r("Night window", c.night), r("Day", c.day), r("During meal rises", c.meal)]);
-  $("splitLegend").textContent = `Night window ${m.settings.nightStart} to ${m.settings.nightEnd}, from the replay settings. In the night window Boost 6.4.4 stands aside and gives only the base dose (none when night mode blocks it near target).`;
+  $("splitLegend").textContent = `Night window ${m.settings.nightStart} to ${m.settings.nightEnd}, from the replay settings. In the night window Boost 6.4.5 stands aside and gives only the base dose (none when night mode blocks it near target).`;
   const md = c.mealDose;
   $("epCount").textContent = `(${md.episodes.length} rises)`;
   $("mealBlurb").innerHTML = `Every rise of 50 mg/dL or more within 90 minutes, lined up at its start. The lines are the mean
     insulin each system gave (or would have given) from 30 minutes before the start. The gap is shaded
-    <span style="color:var(--accent)">blue</span> where Boost 6.4.4 is ahead and <span style="color:var(--amber)">amber</span>
+    <span style="color:var(--accent)">blue</span> where Boost 6.4.5 is ahead and <span style="color:var(--amber)">amber</span>
     where ${esc(c.L.act)} is ahead. The coloured strip underneath is the replayed Boost meal state seen most often.`;
   $("mealLegend").innerHTML = `<span><span class="dot" style="background:#94a3b8"></span>${A}, mean total</span>
     <span><span class="dot" style="background:#00d4ff"></span>${B}, mean total</span>`;
   drawMealDose($("mealDoseCanvas"), md);
-  $("epTable").innerHTML = `<tr><th>when</th><th class="num">rise</th><th class="num">${esc(c.L.act)} (U)</th><th class="num">Boost 6.4.4 (U)</th></tr>` +
+  $("epTable").innerHTML = `<tr><th>when</th><th class="num">rise</th><th class="num">${esc(c.L.act)} (U)</th><th class="num">Boost 6.4.5 (U)</th></tr>` +
     md.episodes.slice().reverse().map(ep => `<tr><td>${whenStr(ep.onsetT)}</td><td class="num">${Math.round(ep.onsetBg)} to ${Math.round(ep.peakBg)}</td>
       <td class="num">${fmtU(ep.actual)}</td><td class="num">${fmtU(ep.replay)}</td></tr>`).join("");
   renderTir(c);
@@ -1268,7 +1268,7 @@ function renderCf(m) {
     dashed median). Where the projected lower quarter falls under 70 mg/dL, the area is filled <span style="color:var(--amber)">amber</span>:
     a lower median can hide more lows. The shift uses the dose difference, how much of it would have acted, and your logged
     sensitivity, with two corrections: later replayed doses are cut by the extra insulin still on board, and no extra
-    insulin is added once the projected glucose is at or below 90 mg/dL. Rescue carbs and the basal cut Boost 6.4.4 would make
+    insulin is added once the projected glucose is at or below 90 mg/dL. Rescue carbs and the basal cut Boost 6.4.5 would make
     cannot be modelled, so the low side is overstated. Read amber as where low pressure gathers, not as predicted time below range.`;
   $("agpLegend").innerHTML = `<span><span class="dot" style="background:#4ade80"></span>${A}, median and middle half</span>
     <span><span class="dot" style="background:#00d4ff"></span>${B}, projected median and middle half</span>

@@ -400,7 +400,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
         ): Boolean = prefOn || (boostRecoveryTtActive && boostActive)
 
         /**
-         * The largest SMB while Boost's own recovery target is running: the Boost bolus cap times the
+         * The largest SMB while Boost's own recovery target is running: the Standard dose cap times the
          * recovery scale. Some tiers do not read the scaled bolus cap (the carb tiers and plain oref
          * size from insulinReq), so this holds every SMB path, V6 included, to the reduced size.
          */
@@ -625,6 +625,9 @@ open class OpenAPSBoostPlugin @Inject constructor(
             val roundSmbTo = 1.0 / bolusIncrement
             return Math.floor(minOf(insulinReq / (100.0 / boostInsulinReqPct), maxBolus) * roundSmbTo) / roundSmbTo
         }
+
+        /** True when every value is a number above zero. The engine divides by these, so one bad value makes NaN or Infinity. */
+        internal fun usableDoseInputs(vararg values: Double): Boolean = values.all { it.isFinite() && it > 0.0 }
 
         /** The SMB to deliver when V6 is active but returned no decision (audit #9): V1's
          *  dose, capped at base oref, so a V6 failure cannot hand the pump a Boost tier dose. */
@@ -1906,6 +1909,15 @@ open class OpenAPSBoostPlugin @Inject constructor(
         // (zero-imputed) for the first ~6 cycles. No-op after the first cycle.
         determineBasalBoost.loadMlRingBufferOnce(preferences.getBoostDosing(StringKey.ApsBoostMlRingBuffer))
 
+        // No run on sensitivity inputs the engine cannot divide by. The loop gets no result and leaves the pump as it is.
+        if (!usableDoseInputs(oapsProfile.sens, oapsProfile.carb_ratio, autosensResult.ratio, oapsProfile.variable_sens, oapsProfile.sensNormalTarget)) {
+            val msg = "OpenAPS Boost aborting: invalid ISF inputs sens=${oapsProfile.sens} carb_ratio=${oapsProfile.carb_ratio} " +
+                "autosensRatio=${autosensResult.ratio} variable_sens=${oapsProfile.variable_sens} sensNormalTarget=${oapsProfile.sensNormalTarget}"
+            aapsLogger.error(LTag.APS, msg)
+            rxBus.send(EventResetOpenAPSGui(msg))
+            return
+        }
+
         determineBasalBoost.determine_basal(
             glucose_status = glucoseStatus,
             currenttemp = currentTemp,
@@ -2039,7 +2051,9 @@ open class OpenAPSBoostPlugin @Inject constructor(
             // against the LGS setting, which can pass on a cycle V1 suspended on its 4-hour minGuardBG, its own
             // threshold or its eventualBG. The override is skipped there, so V1's zero temp and no SMB stand.
             val v1LowSuspend = it.reason.contains(DetermineBasalBoost.LOW_SUSPEND_TAG)
-            if (microBolusAllowed && v5decision != null && !v5Asleep && !cumulativeCapReached && !v1LowSuspend && activityResult.boostActive) {
+            // V1 gave up the run over a value that is not a number. No meal dose and no primer temp on that cycle.
+            val v1Aborted = it.reason.contains(DetermineBasalBoost.NON_FINITE_ABORT)
+            if (microBolusAllowed && v5decision != null && !v5Asleep && !cumulativeCapReached && !v1LowSuspend && !v1Aborted && activityResult.boostActive) {
                 val v1WouldDose = it.units ?: 0.0
                 // Non-meal-state cap: V6 may only OUT-dose V1 when it holds a meal
                 // hypothesis (CONFIRMED/COMMITTED). In IDLE and OBSERVING
@@ -2256,7 +2270,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 it.reason.append("trancheGate=dropped:seam-skipped,${Round.roundTo(confirmTranche.heldU(), 0.001)}; ")
                 confirmTranche.reset()
             }
-            // Boost's own recovery target: every SMB held to the Boost bolus cap times the recovery scale.
+            // Boost's own recovery target: every SMB held to the Standard dose cap times the recovery scale.
             val recoveryCapU = Round.floorTo(boostBolus * activeRecoveryScale, oapsProfile.bolus_increment)
             val recoveryCapped = recoveryTtSmbCap(it.units, recoveryTtActive, recoveryCapU)
             if (recoveryCapped != it.units) {

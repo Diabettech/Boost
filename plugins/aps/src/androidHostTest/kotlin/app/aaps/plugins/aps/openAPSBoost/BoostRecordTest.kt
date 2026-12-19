@@ -193,7 +193,7 @@ class BoostRecordTest {
             limit("recovery_tt", 0.5)
         }
         assertThat(BoostRecord.headline(inputs(t, smb = 0.5))).endsWith(
-            "Meal under way. The limit under Boost's post-exercise recovery target (0.50 U, settings: SMB Reduction Factor and Boost Bolus Cap). 0.80 U held to see if the rise continues."
+            "Meal under way. The limit under Boost's post-exercise recovery target (0.50 U, settings: SMB Reduction Factor and Standard dose cap (U)). 0.80 U held to see if the rise continues."
         )
     }
 
@@ -307,15 +307,15 @@ class BoostRecordTest {
 
     @Test fun `each limit names the setting a user can find`() {
         // The titles as the settings screen shows them; the rate cap under the recovery target uses the reduction factor only.
-        assertThat(BoostRecord.limitWords("confirmed_cap", 2.5, null, null)).isEqualTo("The meal-dose limit of 2.50 U (setting: Confirmed dose cap (U))")
-        assertThat(BoostRecord.limitWords("committed_cap", 1.0, null, null)).isEqualTo("The meal-dose limit of 1.00 U (setting: Committed dose cap (U))")
+        assertThat(BoostRecord.limitWords("confirmed_cap", 2.5, null, null)).isEqualTo("The meal-dose limit of 2.50 U (setting: Meal dose cap, confirmed (U))")
+        assertThat(BoostRecord.limitWords("committed_cap", 1.0, null, null)).isEqualTo("The meal-dose limit of 1.00 U (setting: Meal dose cap, committed (U))")
         assertThat(BoostRecord.limitWords("max_iob", 8.0, null, null)).isEqualTo("Insulin on board at its limit (8.00 U, setting: Max IOB for SMB)")
         assertThat(BoostRecord.limitWords("max_iob_headroom", 6.0, null, null))
             .isEqualTo("Boost's insulin-on-board ceiling (6.00 U, settings: the lower of Boost Max IOB and Max IOB for SMB)")
         assertThat(BoostRecord.limitWords("night_mode", null, null, null)).isEqualTo("Night or sleep rules (setting: Enable Night Mode)")
         assertThat(BoostRecord.limitWords("recovery_tt", null, null, null))
             .isEqualTo("The limit under Boost's post-exercise recovery target (setting: SMB Reduction Factor)")
-        assertThat(BoostRecord.raiseWords("boost_scale", 100)).isEqualTo("Raised by V1's Boost scale (setting: Boost Scale Value)")
+        assertThat(BoostRecord.raiseWords("boost_scale", 100)).isEqualTo("Raised by V1's Boost scale (setting: Standard dose scale)")
     }
 
     @Test fun `a closed gate says why once`() {

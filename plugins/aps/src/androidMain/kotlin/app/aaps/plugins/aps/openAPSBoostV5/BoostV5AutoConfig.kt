@@ -180,20 +180,20 @@ object BoostV5AutoConfig {
         val confirmedCapU = round2(
             max(manualP90, percentile(p.smbAmountsU, 95.0)).coerceIn(1.5, 7.5)
         )
-        reasons += "Confirmed cap ${confirmedCapU}U (≈ your biggest typical single dose)"
+        reasons += "Meal dose cap, confirmed ${confirmedCapU}U (≈ your biggest typical single dose)"
 
         // Committed cap [0.25..the setting's max, 5.0]: routine per-cycle hold = max(typical SMB p75, TDD/40), floored.
         val committedCapU = round2(
             max(percentile(p.smbAmountsU, 75.0), p.tddMedianU / 40.0).coerceIn(0.25, DoubleKey.ApsBoostV5CommittedCapU.max)
         )
-        reasons += "Committed cap ${committedCapU}U (max of your routine SMB size and TDD/40)"
+        reasons += "Meal dose cap, committed ${committedCapU}U (max of your routine SMB size and TDD/40)"
 
         val cumulativeSmbCap60MinU = cumulativeCap60Min(confirmedCapU, committedCapU)
         reasons += "Cumulative SMB cap/60min ${cumulativeSmbCap60MinU}U (limits dose frequency)"
 
         // Carry proven constraints.
         val bolusCapU = round1(p.currentMaxBolusU.coerceIn(0.1, 10.0))
-        reasons += "Bolus cap ${bolusCapU}U carried from your AAPS settings"
+        reasons += "Standard dose cap ${bolusCapU}U carried from your AAPS settings"
 
         // Fast-carb confirm: keep on unless markedly hypo-prone (then off for caution).
         val fastCarbConfirm = !hypoProne

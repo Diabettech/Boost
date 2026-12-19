@@ -54,7 +54,7 @@ check(inWindow.profilePct === 100, `inactivity raise inside the window: profile 
 check(inWindow.insulinReqV1 < raised.insulinReqV1,
   `the raise adds insulin, so holding it back must remove some: insulinReq ${raised.insulinReqV1.toFixed(3)} -> ${inWindow.insulinReqV1.toFixed(3)} U`);
 
-// ── 3. The recovery window reduces the Bolus Cap and the Boost Scale (6.4.0) ─
+// ── 3. The recovery window reduces the Standard dose cap and the Standard dose scale (6.4.0) ─
 // OpenAPSBoostPlugin.kt:1809-1820 — boost_bolus and boost_scale are multiplied by the SMB Reduction
 // Factor while the window is open. The cap is what binds a Tier 3 rise, so the SMB is smaller.
 const scaled = w.BoostEngine.applyPostExerciseRecovery(

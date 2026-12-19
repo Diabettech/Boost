@@ -38,7 +38,7 @@ const predicted = min => bgAt(min) - 50 + 6 * (bgAt(min) - bgAt(min - 5));
 const aaps = (min, sug) => ({ device: "openaps://phone", created_at: iso(min), openaps: { iob: { iob: 1 },
   suggested: Object.assign({ timestamp: iso(min), bg: bgAt(min), COB: 0, targetBG: 100, variable_sens: 50,
     eventualBG: predicted(min), insulinReq: Math.max(0, (predicted(min) - 100) / 50) }, sug) } });
-const boost = (min, b) => aaps(min, { boostVersion: "6.4.4+dev.abc1234", boost: Object.assign({ version: "6.4.4",
+const boost = (min, b) => aaps(min, { boostVersion: "6.4.5+dev.abc1234", boost: Object.assign({ version: "6.4.5",
   dose: { proposedSmbU: 0 }, meal: { state: "IDLE", ageCycles: 0 }, glucose: { bg: bgAt(min), iobU: 1, cobG: 0 },
   isf: { profile: 50, dosing: 50 } }, b) });
 const flat = v => [{ time: "00:00", timeAsSeconds: 0, value: v }];
@@ -50,24 +50,24 @@ const check = (name, fn) => { fn(); n++; console.log("ok  " + name); };
 
 check("each record is named by the system that wrote it", () => {
   assert.strictEqual(A.systemOf(aaps(0)), "AAPS");
-  assert.strictEqual(A.systemOf(boost(0)), "Boost 6.4.4");
+  assert.strictEqual(A.systemOf(boost(0)), "Boost 6.4.5");
   assert.strictEqual(A.systemOf(aaps(0, { boostVersion: "6.3.2+master.1" })), "Boost 6.3.2");
   assert.strictEqual(A.systemOf(aaps(0, { boostV5_state: "IDLE" })), "Boost (older version)");
   assert.strictEqual(A.systemOf(Object.assign(aaps(0), { device: "Trio" })), "Trio");
   assert.strictEqual(A.systemOf({ device: "loop://iPhone", loop: { timestamp: iso(0) } }), "Loop");
   assert.strictEqual(A.systemOf({ device: "openaps://phone", pump: {} }), null);
   assert.strictEqual(A.systemOf(Object.assign(aaps(0), { device: "other" })), "unknown");
-  // Only 6.4.4 itself is Boost 6.4.4.
-  assert.strictEqual(A.systemOf(aaps(0, { boostVersion: "6.4.4" })), "Boost 6.4.4");
-  assert.strictEqual(A.systemOf(aaps(0, { boostVersion: "6.4.40+dev.1" })), "Boost 6.4.40");
+  // Only 6.4.5 itself is Boost 6.4.5.
+  assert.strictEqual(A.systemOf(aaps(0, { boostVersion: "6.4.5" })), "Boost 6.4.5");
+  assert.strictEqual(A.systemOf(aaps(0, { boostVersion: "6.4.50+dev.1" })), "Boost 6.4.50");
 });
 
 check("a short flip to another system does not start a new period", () => {
   const recs = [];
   for (let m = 0; m < 2 * DAY; m += 5) recs.push({ ts: at(m), sys: m >= 600 && m < 660 ? "Trio" : "AAPS" });
-  for (let m = 2 * DAY; m < 4 * DAY; m += 5) recs.push({ ts: at(m), sys: "Boost 6.4.4" });
+  for (let m = 2 * DAY; m < 4 * DAY; m += 5) recs.push({ ts: at(m), sys: "Boost 6.4.5" });
   const eras = A.buildEras(recs);
-  assert.deepStrictEqual(Array.from(eras, e => e.sys), ["AAPS", "Boost 6.4.4"]);
+  assert.deepStrictEqual(Array.from(eras, e => e.sys), ["AAPS", "Boost 6.4.5"]);
   assert.strictEqual(eras[0].n, 2 * DAY / 5);
   const pick = A.chooseComparator(eras);
   assert.strictEqual(pick.mode, "switched");
@@ -224,7 +224,7 @@ check("in the night window only the base dose is left", () => {
 });
 
 // Made-up history. sysAt(m) names the system at each minute: "aaps", "boost", "trio" or "other" (a
-// device this page cannot name). Glucose is boostShift higher while Boost 6.4.4 runs.
+// device this page cannot name). Glucose is boostShift higher while Boost 6.4.5 runs.
 function history(days, sysAt, boostShift) {
   const data = { entries: [], ds: [], treatments: [], profiles: [profile("mg/dl", 50, 100)] };
   for (let m = 0; m < days * DAY; m += 5) {
@@ -239,10 +239,10 @@ function history(days, sysAt, boostShift) {
   if (last) last.settings = { boost_bolus_cap: 1.5, autoConfigSet: [] };
   return data;
 }
-// AAPS for the first aapsDays, then Boost 6.4.4.
+// AAPS for the first aapsDays, then Boost 6.4.5.
 const madeUpDays = (days, aapsDays, boostShift) => history(days, m => m < aapsDays * DAY ? "aaps" : "boost", boostShift);
 
-check("6 made-up days, 3 on AAPS and then 3 on Boost 6.4.4, go through from start to end", () => {
+check("6 made-up days, 3 on AAPS and then 3 on Boost 6.4.5, go through from start to end", () => {
   const m = A.analyseAll(madeUpDays(6, 3), null);
   assert.strictEqual(m.pick.mode, "switched");
   assert.strictEqual(m.cf.L.act, "AAPS");
@@ -257,23 +257,23 @@ check("6 made-up days, 3 on AAPS and then 3 on Boost 6.4.4, go through from star
   assert.strictEqual(m.cf.fromTreatments, true);
   near(m.cf.totals.act, 2.7, 1e-9, "what AAPS gave");
   assert(m.cf.rows.length > 850 && m.cf.rows.every(r => Number.isFinite(r.replay) && r.replay >= 0), "replayed doses");
-  assert(m.cf.totals.rep > 0, "Boost 6.4.4 doses on the rises");
+  assert(m.cf.totals.rep > 0, "Boost 6.4.5 doses on the rises");
   assert(m.cf.netDiff > 0 && m.cf.netDiff < m.cf.totals.rep - m.cf.totals.act, "the difference is smaller once the replay's own insulin on board is counted: " + m.cf.netDiff);
   assert(m.cf.rows.filter(r => r.replay > 0).every(r => r.bg > 110), "and only on the rises");
   assert(m.fidelity.n > 850 && m.work.n === 864 && m.cf.cycles === 864);
-  // Each cycle's difference is Boost 6.4.4 minus AAPS.
+  // Each cycle's difference is Boost 6.4.5 minus AAPS.
   near(m.cf.deltas.reduce((a, d) => a + d, 0), m.cf.totals.rep - m.cf.totals.act, 1e-9, "sum of the differences");
   if (process.env.SHOW) console.log(JSON.stringify({ totals: m.cf.totals, skipped: m.cf.skipped, fidelity: m.fidelity,
     cmp: m.outcomes.cmp, nearMiss: m.cf.nearMiss.length, peaks: m.cf.cfPeaks.length, states: m.work.states }, null, 1));
 });
 
-// 2 days of AAPS, 2 of Boost 6.4.4, then 2 of AAPS again with an hour of Trio and half an hour of a
+// 2 days of AAPS, 2 of Boost 6.4.5, then 2 of AAPS again with an hour of Trio and half an hour of a
 // device with no name inside them.
 check("only the period's own cycles are replayed", () => {
   const sysAt = m => m < 2 * DAY ? "aaps" : m < 4 * DAY ? "boost"
     : m >= 5 * DAY + 600 && m < 5 * DAY + 660 ? "trio" : m >= 5 * DAY + 900 && m < 5 * DAY + 930 ? "other" : "aaps";
   const m = A.analyseAll(history(6, sysAt), null);
-  assert.strictEqual(Array.from(m.eras, e => e.sys).join(), "AAPS,Boost 6.4.4,AAPS");
+  assert.strictEqual(Array.from(m.eras, e => e.sys).join(), "AAPS,Boost 6.4.5,AAPS");
   assert.strictEqual(m.pick.mode, "replay-only");
   assert.strictEqual(m.unknownN, 6);
   assert.strictEqual(m.cf.cycles, 2 * 288 - 12 - 6);   // the last AAPS period, less the Trio hour and the 6 with no name
@@ -293,16 +293,16 @@ check("the page draws each kind of history, and says which it is", () => {
     for (const id of ["secOutcomes", "secFidelity", "secCf", "fidNone", "cfNone"])
       assert.strictEqual(el(id).style.display !== "none", shown.includes(id), eraText + ": " + id);
   };
-  // Moved to Boost 6.4.4, where glucose then ran 20 mg/dL higher.
+  // Moved to Boost 6.4.5, where glucose then ran 20 mg/dL higher.
   draw(madeUpDays(6, 3, 20), "It is compared with AAPS, the system you used before it", ["secOutcomes", "secFidelity", "secCf"]);
   assert.strictEqual(cells("outTable", "Mean glucose (mg/dL)")[3], "+20");
   const [, , act, rep, diff] = cells("splitTable", "Day");
   assert(+rep > +act && diff === "+" + (rep - act).toFixed(2), `Day row: ${act}, ${rep}, ${diff}`);
-  // Never used Boost 6.4.4.
-  draw(madeUpDays(3, 3), "Boost 6.4.4 is replayed on your AAPS history", ["secCf", "fidNone"]);
+  // Never used Boost 6.4.5.
+  draw(madeUpDays(3, 3), "Boost 6.4.5 is replayed on your AAPS history", ["secCf", "fidNone"]);
   // No earlier system.
   draw(madeUpDays(3, 0), "there is no earlier system in this period", ["secFidelity", "cfNone"]);
-  // One AAPS record 7 hours before Boost 6.4.4 starts: a period with no length.
+  // One AAPS record 7 hours before Boost 6.4.5 starts: a period with no length.
   const short = madeUpDays(2, 0);
   short.ds.unshift(aaps(-420));
   draw(short, "less than 1 day of one of the two systems", ["secFidelity", "secCf"]);
