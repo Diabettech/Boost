@@ -140,7 +140,7 @@ set yourself still switches Boost off. 6.4.0 also ends the morning lie-in hold w
 doses as 6.3.3.
 
 6.3.3 changes the default of Boost max IOB to 12 U, which makes Boost use your max IOB (up to 12 U), and stops
-auto-config copying max IOB into it. A value you set lower is kept. It also lets the committed cap go
+auto-config copying max IOB into it. A value you set lower is kept. It also lets the committed meal dose cap go
 up to 5.0 U, keeps the sleep detector from starting sleep before your night start when no heart rate
 reaches the phone, adds a light version of the Boost overview, and logs a night insulin-need check
 that never notifies. It otherwise doses as 6.3.2.
@@ -197,14 +197,14 @@ otherwise doses as 6.3.1.
 - The early primer starts on a sustained rise, a short average of at least 3 mg/dL (0.17 mmol/L) per
   5 minutes, where it used to need acceleration. It no longer fires on a second rise once a meal has
   been committed.
-- RECOVERING is capped at the committed cap, so it never gives more in one cycle than the meal state
+- RECOVERING is capped at the committed meal dose cap, so it never gives more in one cycle than the meal state
   does.
 - Boost max IOB defaults to 12 U, its maximum. Every Boost dose is already held to your max IOB, so at
   12 Boost uses your max IOB and follows it when it changes, stopping at 12 U when max IOB is higher.
   Set a lower value to keep Boost doses below it. Auto-config no longer copies max IOB into it. When you install this, a value nobody chose
   is moved to 12 once: the old default of 1.0, or the copy auto-config made. Any other value is kept.
   For anyone who had 1.0 or an old copy, Boost can now give more insulin, up to their max IOB.
-- The committed cap can be set up to 5.0 U, where it stopped at 2.5 U, and auto-config uses the same
+- The committed meal dose cap can be set up to 5.0 U, where it stopped at 2.5 U, and auto-config uses the same
   range. Auto-config sets it from your history as the larger of your typical SMB and a fortieth of
   your total daily dose, so it goes above 2.5 U only when your daily dose is above about 100 U or
   your typical SMB is above 2.5 U. The weekly re-derivation moves the cap you have, including one you
@@ -239,7 +239,7 @@ Auto-config sets Boost's V6 settings from your own history, so you do not have t
 start. The first setup needs at least 7 days with a total daily dose and 1,500 glucose readings in
 the last 14 days, and uses those 14 days. It is tried at most once an hour until there is enough
 history. Straight after it, and then every 7 days, a weekly check runs on the last 28 days. The
-first weekly check only records where the dose caps, Aggression and Hypo Caution sit, so it does
+first weekly check only records where the meal dose caps, Aggression and Hypo Caution sit, so it does
 not move them. The Auto config
 section on the APS screen shows what was set and why.
 
@@ -248,8 +248,8 @@ daily dose, the size of your SMBs and your manual boluses.
 
 At the first setup, a setting you have changed yourself is kept. A value counts as yours when it is
 different from every default Boost has shipped. The weekly check does not replace Aggression, Hypo
-Caution or the two dose caps. It moves them with the change in the value it derives: Aggression and
-Hypo Caution by the same amount, and the confirmed and committed caps by the same proportion. A
+Caution or the two meal dose caps. It moves them with the change in the value it derives: Aggression and
+Hypo Caution by the same amount, and the confirmed and committed meal dose caps by the same proportion. A
 value you set therefore keeps its distance (or, for a cap, its ratio) to the derived one. The
 cumulative SMB cap and the primer are worked out again from the caps, unless you have set them
 yourself. A switch or a release threshold you have set is never changed.
@@ -269,9 +269,9 @@ yourself. A switch or a release threshold you have set is never changed.
 | Aggression | 1.0; 0.92 when time below 70 is over 4 %; 0.85 when hypo-prone | 0.85 to 1.0 | Moves by the same amount as the derived value. A new value must come out twice in a row. Never raised above 1.0. |
 | Hypo Caution | 1.0, plus 0.25 for each point that time below 70 is over 4 %, plus 0.5 for each point that time below 54 is over 1 %, rounded to 0.1 | 1.0 to 2.0 | As Aggression |
 | Meal dose cap, confirmed | The larger of your 90th percentile manual bolus (with at least 10 of them) and your 95th percentile SMB | 1.5 to 7.5 U | Moves in proportion to the derived value, at most 25 % in one check. A change of 0.47 U or less is not written. |
-| Meal dose cap, committed | The larger of your 75th percentile SMB and your daily dose divided by 40 | 0.25 to 5.0 U | As the confirmed cap. A change of 0.07 U or less is not written. |
-| Cumulative SMB cap (60 min) | Confirmed cap plus twice the committed cap | 1.0 to 10.0 U | Worked out again from the two caps |
-| Acceleration primer | Committed cap times 0.75 (well controlled), 0.6 (default) or 0.375 (hypo-prone) | Up to the committed cap, and at most 2.5 U | Worked out again from the committed cap. A change of 0.056 U or less is not written. |
+| Meal dose cap, committed | The larger of your 75th percentile SMB and your daily dose divided by 40 | 0.25 to 5.0 U | As the confirmed meal dose cap. A change of 0.07 U or less is not written. |
+| Cumulative SMB cap (60 min) | Confirmed meal dose cap plus twice the committed meal dose cap | 1.0 to 10.0 U | Worked out again from the two caps |
+| Acceleration primer | Committed meal dose cap times 0.75 (well controlled), 0.6 (default) or 0.375 (hypo-prone) | Up to the committed meal dose cap, and at most 2.5 U | Worked out again from the committed meal dose cap. A change of 0.056 U or less is not written. |
 | Primer delivery (bolus or temp basal) | Bolus when well controlled, temp basal otherwise | | Temp basal after one check that is not well controlled. Bolus again only after two well-controlled checks in a row. "Force bolus primer" overrides it, and auto-config never changes that setting. |
 | Fast-carb fast-path | On, except when hypo-prone | | Off on the first check that does not allow it. On again only after two checks in a row that allow it. |
 | Aggressive early confirm | On only when well controlled | | As the fast-carb fast-path |
