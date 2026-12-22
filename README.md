@@ -355,7 +355,7 @@ SMB settings, then watch the first cycles in the APS tab before relying on it.
 The [Simulator](https://diabettech.github.io/Boost/boost_simulator.html) shows how Boost sizes a dose
 from a glucose level, trend and IOB. The
 [Analyser](https://diabettech.github.io/Boost/boost_analyser.html) reads your own Nightscout data and
-compares Boost 6.4.5 with the system you used before it, or the one you use now. The
+compares Boost 6.4.5 with what you used before it, or the system you use now. The
 [Tuning Guide](https://diabettech.github.io/Boost/boost_tuning_guide.html) explains each setting. The
 [Settings Map](https://diabettech.github.io/Boost/boost_settings_map.html) shows every setting at the step
 of the dose it acts on, and which way it moves the insulin. All four are for Boost 6.4.5.

@@ -280,6 +280,40 @@ check("only the period's own cycles are replayed", () => {
   assert.strictEqual(m.work.n, 2 * 288);
 });
 
+// 2 days of Boost 6.4.3, 1 of Boost 6.4.4 and 3 of Boost 6.4.5: the replay covers both earlier versions.
+const olderBoost = (days, days643, days644) => {
+  const data = madeUpDays(days, days643 + days644);
+  data.ds.slice(0, (days643 + days644) * 288).forEach((d, i) => { d.openaps.suggested.boostVersion = i < days643 * 288 ? "6.4.3" : "6.4.4"; });
+  return data;
+};
+check("every earlier version before Boost 6.4.5 is replayed, taken together", () => {
+  // An hour of Trio inside the Boost 6.4.3 days is left out. Boost 6.4.3 has no bolus treatments, only the
+  // 0.1 U its loop record decided at 08:20 each day; Boost 6.4.4 has its 3 treatments of 0.3 U.
+  const data = olderBoost(6, 2, 1);
+  data.ds.slice(120, 132).forEach(d => { delete d.openaps.suggested.boostVersion; d.device = "Trio"; });
+  data.treatments = data.treatments.filter(t => Date.parse(t.created_at) >= at(2 * DAY));
+  [100, 388].forEach(i => { data.ds[i].openaps.suggested.units = 0.1; });
+  const m = A.analyseAll(data, null);
+  assert.strictEqual(Array.from(m.eras, e => e.sys).join(), "Boost 6.4.3,Boost 6.4.4,Boost 6.4.5");
+  assert.strictEqual(m.pick.comparator.sys, "Boost 6.4.3 and Boost 6.4.4");
+  assert.strictEqual(m.cf.cycles, 3 * 288 - 12);
+  assert.strictEqual(m.cf.L.act, "Boost 6.4.3 and Boost 6.4.4");
+  assert.strictEqual(m.cf.fromTreatments, "some");
+  near(m.cf.totals.act, 0.2 + 0.9, 1e-9, "doses from the loop records of one version and the treatments of the other");
+  near(m.outcomes.w.nDays, 3, 0.01, "days compared");
+  const era = (sys, d) => ({ sys, from: at(d * DAY), to: at((d + 1) * DAY - 5), n: 288 });
+  const cmp = (...list) => A.chooseComparator(list.concat([era("Boost 6.4.5", 9)])).comparator;
+  // An earlier stretch of Boost 6.4.5 ends the comparison: what came before it is left out.
+  assert.strictEqual(cmp(era("AAPS", 5), era("Boost 6.4.5", 6), era("Boost 6.4.4", 7), era("Boost 6.4.3", 8)).sys, "Boost 6.4.4 and Boost 6.4.3");
+  // So does a gap of more than 6 hours, here the whole of day 6.
+  const afterGap = cmp(era("AAPS", 5), era("Trio", 7), era("Boost 6.4.4", 8));
+  assert.strictEqual(afterGap.sys, "Trio and Boost 6.4.4");
+  assert.strictEqual(afterGap.from, at(7 * DAY));
+  // Each system is named once, and the period just before the change is used whatever the gap before Boost 6.4.5.
+  assert.strictEqual(cmp(era("AAPS", 5), era("Trio", 6), era("AAPS", 7), era("Loop", 8)).sys, "AAPS, Trio and Loop");
+  assert.strictEqual(cmp(era("AAPS", 5)).sys, "AAPS");
+});
+
 // The page itself, in jsdom (borrowed from the simulator tests).
 check("the page draws each kind of history, and says which it is", () => {
   const w = require("../simulator-tests/load.js").loadWindow(process.argv[2] || path.join(root, "boost_analyser.html"));
@@ -298,6 +332,10 @@ check("the page draws each kind of history, and says which it is", () => {
   assert.strictEqual(cells("outTable", "Mean glucose (mg/dL)")[3], "+20");
   const [, , act, rep, diff] = cells("splitTable", "Day");
   assert(+rep > +act && diff === "+" + (rep - act).toFixed(2), `Day row: ${act}, ${rep}, ${diff}`);
+  // Two earlier versions. The 2 days set beside Boost 6.4.5 were all Boost 6.4.4, and are named so.
+  draw(olderBoost(5, 1, 2), "It is compared with Boost 6.4.3 and Boost 6.4.4, the systems you used before it, taken together", ["secOutcomes", "secFidelity", "secCf"]);
+  assert(el("outWindow").textContent.includes("days from each: Boost 6.4.4 from"), el("outWindow").textContent);
+  for (const v of ["Boost 6.4.3", "Boost 6.4.4"]) assert.strictEqual(cells("eraTable", v)[4], "compared with Boost 6.4.5");
   // Never used Boost 6.4.5.
   draw(madeUpDays(3, 3), "Boost 6.4.5 is replayed on your AAPS history", ["secCf", "fidNone"]);
   // No earlier system.
@@ -305,7 +343,7 @@ check("the page draws each kind of history, and says which it is", () => {
   // One AAPS record 7 hours before Boost 6.4.5 starts: a period with no length.
   const short = madeUpDays(2, 0);
   short.ds.unshift(aaps(-420));
-  draw(short, "less than 1 day of one of the two systems", ["secFidelity", "secCf"]);
+  draw(short, "less than 1 day on one side of the change", ["secFidelity", "secCf"]);
 });
 
 console.log(n + " checks passed");

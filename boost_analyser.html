@@ -60,8 +60,8 @@
   <div class="navlinks">Boost tools: <a href="boost_simulator.html">Simulator</a> · <a href="boost_tuning_guide.html">Tuning Guide</a> · <span class="here">Analyser</span> · <a href="boost_settings_map.html">Settings Map</a></div>
   <h1>Boost Analyser <span class="v6">Boost 6.4.5 against your previous system</span></h1>
   <p class="sub">This page reads your own Nightscout history. It finds which system wrote each loop record
-  (Boost 6.4.5, another Boost version, AAPS, Trio or Loop) and compares Boost 6.4.5 with the system you used
-  before it. If you do not use Boost 6.4.5 now, it compares it with the system you use today.</p>
+  (Boost 6.4.5, another Boost version, AAPS, Trio or Loop) and compares Boost 6.4.5 with what you used
+  before it. Earlier systems and Boost versions that ran one after another are taken together. If you do not use Boost 6.4.5 now, it compares it with the system you use today.</p>
 
   <div class="banner"><b>What this is and what it is not.</b> The glucose figures before and after a change are
   real readings. The replay is different: it runs the Boost 6.4.5 dosing engine on the readings your other system
@@ -222,7 +222,9 @@
         with 6.4.5, another Boost version, AAPS without Boost, Trio or Loop. A period of one system is kept only when
         it lasts 6 hours or more, so a short switch does not start a new period. The cycles of a short switch are
         left out of the replay, and so are cycles from a system this page cannot name.</li>
-        <li>The before and after comparison needs at least 1 day of each system.</li>
+        <li>The before and after comparison needs at least 1 day on each side of the change.</li>
+        <li>Earlier systems and Boost versions are compared with Boost 6.4.5 together when they ran one after another,
+          with no gap longer than 6 hours. An earlier stretch of Boost 6.4.5 ends the comparison.</li>
         <li>Records are grouped into 5-minute cycles. The first record in each cycle is used.</li>
         <li>The replay gets, for each cycle: glucose and its change over 5, 15 and 40 minutes worked out from your
         sensor readings the way AAPS does it; insulin on board from the loop record; the target from the loop record
@@ -318,11 +320,20 @@ function buildEras(recs) {
   }
   return eras;
 }
+// "A", "A and B" or "A, B and C", each system once.
+function sysNames(parts) {
+  const names = Array.from(new Set(parts.map(e => e.sys)));
+  return names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
+}
 function chooseComparator(eras) {
   const current = eras.length ? eras[eras.length - 1] : null;
   if (!current) return { current: null, comparator: null, boostEra: null, mode: "none" };
   if (current.sys === BOOST_645) {
-    const comparator = eras.slice(0, -1).reverse().find(e => e.sys !== BOOST_645) || null;
+    // The periods that ran one after another up to the change are taken together: the version just before
+    // Boost 6.4.5 can be a few days long. A gap of more than 6 hours, or earlier Boost 6.4.5, ends the run.
+    const parts = [];
+    for (let i = eras.length - 2; i >= 0 && eras[i].sys !== BOOST_645 && (!parts.length || parts[0].from - eras[i].to <= H6); i--) parts.unshift(eras[i]);
+    const comparator = parts.length ? { sys: sysNames(parts), from: parts[0].from, to: parts[parts.length - 1].to, parts } : null;
     return { current, comparator, boostEra: current, mode: comparator ? "switched" : "no-earlier" };
   }
   const boostEra = eras.slice().reverse().find(e => e.sys === BOOST_645) || null;
@@ -956,7 +967,7 @@ function analyseAll(data, form) {
   const mapped = mapSettings(found ? found.raw : null, mmolUser);
   const s = Object.assign({}, mapped.settings, form || {});
   // The period's own cycles: a short run of another system inside it is left out.
-  const inEra = e => known.filter(c => c.sys === e.sys && c.ts >= e.from && c.ts <= e.to);
+  const inEra = e => (e.parts || [e]).flatMap(p => known.filter(c => c.sys === p.sys && c.ts >= p.from && c.ts <= p.to));
   const model = { eras, pick, unknownN: cycles.length - known.length, settings: s, settingsFound: found,
     unmapped: mapped.unmapped, profileMissing: !(data.profiles || []).some(p => p && p.store) };
 
@@ -975,10 +986,14 @@ function analyseAll(data, form) {
   if (pick.comparator) {
     const cc = inEra(pick.comparator);
     const att = attributeAutoBoluses(cc, tr.bol);
-    const fromTreatments = tr.bol.some(b => b.auto && b.ts >= pick.comparator.from && b.ts <= pick.comparator.to);
+    // Each period says for itself where its doses are: one can have bolus treatments and the next only loop records.
+    const within = (p, t) => t >= p.from && t <= p.to;
+    const parts = pick.comparator.parts || [pick.comparator];
+    const treated = parts.filter(p => tr.bol.some(b => b.auto && within(p, b.ts)));
+    const fromTreatments = treated.length === parts.length || (treated.length ? "some" : false);
     const rep = replayCycles(cc, ctx, s);
     const idx = new Map(cc.map((c, i) => [c, i]));
-    const rows = rep.rows.map(r => Object.assign(r, { actual: fromTreatments ? att[idx.get(r.cycle)] : (r.cycle.units || 0) }));
+    const rows = rep.rows.map(r => Object.assign(r, { actual: treated.some(p => within(p, r.cycle.ts)) ? att[idx.get(r.cycle)] : (r.cycle.units || 0) }));
     const L = { act: pick.comparator.sys, cf: BOOST_645 };
     const ces = es.filter(e => e.t >= pick.comparator.from && e.t <= pick.comparator.to);
     const deltas = counterfactualDeltas(rows);
@@ -1143,17 +1158,18 @@ function drawDailyAgp(canvas, act, cf) {
 
 function renderEras(m) {
   const p = m.pick, days = e => ((e.to - e.from) / DAY).toFixed(1);
-  const role = e => e === p.current ? (e === p.comparator ? "now; compared with the replay" : "now")
-    : e === p.comparator ? "compared with Boost 6.4.5" : (e === p.boostEra ? "Boost 6.4.5 period used" : "");
+  const compared = e => !!p.comparator && (p.comparator.parts || [p.comparator]).includes(e);
+  const role = e => e === p.current ? (compared(e) ? "now; compared with the replay" : "now")
+    : compared(e) ? "compared with Boost 6.4.5" : (e === p.boostEra ? "Boost 6.4.5 period used" : "");
   $("eraTable").innerHTML = table([["System", "From", "To", "Days", "Role"]].concat(
     m.eras.slice().reverse().map(e => [esc(e.sys), dateStr(e.from), dateStr(e.to), days(e), role(e)])));
   let line;
   if (!p.current) line = "No loop records were found in this period, so there is nothing to compare.";
-  else if (p.mode === "switched") line = `You use Boost 6.4.5 now. It is compared with ${esc(p.comparator.sys)}, the system you used before it.`;
+  else if (p.mode === "switched") line = `You use Boost 6.4.5 now. It is compared with ${esc(p.comparator.sys)}, ${p.comparator.parts.length > 1 ? "the systems you used before it, taken together" : "the system you used before it"}.`;
   else if (p.mode === "no-earlier") line = "You use Boost 6.4.5 now, and there is no earlier system in this period. Choose a longer look-back to find the system you used before.";
   else line = `You use ${esc(p.current.sys)} now. Boost 6.4.5 is replayed on your ${esc(p.current.sys)} history and compared with it.`;
   if (m.unknownN) line += ` ${m.unknownN} cycles came from a system this page could not name, and were left out.`;
-  if (m.outcomesShort) line += " There is less than 1 day of one of the two systems, so glucose before and after is not compared.";
+  if (m.outcomesShort) line += " There is less than 1 day on one side of the change, so glucose before and after is not compared.";
   $("eraLine").innerHTML = line;
 }
 
@@ -1161,9 +1177,11 @@ function renderOutcomes(m) {
   const o = m.outcomes;
   show("secOutcomes", !!o);
   if (!o) return;
-  const cn = esc(m.pick.comparator.sys), w = o.w;
+  const w = o.w, cmp = m.pick.comparator;
+  // The days nearest the change can come from fewer systems than the whole comparison.
+  const cn = esc(cmp.parts ? sysNames(cmp.parts.filter(e => e.to > w.cmp.from && e.from <= w.cmp.to)) : cmp.sys);
   $("outWindow").innerHTML = `${w.nDays.toFixed(1)} days from each: ${cn} from ${dateStr(w.cmp.from)} to ${dateStr(w.cmp.to)}
-    (its ${w.cmpSide === "end" ? "last" : "first"} days, nearest the change), and Boost 6.4.5 from ${dateStr(w.boost.from)}
+    (the ${w.cmpSide === "end" ? "last" : "first"} days, nearest the change), and Boost 6.4.5 from ${dateStr(w.boost.from)}
     to ${dateStr(w.boost.to)} (its most recent days). Difference is Boost 6.4.5 minus ${cn}.` + (w.nDays < 7 ? " With fewer than 7 days each, the difference is very uncertain." : "");
   const a = o.cmp, b = o.boost, ga = a.gly || {}, gb = b.gly || {};
   const row = (name, x, y, dp, unit) => [name, x == null ? "n/a" : x.toFixed(dp) + (unit || ""), y == null ? "n/a" : y.toFixed(dp) + (unit || ""),
@@ -1233,7 +1251,8 @@ function renderCf(m) {
   const sk = c.skipped, skippedN = sk.glucose + sk.iob + sk.profile + sk.prediction;
   $("cfLine").innerHTML = `${c.rows.length} of ${c.cycles} cycles replayed over ${c.days.toFixed(1)} days.` +
     (skippedN ? ` Left out: ${sk.glucose} with no recent sensor reading, ${sk.iob} with no insulin on board, ${sk.profile} with no profile, ${sk.prediction} with no predicted glucose.` : "") +
-    ` The actual automatic boluses come from ${c.fromTreatments ? "your treatments, each set against the cycle that decided it" : "the dose each loop record decided"}.` +
+    ` The actual automatic boluses come from ${c.fromTreatments === "some" ? "your treatments where a period has them, and from the dose each loop record decided where it has none"
+      : c.fromTreatments ? "your treatments, each set against the cycle that decided it" : "the dose each loop record decided"}.` +
     " Each replayed dose is worked out against the insulin your system really gave, so the plain totals count doses Boost 6.4.5 would have made smaller after its own earlier ones. The Difference figure allows for that, and it also stops adding insulin once the projected glucose is at or below 90 mg/dL." +
     (m.profileMissing ? " No Nightscout profile was found, so nothing could be replayed." : "") +
     (c.totals.act < 0.05 ? ` ${esc(c.L.act)} gave no automatic boluses here. Any insulin it gave by temporary basal rates is not part of this comparison.` : "");
