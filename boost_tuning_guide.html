@@ -799,8 +799,8 @@
         <span class="setting-name">Standard dose scale</span>
       </div>
       <div class="setting-desc">Multiplies the dose that Tiers 3, 4 and 6 start from, which is your basal rate per hour.
-      It is also multiplied by the profile %. Higher gives larger Tier 3, 4 and 6 doses, up to the Standard dose cap. When scale
-      times profile % reaches 3 or more, Tiers 3 and 4 stop. The other tiers still run, so a high scale does not switch
+      It is also multiplied by the activity or inactivity profile %. Higher gives larger Tier 3, 4 and 6 doses, up to the Standard dose cap. When scale
+      times that % reaches 3 or more, Tiers 3 and 4 stop. The other tiers still run, so a high scale does not switch
       Boost off.</div>
       <div class="spectrum-wrap">
         <div class="spectrum-bar"></div>
@@ -1528,7 +1528,7 @@
         <li>Raise a meal dose cap that the Analyser shows is often reached</li>
         <li>Raise the AAPS max IOB in small steps, and check Boost Max IOB is not lower</li>
         <li>Raise Standard dose insulin required % (for example 50% to 70%)</li>
-        <li>Raise Standard dose scale (scale times profile % of 3 or more stops Tiers 3 and 4)</li>
+        <li>Raise Standard dose scale (scale times the activity or inactivity % of 3 or more stops Tiers 3 and 4)</li>
         <li>With TDD-based ISF on, raise the DynISF BG cap or the TDD adjustment factor a little</li>
         <li>Raise Inactivity Profile Percent</li>
       </ul>
@@ -1795,7 +1795,7 @@
       <div class="scenario-col-title">What not to do</div>
       <ul class="avoid-list">
         <li>Do not raise Aggression for highs between meals. It scales only the confirmed meal dose and does nothing in IDLE.</li>
-        <li>Do not raise Standard dose scale close to 3.0. It has little effect when glucose is flat and raises hypo risk on the next rise. At scale times profile % of 3 or more, Tiers 3 and 4 stop.</li>
+        <li>Do not raise Standard dose scale close to 3.0. It has little effect when glucose is flat and raises hypo risk on the next rise. At scale times the activity or inactivity % of 3 or more, Tiers 3 and 4 stop.</li>
         <li>Do not raise the TDD adjustment factor above 150% to make up for a profile that is too weak.</li>
         <li>Do not raise the Standard dose cap to force larger corrections. Corrections between meals are limited by the insulin need, not by the cap.</li>
         <li>Do not ignore the autosens ratio. If it sits at its maximum, the profile is the problem. Wider autosens limits are not the fix.</li>

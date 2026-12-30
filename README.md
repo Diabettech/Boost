@@ -4,8 +4,41 @@ Boost is an independently maintained variant of [AAPS](https://github.com/nights
 4.0.0 that adds the Boost APS plugin. It is not a release of, or supported by, the AAPS project.
 You build it yourself and you are responsible for how you use it. AGPL-3.0, as AAPS.
 
-This line is Boost 6.4.5: the V6 meal logic and the Boost high temp, with each SMB sized by the
+This line is Boost 6.4.5.1: the V6 meal logic and the Boost high temp, with each SMB sized by the
 Boost tiers as in Boost 6.2.0 for AAPS 3.4.2.6.
+
+6.4.5.1 counts your own profile switch once. Before, Boost used a profile that already had your
+percentage in it and then applied the percentage again. With a basal of 1.0 U/h and an ISF of
+60 mg/dL (3.3 mmol/L), a 50% switch should give 0.5 U/h and 120 mg/dL (6.7 mmol/L). Boost used
+0.25 U/h and 240 mg/dL (13.3 mmol/L). The basal was wrong in every case. The ISF was wrong when it
+came from your profile: with TDD-based ISF off, or with it on and too little insulin history.
+
+SMB sizes were wrong too. Tiers 3, 4 and 6 start from the basal times the Standard dose scale, and
+the percentage was applied to both, so in the example above they started from 0.125 U and now start
+from 0.5 U. The percent scale, which sets how much of the insulin need some SMBs give, also took the
+percentage: 200% became 100% on a 50% switch, and now stays at 200%.
+
+The caps you set in units are not changed. The limits that Boost works out from your basal follow the
+corrected basal. On that 50% switch the largest SMB from Tier 8 was 0.1 U and is now 0.3 U, with
+the default of 30 minutes of basal. The limit on a temp basal can also be higher.
+
+If you use profile switches, your doses change:
+
+| Your switch | With 6.4.5.1, in most cases |
+|---|---|
+| Below 100% | More insulin than 6.4.5 gave at the same percentage |
+| 100% | No change |
+| Above 100% | Less insulin than 6.4.5 gave at the same percentage |
+
+The exception is a high Standard dose scale. Tiers 3 and 4 stop when the scale reaches 3, and your
+percentage no longer counts towards that. With the scale at 2, a 150% switch used to stop them, and
+now they can run and give more. With the scale at 3, a 50% switch used to let them run, and now they
+stay off.
+
+Look at your switches before you update, and at any automation that starts one. A percentage you
+chose because it worked with an older version is now too strong or too weak. For example, a 70%
+switch gave 49% of your basal before, and now gives 70%. The activity and inactivity percentages
+that Boost sets itself work as before, and Boost still does not add them to a switch of yours.
 
 6.4.5 corrects the low temp that Boost sets with an SMB. With each SMB, Boost works out how many
 minutes of basal to hold back in case the glucose turns out lower than predicted. When that is under

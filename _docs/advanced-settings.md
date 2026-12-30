@@ -80,7 +80,7 @@ velocity-budget floor).
 |---|---|---|---|---|
 | Standard dose insulin required % | 50 % | 30–100 % | Share of oref's insulin need given as one SMB in Tiers 1, 2, 7 and 8. The other tiers start from it. Called Boost Insulin Required % up to 6.4.4. | Higher gives larger SMBs. At 50 % an insulin need of 2 U gives a 1 U SMB before the caps; at 100 % it gives 2 U. |
 | Standard dose cap (U) | 2.5 U | 0.1–10.0 U | The largest single dose from a Boost tier. V6 meal doses are not held to it, except under Boost's own recovery target. They have the two meal dose caps. Called Boost Bolus Cap up to 6.4.4. When Boost is set up, auto-config copies it from your AAPS maximum bolus, unless you have already set it to a value other than the default. | Higher allows a larger single Boost tier dose. Under Boost's own recovery target every SMB is held to this cap times the SMB Reduction Factor. |
-| Standard dose scale | 1.0 | 0.1–3.0 | Multiplies the dose that Tiers 3, 4 and 6 start from, which is your basal rate per hour. It is also multiplied by the profile %. Called Boost Scale Value up to 6.4.4. | Higher gives larger Tier 3, 4 and 6 doses, up to the Standard dose cap. When scale times profile % reaches 3 or more, Tiers 3 and 4 stop. |
+| Standard dose scale | 1.0 | 0.1–3.0 | Multiplies the dose that Tiers 3, 4 and 6 start from, which is your basal rate per hour. It is also multiplied by the activity or inactivity profile %. Your own profile switch counts once, through the basal rate. Called Boost Scale Value up to 6.4.4. | Higher gives larger Tier 3, 4 and 6 doses, up to the Standard dose cap. When scale times that activity or inactivity % reaches 3 or more, Tiers 3 and 4 stop. |
 
 Percent scale is not on this screen. It is on at 200 %.
 

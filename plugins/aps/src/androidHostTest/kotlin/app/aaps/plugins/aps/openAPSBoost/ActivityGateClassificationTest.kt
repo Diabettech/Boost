@@ -2,6 +2,7 @@ package app.aaps.plugins.aps.openAPSBoost
 
 import com.google.common.truth.Truth.assertThat
 import org.junit.jupiter.api.Test
+import java.io.File
 
 /**
  * audit #11 and #12.
@@ -24,6 +25,7 @@ class ActivityGateClassificationTest {
         hrIntegrationEnabled: Boolean = false,
         inactivityEligible: Boolean = false,
         tempTargetSet: Boolean = false,
+        profilePercent: Int = 100,
     ) = BoostActivityInputs(
         raiseGateOpen = raiseGateOpen,
         isActive = isActive,
@@ -33,7 +35,7 @@ class ActivityGateClassificationTest {
         inactivityEligible = inactivityEligible,
         stepsAvailable = true,
         tempTargetSet = tempTargetSet,
-        profilePercent = 100,
+        profilePercent = profilePercent,
         activityPct = 80.0,
         inactivityPct = 130.0,
         minBg = 100.0,
@@ -96,5 +98,49 @@ class ActivityGateClassificationTest {
         val r = classifyBoostActivity(inputs(raiseGateOpen = true, inactivityEligible = true, hrIntegrationEnabled = true, hr = hr))
         assertThat(r.state).isEqualTo("INACTIVE")
         assertThat(r.profileSwitch).isEqualTo(130)
+    }
+
+    // ── A user's profile switch counts once ──
+
+    // The profile's ISF and the pump's basal already hold the switch. Returning it scaled both a second time:
+    // a 50% switch gave 4 times the ISF and a quarter of the basal.
+    @Test fun `a user profile switch is not returned as an activity percentage`() {
+        for (percent in listOf(50, 80, 120)) {
+            val normal = classifyBoostActivity(inputs(raiseGateOpen = true, profilePercent = percent))
+            assertThat(normal.state).isEqualTo("normal")
+            assertThat(normal.profileSwitch).isEqualTo(100)
+        }
+    }
+
+    @Test fun `activity adds no percentage to a user profile switch but still raises the target`() {
+        val vigorous = hrResult(HrActivityCalculator.HrZone.ZONE_4_HARD, HrActivityCalculator.ExerciseState.VIGOROUS_AEROBIC)
+        val inconclusive = hrResult(HrActivityCalculator.HrZone.ZONE_1_VERY_LIGHT, HrActivityCalculator.ExerciseState.INACTIVE)
+        for (hr in listOf(null, vigorous, inconclusive)) {
+            val r = classifyBoostActivity(inputs(raiseGateOpen = true, isActive = true, hr = hr, hrIntegrationEnabled = hr != null, profilePercent = 50))
+            assertThat(r.profileSwitch).isEqualTo(100)
+            assertThat(r.targetBg).isEqualTo(150.0)
+        }
+    }
+
+    // An ISF from TDD does not come from the profile, so it needs the user's percentage once.
+    @Test fun `an ISF from TDD takes the user switch or the activity percentage`() {
+        assertThat(effectiveProfilePercent(userSwitchPercent = 50, activityPercent = 100)).isEqualTo(50)
+        assertThat(effectiveProfilePercent(userSwitchPercent = 100, activityPercent = 80)).isEqualTo(80)
+        assertThat(effectiveProfilePercent(userSwitchPercent = 100, activityPercent = 100)).isEqualTo(100)
+    }
+
+    // Reads the source, since nothing here runs the plugin's whole loop. The ISF from TDD and the shown percentage
+    // take the user's switch. The engine takes the activity percentage only.
+    @Test fun `the plugin passes each reader the right percentage`() {
+        val plugin = File("src/androidMain/kotlin/app/aaps/plugins/aps/openAPSBoost/OpenAPSBoostPlugin.kt")
+        assertThat(plugin.isFile).isTrue()
+        val lines = plugin.readLines().map { it.trim() }
+        val effective = "effectiveProfilePercent(profilePercent, activityResult.profileSwitch)"
+        assertThat(lines).containsAtLeast(
+            "profilePercent = $effective,",
+            "it.boostProfileSwitch = $effective",
+            "profileSwitch = activityResult.profileSwitch,",
+            "val profileScale = activityResult.profileSwitch.toDouble() / 100.0"
+        )
     }
 }
