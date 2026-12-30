@@ -19,8 +19,8 @@ from 0.5 U. The percent scale, which sets how much of the insulin need some SMBs
 percentage: 200% became 100% on a 50% switch, and now stays at 200%.
 
 The caps you set in units are not changed. The limits that Boost works out from your basal follow the
-corrected basal. On that 50% switch the largest SMB from Tier 8 was 0.1 U and is now 0.3 U, with
-the default of 30 minutes of basal. The limit on a temp basal can also be higher.
+corrected basal. On that 50% switch the largest SMB from Tier 8 was 0.1 U and is now 0.2 U, with the
+20 minutes of basal that Boost sets on its first run. The limit on a temp basal can also be higher.
 
 If you use profile switches, your doses change:
 
