@@ -1644,13 +1644,13 @@ open class OpenAPSBoostPlugin @Inject constructor(
         val insulinDivisor = if (insulinPeak < 60) (90 - insulinPeak) + 30 else (90 - insulinPeak) + 40
 
         // 3. ISF pre-calculation
-        // Profile switch inversely scales ISF: 80% profile → 125% ISF (more sensitive),
-        // 120% profile → 83% ISF (more resistant).
+        // The activity percentage inversely scales ISF: 80% → 125% ISF (more sensitive),
+        // 130% → 77% ISF (more resistant). A user's profile switch is already in getIsfMgdl.
         val profileScale = activityResult.profileSwitch.toDouble() / 100.0
         val scaledProfileSens = profile.getIsfMgdl("OpenAPSBoostPlugin") / profileScale
         val isfResult = calculateBoostIsf(
             profileSens = scaledProfileSens,
-            profilePercent = activityResult.profileSwitch,
+            profilePercent = effectiveProfilePercent(profilePercent, activityResult.profileSwitch),
             targetBg = targetBg,
             insulinDivisor = insulinDivisor,
             glucoseValue = glucoseStatus.glucose,
@@ -1677,7 +1677,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
         val autosensWhenNoTdd = preferences.getBoostDosing(BooleanKey.ApsBoostAutosensWhenNoTdd)
         autosensResult.ratio = selectSensitivityRatio(useTdd, autosensWhenNoTdd, isfResult.ratio, orefAutosensRatio)
 
-        // 5. Adjust basal if profile switch from activity
+        // 5. Adjust basal for the activity percentage. The pump's rate already has a user's profile switch.
         val currentBasal = if (activityResult.profileSwitch != 100) {
             val adjusted = ch.fromPump(pump.baseBasalRate) * profileScale
             aapsLogger.debug(LTag.APS, "Basal adjusted to $adjusted")
@@ -1967,6 +1967,8 @@ open class OpenAPSBoostPlugin @Inject constructor(
             recentLowBG45Min = recentLowBG45Min,
             timeSinceLastSmbMin = timeSinceLastSmbMin
         ).also {
+            // The engine knows only the activity percentage. The widget and the uploaded boostProfileSwitch hold the user's switch too.
+            it.boostProfileSwitch = effectiveProfilePercent(profilePercent, activityResult.profileSwitch)
             // The Nightscout record: which limit decided the SMB and what raised it. Recording only.
             val boostTrace = BoostDoseTrace()
             val v1ReasonEnd = it.reason.length
@@ -3308,6 +3310,12 @@ internal fun v5InPostExerciseWindow(postExerciseRecoveryEnabled: Boolean, nowMs:
 // gate was open, so closing the gate at night also removed the exercise profile reduction and the
 // raised activity target (audit #11, a regression from the overnight gate fix).
 
+/**
+ * The user's switch and the activity percentage together. For an ISF worked out from TDD, which does not come from
+ * the profile and so does not hold the user's switch yet, and for display.
+ */
+internal fun effectiveProfilePercent(userSwitchPercent: Int, activityPercent: Int): Int = userSwitchPercent * activityPercent / 100
+
 /** Everything [classifyBoostActivity] reads. Step and HR inputs are this cycle's. */
 internal data class BoostActivityInputs(
     /** The Boost gate. Gates only the INACTIVE raise, the one outcome here that adds insulin. */
@@ -3322,6 +3330,7 @@ internal data class BoostActivityInputs(
     val inactivityEligible: Boolean,
     val stepsAvailable: Boolean,
     val tempTargetSet: Boolean,
+    /** The user's profile switch percentage. */
     val profilePercent: Int,
     val activityPct: Double,
     val inactivityPct: Double,
@@ -3332,7 +3341,10 @@ internal data class BoostActivityInputs(
     val inactivitySteps: Int,
 )
 
-/** Result of [classifyBoostActivity]: the activity state, the profile percentage and the targets. */
+/**
+ * Result of [classifyBoostActivity]: the activity state, the percentage activity applies on top of the profile
+ * (100 when the user set a switch) and the targets.
+ */
 internal data class BoostActivityClassification(
     val state: String,
     val profileSwitch: Int,
@@ -3357,7 +3369,9 @@ internal fun classifyBoostActivity(i: BoostActivityInputs): BoostActivityClassif
     var minBg = i.minBg
     var maxBg = i.maxBg
     var targetBg = i.targetBg
-    var profile = i.profilePercent
+    // Only what activity sets. A percentage the user set is already in the profile, and activity adds nothing to it.
+    val userSwitch = i.profilePercent != 100
+    var profile = 100
     val state: String
     val hr = i.hr
 
@@ -3369,6 +3383,7 @@ internal fun classifyBoostActivity(i: BoostActivityInputs): BoostActivityClassif
         }
     }
 
+    if (userSwitch) debug.append("\nUser profile switch ${i.profilePercent}%: already in the profile, no activity percentage added")
     if (hr != null) debug.append("\nHR: ${hr.debugInfo}")
 
     if (i.isActive) {
@@ -3376,7 +3391,7 @@ internal fun classifyBoostActivity(i: BoostActivityInputs): BoostActivityClassif
             HrActivityCalculator.ExerciseState.VIGOROUS_AEROBIC -> {
                 // High intensity aerobic: reduce profile more (activityPct - 10, min 50%), raise target
                 state = "VIGOROUS_AEROBIC"
-                if (profile == 100) profile = (i.activityPct - 10.0).coerceAtLeast(50.0).toInt()
+                if (!userSwitch) profile = (i.activityPct - 10.0).coerceAtLeast(50.0).toInt()
                 raiseTarget(ACTIVITY_BG_TARGET)
                 debug.append("\nVigorous aerobic (HR ${String.format("%.0f", hr.averageHrBpm)} bpm, ${hr.hrZone.label}) → profile ${profile}%, target $targetBg")
             }
@@ -3389,14 +3404,14 @@ internal fun classifyBoostActivity(i: BoostActivityInputs): BoostActivityClassif
             null, HrActivityCalculator.ExerciseState.MODERATE_AEROBIC,
             HrActivityCalculator.ExerciseState.LIGHT_AEROBIC -> {
                 state = "ACTIVE"
-                if (profile == 100) profile = i.activityPct.toInt()
+                if (!userSwitch) profile = i.activityPct.toInt()
                 raiseTarget(ACTIVITY_BG_TARGET)
                 debug.append("\nActivity detected → profile ${profile}%, target $targetBg")
             }
             else -> {
                 // HR signal contradicts steps (LOW confidence): fall back to step-only ACTIVE
                 state = "ACTIVE"
-                if (profile == 100) profile = i.activityPct.toInt()
+                if (!userSwitch) profile = i.activityPct.toInt()
                 raiseTarget(ACTIVITY_BG_TARGET)
                 debug.append("\nActivity detected (HR inconclusive: ${hr.exerciseState}) → profile ${profile}%, target $targetBg")
             }
@@ -3456,8 +3471,8 @@ internal fun classifyBoostActivity(i: BoostActivityInputs): BoostActivityClassif
 
 /**
  * Boost-endurance overlay on this cycle's [classifyBoostActivity] result while [EnduranceDetector] is
- * active: the profile goes to [endurancePct] when the user's own percentage is 100, or stays at this
- * cycle's classification when that is lower, and the target to
+ * active: the profile goes to [endurancePct], or stays at this cycle's classification when that is lower.
+ * When the user set a switch ([profilePercent]) no percentage is added, because the profile already holds it. The target goes to
  * max(150 mg/dL, this cycle's target) unless a temp target is set. Never lowers a target this
  * cycle's state already raised (resistance and stress set 160).
  */
@@ -3465,7 +3480,7 @@ internal fun applyEndurance(
     c: BoostActivityClassification, profilePercent: Int, endurancePct: Double, tempTargetSet: Boolean
 ): BoostActivityClassification {
     // Never above this cycle's classification, which is lower when the activity percentage is.
-    val profile = minOf(if (profilePercent == 100) endurancePct.toInt() else profilePercent, c.profileSwitch)
+    val profile = if (profilePercent == 100) minOf(endurancePct.toInt(), c.profileSwitch) else c.profileSwitch
     if (tempTargetSet) return c.copy(state = "ENDURANCE", profileSwitch = profile)
     val target = maxOf(ACTIVITY_BG_TARGET, c.targetBg)
     // maxBg is only raised, so a profile high target above 150 is kept.

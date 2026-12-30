@@ -63,7 +63,7 @@ data class OapsProfileBoost(
 
     // Boost-specific: Boost SMB sizing
     var boostActive: Boolean,                   // Whether Boost is in its active time window
-    var profileSwitch: Int,                     // Effective profile percentage (adjusted for activity)
+    var profileSwitch: Int,                     // Boost's own activity or inactivity percentage, 100 when the user set a switch
     var boost_bolus: Double,                    // Maximum individual SMB cap (e.g. 2.5U)
     var boost_maxIOB: Double,                   // Boost-specific IOB limit
     var Boost_InsulinReq: Double,               // Insulin required divisor percentage (e.g. 50 = give 50%)

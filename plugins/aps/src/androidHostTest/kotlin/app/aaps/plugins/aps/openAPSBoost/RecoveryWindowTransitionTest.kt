@@ -238,9 +238,11 @@ class RecoveryWindowTransitionTest {
         assertThat(applyEndurance(tt, 100, 60.0, true).targetBg).isEqualTo(90.0)
     }
 
-    @Test fun `endurance overlay keeps a user profile percentage`() {
-        val c = BoostActivityClassification("normal", 90, 100.0, 100.0, 100.0, "")
-        assertThat(applyEndurance(c, profilePercent = 90, endurancePct = 60.0, tempTargetSet = false).profileSwitch).isEqualTo(90)
+    // The profile already holds the user's switch, so the overlay adds no percentage of its own and does not return the switch.
+    @Test fun `endurance overlay adds no percentage to a user profile switch`() {
+        val c = BoostActivityClassification("normal", 100, 100.0, 100.0, 100.0, "")
+        for (percent in listOf(50, 90, 130))
+            assertThat(applyEndurance(c, profilePercent = percent, endurancePct = 60.0, tempTargetSet = false).profileSwitch).isEqualTo(100)
     }
 
     // Fix 3: endurance used to raise the profile above this cycle's classification.
