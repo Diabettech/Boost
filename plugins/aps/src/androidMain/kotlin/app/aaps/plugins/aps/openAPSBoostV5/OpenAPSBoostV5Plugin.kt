@@ -1,5 +1,6 @@
 package app.aaps.plugins.aps.openAPSBoostV5
 
+import androidx.collection.LongSparseArray
 import app.aaps.core.data.plugin.PluginType
 import app.aaps.core.interfaces.aps.IobTotal
 import app.aaps.core.interfaces.aps.APS
@@ -23,6 +24,8 @@ import app.aaps.core.data.configuration.Constants
 import app.aaps.core.data.model.BS
 import app.aaps.core.data.model.GlucoseUnit
 import app.aaps.core.data.model.RM
+import app.aaps.core.data.model.TDD
+import app.aaps.core.data.time.T
 import app.aaps.core.interfaces.constraints.ConstraintsChecker
 import app.aaps.core.interfaces.db.PersistenceLayer
 import app.aaps.core.interfaces.notifications.NotificationId
@@ -77,6 +80,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import org.json.JSONObject
 import java.time.LocalTime
 import java.time.ZoneId
+import java.util.Locale
 import app.aaps.plugins.aps.openAPSBoost.BoostRiskModel
 import app.aaps.plugins.aps.openAPSBoost.OpenAPSBoostPlugin
 import kotlin.math.abs
@@ -779,8 +783,10 @@ open class OpenAPSBoostV5Plugin @Inject constructor(
     private fun historyCheckDue(): Boolean {
         if (preferences.get(IntNonKey.ApsBoostHistorySyncSchemaVersion) < 1) return true
         val now = dateUtil.now()
+        // Also past the new-install window while a shortfall line is shown, so it is cleared once it is no longer true.
         return !historySufficient && now - lastHistoryCheckMs >= BoostHistorySync.CHECK_INTERVAL_MS &&
-            BoostHistorySync.checkDue(historySyncState(), now)
+            (BoostHistorySync.checkDue(historySyncState(), now) ||
+                BoostHistorySync.showsShortfall(preferences.getBoostDosing(StringKey.ApsBoostHistorySyncSummary)))
     }
 
     /** Independent of the auto-config resolved flags, which imported settings can set on a new database. */
@@ -806,8 +812,45 @@ open class OpenAPSBoostV5Plugin @Inject constructor(
         val days = if (tdds == null) 0 else (0 until tdds.size()).count { i -> tdds.valueAt(i).let { it.totalAmount > 0 || it.basalAmount + it.bolusAmount > 0 } }
         val bgs = persistenceLayer.getBgReadingsDataFromTimeToTime(start, now, true).size
         val boluses = persistenceLayer.getBolusesFromTimeToTime(start, now, true).size
+        logHistoryDays(now, tdds, days, bgs, boluses)
         maybeBackfillHistory(now, daysWithTdd = days, bgReadings = bgs, treatments = boluses)
         historySufficient = BoostHistorySync.isSufficient(BoostHistorySync.History(days, bgs, boluses))
+        if (historySufficient && BoostHistorySync.showsShortfall(preferences.getBoostDosing(StringKey.ApsBoostHistorySyncSummary))) {
+            preferences.put(StringKey.ApsBoostHistorySyncSummary, "")
+            aapsLogger.info(LTag.APS, "BoostV5 history sync: history is sufficient now (days=$days, bg=$bgs, tr=$boluses), old shortfall line cleared")
+        }
+    }
+
+    /**
+     * One log line per history check, so a day that does not count can be found. A day counts only when
+     * `TddCalculator` can sum it, and it cannot sum a day that has no profile for part of it. Today is
+     * never part of the 14 days. Runs only while history is short, at most once an hour.
+     *
+     * Per day: the total (`24.3U`, a day that counts if it is above 0), `no-profile` (no profile at the
+     * start of the day, so the day cannot be summed), or `none` (a profile at the start, but still no
+     * total, for example a profile that is missing later in the day).
+     */
+    private suspend fun logHistoryDays(now: Long, tdds: LongSparseArray<TDD>?, days: Int, bgs: Int, boluses: Int) {
+        val perDay = buildString {
+            var midnight = MidnightTime.calcDaysBack(now, BoostV5AutoConfig.LOOKBACK_DAYS)
+            val today = MidnightTime.calc(now)
+            while (midnight < today) {
+                val tdd = tdds?.get(midnight)
+                append(dateUtil.dateString(midnight)).append('=')
+                when {
+                    tdd != null -> append("%.1fU".format(Locale.ROOT, tdd.totalAmount))
+                    persistenceLayer.getEffectiveProfileSwitchActiveAt(midnight) == null -> append("no-profile")
+                    else -> append("none")
+                }
+                append(' ')
+                midnight = MidnightTime.calc(midnight + T.hours(27).msecs()) // the next midnight, also on a DST change
+            }
+        }.trim()
+        val oldestProfile = persistenceLayer.getOldestEffectiveProfileSwitch()?.timestamp?.let { dateUtil.dateAndTimeString(it) } ?: "none"
+        aapsLogger.info(
+            LTag.APS,
+            "BoostV5 history sync: check days=$days/${BoostHistorySync.MIN_DAYS_WITH_TDD} bg=$bgs tr=$boluses oldestProfileSwitch=$oldestProfile perDay: $perDay"
+        )
     }
 
     /**

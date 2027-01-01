@@ -1361,7 +1361,7 @@ function update() {
   if (r.ioBlock)       pills.push({text:`IOB ${fmt(inp.iob,1)}U > maxIOB ${fmt(inp.maxIob,1)}U — SMBs blocked`, cls:'pill-red'});
   if (r.nightSuppressed) pills.push({text:`Night Mode suppressing SMBs (BG ${fmtBG(inp.bg)} < target+${fmtBG(inp.nightOffset)})`, cls:'pill-yellow'});
   if (inp.bg < inp.target) pills.push({text:`BG ${fmt(inp.bg,0)} below target`, cls:'pill-yellow'});
-  if (r.bgCapped < inp.bg) pills.push({text:`BG capped at ${fmt(r.bgCapped,0)} for ISF`, cls:'pill-yellow'});
+  if (r.bgCapped < inp.bg) pills.push({text:`BG capped at ${fmtBG(r.bgCapped)} for ISF`, cls:'pill-yellow'});
   if (!inp.useTdd)     pills.push({text:'TDD ISF disabled — using profile ISF', cls:'pill-yellow'});
   if (inp.scale >= 2.5) pills.push({text:'Scale approaching disable threshold (≥3)', cls:'pill-yellow'});
   if (r.profilePct !== 100) pills.push({text:`Profile at ${r.profilePct}% (${inp.activityState})`, cls:'pill-gray'});

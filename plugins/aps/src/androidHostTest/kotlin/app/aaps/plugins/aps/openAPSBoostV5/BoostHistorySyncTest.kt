@@ -228,4 +228,12 @@ class BoostHistorySyncTest {
         assertThat(BoostHistorySync.watchMayLook(apsBuild = true, nsAddress = null)).isFalse()
         assertThat(BoostHistorySync.watchMayLook(apsBuild = false, nsAddress = "https://ns.example")).isFalse()
     }
+
+    // A line written on a new install must not outlive the shortfall it reports.
+    @Test fun `a shortfall line is told apart from a filled one`() {
+        assertThat(BoostHistorySync.showsShortfall("skipped:ns-unavailable,days=0/7,bg=0/1500,tr=0/50@$iso")).isTrue()
+        assertThat(BoostHistorySync.showsShortfall("exhausted:3,days=2/7,bg=430/1500,tr=18/50@$iso")).isTrue()
+        assertThat(BoostHistorySync.showsShortfall("filled:30d,treatments=+400,bg=+2000@$iso")).isFalse()
+        assertThat(BoostHistorySync.showsShortfall("")).isFalse()
+    }
 }
