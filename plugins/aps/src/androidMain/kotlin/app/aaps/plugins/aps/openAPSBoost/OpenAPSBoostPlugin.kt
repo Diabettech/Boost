@@ -1515,13 +1515,14 @@ open class OpenAPSBoostPlugin @Inject constructor(
         var targetBg = hardLimits.verifyHardLimits(profile.getTargetMgdl(), CoreUiStrings.temp_target_value, BOOST_LIMIT_TARGET_BG)
         var isTempTarget = false
         var activeTt: TT? = null
-        persistenceLayer.getTemporaryTargetActiveAt(dateUtil.now())?.let { tempTarget ->
+        fun useTempTarget(tempTarget: TT) {
             isTempTarget = true
             activeTt = tempTarget
             minBg = hardLimits.verifyHardLimits(tempTarget.lowTarget, CoreUiStrings.temp_target_low_target, BOOST_LIMIT_TEMP_MIN_BG)
             maxBg = hardLimits.verifyHardLimits(tempTarget.highTarget, CoreUiStrings.temp_target_high_target, BOOST_LIMIT_TEMP_MAX_BG)
             targetBg = hardLimits.verifyHardLimits(tempTarget.target(), CoreUiStrings.temp_target_value, BOOST_LIMIT_TEMP_TARGET_BG)
         }
+        persistenceLayer.getTemporaryTargetActiveAt(dateUtil.now())?.let { useTempTarget(it) }
 
         var autosensResult = AutosensResult()
         if (constraintsChecker.isAutosensModeEnabled().value()) {
@@ -1547,7 +1548,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
         // ---- Boost-specific calculations ----
 
         // 1. Activity detection & boost time window
-        val recoveryTtActive =
+        fun recoveryTtRunning() =
             boostRecoveryTtActive(
                 // Not for a window an endurance bout opened with the switch off: that case is not replayed.
                 recoveryEnabled = postExerciseRecoveryEnabled,
@@ -1557,7 +1558,8 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 activeTtReason = activeTt?.reason,
                 boostRecoveryTtStartMs = boostRecoveryTtStartMs,
             )
-        val activityResult =
+        var recoveryTtActive = recoveryTtRunning()
+        var activityResult =
             calculateBoostActivity(
                 now,
                 isTempTarget,
@@ -1629,6 +1631,17 @@ open class OpenAPSBoostPlugin @Inject constructor(
                     } catch (e: Exception) {
                         aapsLogger.error(LTag.APS, "Boost post-exercise: failed to insert TempTarget", e)
                     }
+                    // This cycle read its target before the bout ended. Dose to the recovery target from now, not from the next cycle.
+                    useTempTarget(tt)
+                    recoveryTtActive = recoveryTtRunning()
+                    // With the recovery switch off this target switches Boost off, as it does in the next cycle.
+                    val highTtOff = highTtSwitchesBoostOff(isTempTarget, allowBoostWithHighTt, targetBg, dynIsfNormalTarget, recoveryTtActive)
+                    activityResult = activityResult.copy(
+                        minBg = minBg, maxBg = maxBg, targetBg = targetBg,
+                        boostActive = activityResult.boostActive && !highTtOff,
+                        closedBy = if (activityResult.boostActive && highTtOff) "high_tt" else activityResult.closedBy,
+                        debugReason = activityResult.debugReason + "\nRecovery target from this cycle: ${targetBg.toInt()} mg/dL" + if (highTtOff) ", Boost off" else ""
+                    )
                 } else {
                     aapsLogger.debug(LTag.APS, "Boost post-exercise: TempTarget already active — skipping insert")
                 }

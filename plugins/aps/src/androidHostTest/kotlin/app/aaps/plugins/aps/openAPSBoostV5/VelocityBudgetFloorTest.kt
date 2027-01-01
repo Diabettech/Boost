@@ -26,44 +26,55 @@ class VelocityBudgetFloorTest {
 
     @Test fun `conditions met - target is min(tier, committedCap)`() {
         // IDLE, BG 200, budget 0, awake, not post-rescue, no hard gate.
-        assertThat(velocityBudgetFloorTarget(MealHypothesis.IDLE, 200.0, 0.0, 1.5, false, false, false))
+        assertThat(velocityBudgetFloorTarget(MealHypothesis.IDLE, 200.0, 0.0, 1.5, false, false, false, false, false))
             .isWithin(1e-9).of(VELOCITY_BUDGET_TIER_U)                 // 0.5, below committedCap 1.5
     }
 
     @Test fun `committedCap bounds the target below the tier`() {
-        assertThat(velocityBudgetFloorTarget(MealHypothesis.IDLE, 200.0, 0.0, 0.3, false, false, false))
+        assertThat(velocityBudgetFloorTarget(MealHypothesis.IDLE, 200.0, 0.0, 0.3, false, false, false, false, false))
             .isWithin(1e-9).of(0.3)
     }
 
     @Test fun `bg at or below 180 - null`() {
-        assertThat(velocityBudgetFloorTarget(MealHypothesis.IDLE, 180.0, 0.0, 1.5, false, false, false)).isNull()
+        assertThat(velocityBudgetFloorTarget(MealHypothesis.IDLE, 180.0, 0.0, 1.5, false, false, false, false, false)).isNull()
     }
 
     @Test fun `budget above the epsilon - null (composed-floor territory, mutually exclusive)`() {
-        assertThat(velocityBudgetFloorTarget(MealHypothesis.IDLE, 200.0, 0.5, 1.5, false, false, false)).isNull()
+        assertThat(velocityBudgetFloorTarget(MealHypothesis.IDLE, 200.0, 0.5, 1.5, false, false, false, false, false)).isNull()
     }
 
     @Test fun `RECOVERING excluded - null (no dosing into a decelerating high)`() {
-        assertThat(velocityBudgetFloorTarget(MealHypothesis.RECOVERING, 200.0, 0.0, 1.5, false, false, false)).isNull()
+        assertThat(velocityBudgetFloorTarget(MealHypothesis.RECOVERING, 200.0, 0.0, 1.5, false, false, false, false, false)).isNull()
     }
 
     @Test fun `asleep - null`() {
-        assertThat(velocityBudgetFloorTarget(MealHypothesis.IDLE, 200.0, 0.0, 1.5, true, false, false)).isNull()
+        assertThat(velocityBudgetFloorTarget(MealHypothesis.IDLE, 200.0, 0.0, 1.5, true, false, false, false, false)).isNull()
     }
 
     @Test fun `post-rescue window - null`() {
-        assertThat(velocityBudgetFloorTarget(MealHypothesis.IDLE, 200.0, 0.0, 1.5, false, true, false)).isNull()
+        assertThat(velocityBudgetFloorTarget(MealHypothesis.IDLE, 200.0, 0.0, 1.5, false, true, false, false, false)).isNull()
     }
 
     @Test fun `hard gate fired - 0_0 not the tier (floor never bypasses a hard gate)`() {
-        assertThat(velocityBudgetFloorTarget(MealHypothesis.IDLE, 200.0, 0.0, 1.5, false, false, true))
+        assertThat(velocityBudgetFloorTarget(MealHypothesis.IDLE, 200.0, 0.0, 1.5, false, false, true, false, false))
             .isWithin(1e-9).of(0.0)
     }
 
     @Test fun `fires in non-meal states (IDLE, OBSERVING, CONFIRMED, COMMITTED) - not RECOVERING`() {
         for (s in listOf(MealHypothesis.IDLE, MealHypothesis.OBSERVING, MealHypothesis.CONFIRMED, MealHypothesis.COMMITTED)) {
-            assertThat(velocityBudgetFloorTarget(s, 200.0, 0.0, 1.5, false, false, false)).isNotNull()
+            assertThat(velocityBudgetFloorTarget(s, 200.0, 0.0, 1.5, false, false, false, false, false)).isNotNull()
         }
+    }
+
+    @Test fun `exercise - null`() {
+        assertThat(velocityBudgetFloorTarget(MealHypothesis.IDLE, 200.0, 0.0, 1.5, false, false, false, true, false)).isNull()
+    }
+
+    @Test fun `post-exercise window - half the tier, still bounded by committedCap`() {
+        assertThat(velocityBudgetFloorTarget(MealHypothesis.IDLE, 200.0, 0.0, 1.5, false, false, false, false, true))
+            .isWithin(1e-9).of(0.25)
+        assertThat(velocityBudgetFloorTarget(MealHypothesis.IDLE, 200.0, 0.0, 0.2, false, false, false, false, true))
+            .isWithin(1e-9).of(0.2)
     }
 
     // ── decide()-level: a budget≈0 high cycle that stays non-RECOVERING ─────────────────────────
@@ -143,6 +154,19 @@ class VelocityBudgetFloorTest {
         assertThat(d.finalDose).isWithin(1e-9).of(0.0)
         assertThat(d.velocityBudgetExempt).isFalse()
         assertThat(d.velocityBudgetWouldAdd!!).isWithin(1e-9).of(0.0)
+    }
+
+    @Test fun `active - exercise gets no floor and no exemption`() {
+        val d = determineBasal.decide(budgetZeroHighInputs().copy(velocityBudgetActive = true, exerciseActive = true), V5PersistedState())
+        assertThat(d.finalDose).isWithin(1e-9).of(0.0)
+        assertThat(d.velocityBudgetWouldAdd).isNull()
+        assertThat(d.velocityBudgetExempt).isFalse()
+    }
+
+    @Test fun `active - post-exercise window delivers half, rounded down to the pump step`() {
+        val recovery = budgetZeroHighInputs().copy(velocityBudgetActive = true, inPostExerciseWindow = true)
+        assertThat(determineBasal.decide(recovery, V5PersistedState()).finalDose).isWithin(1e-9).of(0.25)
+        assertThat(determineBasal.decide(recovery.copy(roundSmbTo = 0.1), V5PersistedState()).finalDose).isWithin(1e-9).of(0.2)
     }
 
     @Test fun `mutually exclusive with the composed floor - budget over 0 gives no velocity-budget target`() {
