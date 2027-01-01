@@ -38,7 +38,7 @@ links to the next two screens, and then "Allow Boost with High Temp Targets".
 | Fast-carb fast-path | On | On/off | Confirms a meal in one cycle when the rise is sharp and speeding up and the meal score agrees. Auto-config. | On gives the confirmed dose earlier on fast carbs. Off waits for the normal confirm. It never runs after glucose below 80 mg/dL (4.4 mmol/L) in the last 60 minutes. It also waits while you are asleep or exercising. |
 | Aggressive early confirm | Off | On/off | Confirms a meal one cycle sooner when the meal signal is strong on two cycles in a row. Auto-config. | On gives the confirmed dose one cycle earlier, which adds a little insulin overall. It works only while your 14-day time below 63 mg/dL (3.5 mmol/L) is under 2 % and below 70 mg/dL (3.9 mmol/L) is under 3.5 %, and stays off with fewer than 1,000 readings in the 14 days. |
 | Phase-3 composed brake floor | Off | On/off | In a meal, stops V6's stacked brakes from cutting the dose to nothing. | On gives at least 25 % of the V6 budget per cycle, up to the committed meal dose cap, when glucose is above 160 mg/dL (8.9 mmol/L) and predicted glucose is more than 20 mg/dL (1.1 mmol/L) above target. Same low-glucose check as above. |
-| Velocity-budget floor (high tail) | Off | On/off | Gives a small dose when glucose is high but oref predicts it will come down without more insulin. Auto-config. | On gives up to 0.5 U per cycle (and no more than the committed meal dose cap and your IOB room) above 180 mg/dL (10.0 mmol/L). Not while asleep or after a recent low. Not in the recovering state either. Same low-glucose check as above. |
+| Velocity-budget floor (high tail) | Off | On/off | Gives a small dose when glucose is high but oref predicts it will come down without more insulin. Auto-config. | On gives up to 0.5 U per cycle (and no more than the committed meal dose cap and your IOB room) above 180 mg/dL (10.0 mmol/L). Not while asleep, during exercise or stress, or after a recent low. Not in the recovering state either. In the post-exercise recovery window it gives up to 0.25 U. Same low-glucose check as above. |
 | Acceleration primer (U) | 0 U | 0–2.5 U | Largest early dose V6 gives on a rise before a meal is confirmed. 0 turns it off. Auto-config. | Higher gives more insulin earlier in an unannounced meal. See the note below the table. |
 | Force bolus primer | Off | On/off | Gives the primer as an SMB even when auto-config chose the temp basal route. Auto-config never changes this switch. | On gives the primer at once, and it cannot be taken back. As a temp basal it is spread over 30 minutes and is skipped when the loop is already lowering basal. |
 | Confirm tranche | Off | On/off | Splits the confirmed dose: part now, the rest held for 10 minutes. | On can only give less. The held part is given only if the rise continues and V6 is still in the committed state. Otherwise it is dropped. |
@@ -168,7 +168,9 @@ multiplied by the factor. The inactivity raise stays off for the whole window, a
 the target by hand. A temp target you set yourself, or a
 recovery target still running after an app restart, switches Boost off as before. If you cancel the
 target by hand, the window and the factor carry on. A low during the window does not end the target
-or the window. V6's halving of its budget does not use this setting.
+or the window. V6's halving of its budget, and of the velocity-budget floor, does not use this setting.
+
+The recovery target and the lower limits start in the loop run in which Boost sees that exercise has ended.
 
 ## Night Mode
 

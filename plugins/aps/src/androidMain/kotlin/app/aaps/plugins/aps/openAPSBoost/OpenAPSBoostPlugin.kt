@@ -1480,13 +1480,14 @@ open class OpenAPSBoostPlugin @Inject constructor(
         var targetBg = hardLimits.verifyHardLimits(profile.getTargetMgdl(), CoreUiStrings.temp_target_value, BOOST_LIMIT_TARGET_BG)
         var isTempTarget = false
         var activeTt: TT? = null
-        persistenceLayer.getTemporaryTargetActiveAt(dateUtil.now())?.let { tempTarget ->
+        fun useTempTarget(tempTarget: TT) {
             isTempTarget = true
             activeTt = tempTarget
             minBg = hardLimits.verifyHardLimits(tempTarget.lowTarget, CoreUiStrings.temp_target_low_target, BOOST_LIMIT_TEMP_MIN_BG)
             maxBg = hardLimits.verifyHardLimits(tempTarget.highTarget, CoreUiStrings.temp_target_high_target, BOOST_LIMIT_TEMP_MAX_BG)
             targetBg = hardLimits.verifyHardLimits(tempTarget.target(), CoreUiStrings.temp_target_value, BOOST_LIMIT_TEMP_TARGET_BG)
         }
+        persistenceLayer.getTemporaryTargetActiveAt(dateUtil.now())?.let { useTempTarget(it) }
 
         var autosensResult = AutosensResult()
         if (constraintsChecker.isAutosensModeEnabled().value()) {
@@ -1512,7 +1513,7 @@ open class OpenAPSBoostPlugin @Inject constructor(
         // ---- Boost-specific calculations ----
 
         // 1. Activity detection & boost time window
-        val recoveryTtActive =
+        fun recoveryTtRunning() =
             boostRecoveryTtActive(
                 recoveryEnabled = postExerciseRecoveryEnabled,
                 nowMs = now,
@@ -1521,7 +1522,8 @@ open class OpenAPSBoostPlugin @Inject constructor(
                 activeTtReason = activeTt?.reason,
                 boostRecoveryTtStartMs = boostRecoveryTtStartMs,
             )
-        val activityResult =
+        var recoveryTtActive = recoveryTtRunning()
+        var activityResult =
             calculateBoostActivity(
                 now,
                 isTempTarget,
@@ -1594,6 +1596,13 @@ open class OpenAPSBoostPlugin @Inject constructor(
                         } catch (e: Exception) {
                             aapsLogger.error(LTag.APS, "Boost post-exercise: failed to insert TempTarget", e)
                         }
+                        // This cycle read its target before the bout ended. Dose to the recovery target from now, not from the next cycle.
+                        useTempTarget(tt)
+                        recoveryTtActive = recoveryTtRunning()
+                        activityResult = activityResult.copy(
+                            minBg = minBg, maxBg = maxBg, targetBg = targetBg,
+                            debugReason = activityResult.debugReason + "\nRecovery target from this cycle: ${targetBg.toInt()} mg/dL"
+                        )
                     } else {
                         aapsLogger.debug(LTag.APS, "Boost post-exercise: TempTarget already active — skipping insert")
                     }

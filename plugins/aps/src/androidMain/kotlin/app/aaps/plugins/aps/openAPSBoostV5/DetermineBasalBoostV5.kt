@@ -545,6 +545,8 @@ class DetermineBasalBoostV5 @Inject constructor() {
             asleep = inputs.asleep,
             postRescueWindow = inputs.postRescueWindow,
             hardGateFired = phase3.reductions.hardGateFired != null,
+            exerciseActive = inputs.exerciseActive,
+            inPostExerciseWindow = inputs.inPostExerciseWindow,
         )
         val velocityBudgetWouldAdd: Double?
         var velocityBudgetExempt = false
@@ -961,7 +963,8 @@ internal const val VELOCITY_BUDGET_TIER_U = 0.5
  * (BooleanKey.ApsBoostV5VelocityBudgetActive ∧ composedFloorTbrAllowed) — it deliberately overrides
  * a prediction that was right-by-outcome on the shadow data, justified only by low hypo exposure.
  *
- * Conditions (ALL): state ≠ RECOVERING ∧ bg > 180 ∧ budget ≤ 0.01 ∧ !asleep ∧ !postRescueWindow.
+ * Conditions (ALL): state ≠ RECOVERING ∧ bg > 180 ∧ budget ≤ 0.01 ∧ !asleep ∧ !postRescueWindow ∧
+ * !exerciseActive. In the post-exercise window the tier is halved, as the meal budget is.
  * - RECOVERING is EXCLUDED: dosing into a decelerating high is the RECOVERING-SMB pattern rejected
  * (adds into a high-IOB tail → lows).
  * - Deliberately NOT gated on "rising": the sizing showed the rising (delta>3) sub-cell
@@ -976,13 +979,16 @@ internal fun velocityBudgetFloorTarget(
     asleep: Boolean,
     postRescueWindow: Boolean,
     hardGateFired: Boolean,
+    exerciseActive: Boolean,
+    inPostExerciseWindow: Boolean,
 ): Double? {
     val conditionsMet = state != MealHypothesis.RECOVERING &&
         bg > VELOCITY_BUDGET_MIN_BG_MGDL &&
         budgetU <= VELOCITY_BUDGET_MAX_BUDGET_U &&
         !asleep &&
-        !postRescueWindow
+        !postRescueWindow &&
+        !exerciseActive
     if (!conditionsMet) return null
     if (hardGateFired) return 0.0
-    return minOf(VELOCITY_BUDGET_TIER_U, committedCapU)
+    return minOf(VELOCITY_BUDGET_TIER_U * postExerciseRecoveryModifier(inPostExerciseWindow), committedCapU)
 }

@@ -4,8 +4,21 @@ Boost is an independently maintained variant of [AAPS](https://github.com/nights
 4.0.0 that adds the Boost APS plugin. It is not a release of, or supported by, the AAPS project.
 You build it yourself and you are responsible for how you use it. AGPL-3.0, as AAPS.
 
-This line is Boost 6.4.5.1: the V6 meal logic and the Boost high temp, with each SMB sized by the
+This line is Boost 6.4.5.2: the V6 meal logic and the Boost high temp, with each SMB sized by the
 Boost tiers as in Boost 6.2.0 for AAPS 3.4.2.6.
+
+6.4.5.2 changes two doses around exercise.
+
+The velocity-budget floor gives up to 0.5 U when glucose is above 180 mg/dL (10.0 mmol/L) and oref
+calculates that no insulin is needed. It did not look at exercise. Now it gives nothing while Boost
+sees exercise or stress, and up to 0.25 U in the post-exercise recovery window (0.2 U on a pump with
+0.1 U steps). It is off unless you or auto-config switched it on.
+
+The other change is for the loop run in which exercise ends. Boost set its recovery target in that
+run, but still dosed to the target from before. With a profile target of 80 mg/dL (4.4 mmol/L) and a
+recovery target of 144 mg/dL (8.0 mmol/L), it gave one dose aimed at 80. Now that run aims at 144,
+and its SMB and temp basal have the recovery limits. A temp target you set yourself stays in charge,
+as before. This change matters only with Post-Exercise Recovery on.
 
 6.4.5.1 counts your own profile switch once. Before, Boost used a profile that already had your
 percentage in it and then applied the percentage again. With a basal of 1.0 U/h and an ISF of

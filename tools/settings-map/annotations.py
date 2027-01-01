@@ -34,7 +34,7 @@ A = {
         "maths": "meal dose ≥ 25% of budget (up to the committed Meal dose cap) above 160 mg/dL",
         "outcome": "On: fewer long plateaus above 160 mg/dL (8.9 mmol/L) during a meal. Small extra risk of a late low."},
     "Velocity-budget floor (high tail)": {"stage": "meal", "up": "more", "what": ["size"],
-        "maths": "up to 0.5 U per cycle above 180 mg/dL when oref expects a fall",
+        "maths": "up to 0.5 U per cycle above 180 mg/dL when oref expects a fall; 0.25 U in the post-exercise window, none in exercise or stress",
         "outcome": "On: high glucose comes down a little sooner after meals. Can add insulin oref thought was not needed."},
     "Acceleration primer (U)": {"stage": "meal", "up": "more", "what": ["size", "timing"],
         "maths": "one early dose ≤ this, before a meal is confirmed, once per meal",

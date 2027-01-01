@@ -769,16 +769,16 @@ details p { margin-top: 6px; }
 <p class="outcome"><span class="label">Likely outcome</span> On: the meal dose is about 5 minutes earlier, slightly lower peaks. Only allowed while your recent lows are rare.</p>
 <details><summary>What it does</summary><p>Confirms a meal one cycle sooner when the meal signal is strong on two cycles in a row. Auto-config.</p><p>On gives the confirmed dose one cycle earlier, which adds a little insulin overall. It works only while your 14-day time below 63 mg/dL (3.5 mmol/L) is under 2 % and below 70 mg/dL (3.9 mmol/L) is under 3.5 %, and stays off with fewer than 1,000 readings in the 14 days.</p></details>
 </div>
-</article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="velocity-budget floor (high tail) advanced settings up to 0.5 u per cycle above 180 mg/dl when oref expects a fall on: high glucose comes down a little sooner after meals. can add insulin oref thought was not needed.">
+</article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="velocity-budget floor (high tail) advanced settings up to 0.5 u per cycle above 180 mg/dl when oref expects a fall; 0.25 u in the post-exercise window, none in exercise or stress on: high glucose comes down a little sooner after meals. can add insulin oref thought was not needed.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
 <div class="body">
 <h3>Velocity-budget floor (high tail)</h3>
 <p class="facts">Advanced Settings · Default Off</p>
 <p class="dir">On → more insulin</p>
 <ul class="chips"><li>Dose size</li></ul>
-<p class="maths">up to 0.5 U per cycle above 180 mg/dL when oref expects a fall</p>
+<p class="maths">up to 0.5 U per cycle above 180 mg/dL when oref expects a fall; 0.25 U in the post-exercise window, none in exercise or stress</p>
 <p class="outcome"><span class="label">Likely outcome</span> On: high glucose comes down a little sooner after meals. Can add insulin oref thought was not needed.</p>
-<details><summary>What it does</summary><p>Gives a small dose when glucose is high but oref predicts it will come down without more insulin. Auto-config.</p><p>On gives up to 0.5 U per cycle (and no more than the committed meal dose cap and your IOB room) above 180 mg/dL (10.0 mmol/L). Not while asleep or after a recent low. Not in the recovering state either. Same low-glucose check as above.</p></details>
+<details><summary>What it does</summary><p>Gives a small dose when glucose is high but oref predicts it will come down without more insulin. Auto-config.</p><p>On gives up to 0.5 U per cycle (and no more than the committed meal dose cap and your IOB room) above 180 mg/dL (10.0 mmol/L). Not while asleep, during exercise or stress, or after a recent low. Not in the recovering state either. In the post-exercise recovery window it gives up to 0.25 U. Same low-glucose check as above.</p></details>
 </div>
 </article><article class="tile more" data-up="more" data-screen="Advanced Settings" data-text="acceleration primer (u) advanced settings one early dose ≤ this, before a meal is confirmed, once per meal higher: more insulin before the meal is confirmed in an unannounced meal, lower peak. on a rise that is not a meal, it can cause a low.">
 <svg class="badge" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4.5v8h-5v-8H5z"/></svg>
